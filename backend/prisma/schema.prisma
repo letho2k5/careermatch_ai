@@ -33,6 +33,21 @@ enum SkillProficiency {
   EXPERT
 }
 
+enum CompanySize {
+  STARTUP
+  SMALL
+  MEDIUM
+  LARGE
+  ENTERPRISE
+}
+
+enum CompanyVerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
 model User {
   id              String     @id @default(uuid()) @db.Uuid
   email           String     @unique @db.VarChar(320)
@@ -46,10 +61,11 @@ model User {
   createdAt       DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime   @updatedAt @db.Timestamptz(3)
 
-  accountTokens  AccountToken[]
-  authSessions   AuthSession[]
-  refreshTokens  RefreshToken[]
-  studentProfile StudentProfile?
+  accountTokens   AccountToken[]
+  authSessions    AuthSession[]
+  refreshTokens   RefreshToken[]
+  studentProfile  StudentProfile?
+  employerProfile EmployerProfile?
 
   @@index([role, status])
   @@map("users")
@@ -151,4 +167,41 @@ model StudentSkill {
   @@id([studentProfileId, skillId])
   @@index([skillId])
   @@map("student_skills")
+}
+
+model Company {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  slug               String                    @unique @db.VarChar(160)
+  displayName        String                    @db.VarChar(180)
+  legalName          String?                   @db.VarChar(240)
+  websiteUrl         String?                   @db.VarChar(2048)
+  industry           String?                   @db.VarChar(160)
+  description        String?                   @db.VarChar(5000)
+  headquarters       String?                   @db.VarChar(180)
+  size               CompanySize?
+  verificationStatus CompanyVerificationStatus @default(UNVERIFIED)
+  createdAt          DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime                  @updatedAt @db.Timestamptz(3)
+
+  employers EmployerProfile[]
+
+  @@index([industry, verificationStatus])
+  @@map("companies")
+}
+
+model EmployerProfile {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @unique @db.Uuid
+  companyId  String?  @db.Uuid
+  jobTitle   String?  @db.VarChar(160)
+  department String?  @db.VarChar(160)
+  phone      String?  @db.VarChar(32)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@map("employer_profiles")
 }
