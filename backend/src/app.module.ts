@@ -3,6 +3,8 @@ import { ConfigModule } from '@nestjs/config';
 import * as Joi from 'joi';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { PrismaHealthController } from './prisma/prisma-health.controller.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
   imports: [
@@ -21,10 +23,14 @@ import { AppService } from './app.service.js';
           .trim()
           .min(1)
           .default('http://localhost:8080,http://127.0.0.1:8080'),
+        DATABASE_URL: Joi.string()
+          .uri({ scheme: ['postgresql', 'postgres'] })
+          .required(),
       }),
     }),
+    PrismaModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, PrismaHealthController],
   providers: [AppService],
 })
 export class AppModule {}
