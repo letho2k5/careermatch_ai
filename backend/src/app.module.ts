@@ -13,7 +13,7 @@ import { AppService } from './app.service.js';
           .valid('development', 'test', 'production')
           .default('development'),
         HOST: Joi.string().trim().min(1).default('0.0.0.0'),
-        PORT: Joi.number().port().default(3000),
+        PORT: Joi.number().port().default(3001),
         API_PREFIX: Joi.string()
           .pattern(/^[a-zA-Z0-9]+(?:\/[a-zA-Z0-9_-]+)*$/)
           .default('api/v1'),
