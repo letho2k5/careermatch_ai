@@ -82,6 +82,41 @@ enum ApplicationStatus {
   WITHDRAWN
 }
 
+enum CareerGoalStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum AssessmentAttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum RoadmapStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum MilestoneStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum LearningResourceType {
+  ARTICLE
+  VIDEO
+  COURSE
+  DOCUMENTATION
+  EXERCISE
+  OTHER
+}
+
 model User {
   id              String     @id @default(uuid()) @db.Uuid
   email           String     @unique @db.VarChar(320)
@@ -168,10 +203,14 @@ model StudentProfile {
   createdAt      DateTime @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @db.Timestamptz(3)
 
-  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  skills       StudentSkill[]
-  applications Application[]
-  savedJobs    SavedJob[]
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills             StudentSkill[]
+  applications       Application[]
+  savedJobs          SavedJob[]
+  jobMatches         JobMatch[]
+  careerGoals        CareerGoal[]
+  assessmentAttempts AssessmentAttempt[]
+  roadmaps           SkillRoadmap[]
 
   @@index([university, major])
   @@map("student_profiles")
@@ -179,6 +218,7 @@ model StudentProfile {
 
 model Skill {
   id          String   @id @default(uuid()) @db.Uuid
+  categoryId  String?  @db.Uuid
   name        String   @unique @db.VarChar(120)
   description String?  @db.VarChar(1000)
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
@@ -186,7 +226,9 @@ model Skill {
 
   studentProfiles StudentSkill[]
   jobSkills       JobSkill[]
+  category        CareerCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  @@index([categoryId])
   @@map("skills")
 }
 
@@ -249,6 +291,7 @@ model Job {
   id                  String         @id @default(uuid()) @db.Uuid
   companyId           String         @db.Uuid
   createdByEmployerId String         @db.Uuid
+  categoryId          String?        @db.Uuid
   title               String         @db.VarChar(180)
   description         String         @db.Text
   responsibilities    String?        @db.Text
@@ -270,10 +313,13 @@ model Job {
   requiredSkills JobSkill[]
   applications   Application[]
   savedBy        SavedJob[]
+  matches        JobMatch[]
+  category       CareerCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([status, publishedAt])
   @@index([companyId, status])
   @@index([createdByEmployerId])
+  @@index([categoryId, status])
   @@map("jobs")
 }
 
@@ -336,4 +382,205 @@ model ApplicationStatusHistory {
 
   @@index([applicationId, createdAt])
   @@map("application_status_history")
+}
+
+model CareerCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  parentId    String?  @db.Uuid
+  name        String   @db.VarChar(160)
+  slug        String   @unique @db.VarChar(180)
+  description String?  @db.VarChar(2000)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  parent   CareerCategory?  @relation("CareerCategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children CareerCategory[] @relation("CareerCategoryTree")
+  skills   Skill[]
+  jobs     Job[]
+  goals    CareerGoal[]
+
+  @@index([parentId])
+  @@map("career_categories")
+}
+
+model JobMatch {
+  id               String   @id @default(uuid()) @db.Uuid
+  studentProfileId String   @db.Uuid
+  jobId            String   @db.Uuid
+  score            Decimal  @db.Decimal(5, 2)
+  factors          Json?
+  explanation      String?  @db.Text
+  modelVersion     String?  @db.VarChar(80)
+  calculatedAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  job            Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([studentProfileId, jobId])
+  @@index([studentProfileId, score])
+  @@index([jobId, score])
+  @@map("job_matches")
+}
+
+model CareerGoal {
+  id               String           @id @default(uuid()) @db.Uuid
+  studentProfileId String           @db.Uuid
+  categoryId       String?          @db.Uuid
+  title            String           @db.VarChar(180)
+  description      String?          @db.VarChar(2000)
+  targetDate       DateTime?        @db.Date
+  status           CareerGoalStatus @default(ACTIVE)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+
+  studentProfile StudentProfile  @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  category       CareerCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  roadmaps       SkillRoadmap[]
+
+  @@index([studentProfileId, status])
+  @@index([categoryId])
+  @@map("career_goals")
+}
+
+model Assessment {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique @db.VarChar(180)
+  title       String   @db.VarChar(200)
+  description String?  @db.VarChar(2000)
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  questions AssessmentQuestion[]
+  attempts  AssessmentAttempt[]
+
+  @@map("assessments")
+}
+
+model AssessmentQuestion {
+  id           String   @id @default(uuid()) @db.Uuid
+  assessmentId String   @db.Uuid
+  position     Int      @db.SmallInt
+  prompt       String   @db.Text
+  skillKey     String?  @db.VarChar(120)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  assessment Assessment           @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  options    AssessmentOption[]
+  responses  AssessmentResponse[]
+
+  @@unique([assessmentId, position])
+  @@index([skillKey])
+  @@map("assessment_questions")
+}
+
+model AssessmentOption {
+  id         String @id @default(uuid()) @db.Uuid
+  questionId String @db.Uuid
+  position   Int    @db.SmallInt
+  label      String @db.VarChar(1000)
+  score      Int    @default(0) @db.SmallInt
+
+  question  AssessmentQuestion   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  responses AssessmentResponse[]
+
+  @@unique([questionId, position])
+  @@map("assessment_options")
+}
+
+model AssessmentAttempt {
+  id               String                  @id @default(uuid()) @db.Uuid
+  studentProfileId String                  @db.Uuid
+  assessmentId     String                  @db.Uuid
+  status           AssessmentAttemptStatus @default(IN_PROGRESS)
+  score            Decimal?                @db.Decimal(8, 2)
+  startedAt        DateTime                @default(now()) @db.Timestamptz(3)
+  completedAt      DateTime?               @db.Timestamptz(3)
+
+  studentProfile StudentProfile       @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  assessment     Assessment           @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  responses      AssessmentResponse[]
+
+  @@index([studentProfileId, status, startedAt])
+  @@index([assessmentId, status])
+  @@map("assessment_attempts")
+}
+
+model AssessmentResponse {
+  attemptId        String   @db.Uuid
+  questionId       String   @db.Uuid
+  selectedOptionId String?  @db.Uuid
+  freeTextAnswer   String?  @db.Text
+  answeredAt       DateTime @default(now()) @db.Timestamptz(3)
+
+  attempt        AssessmentAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question       AssessmentQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  selectedOption AssessmentOption?  @relation(fields: [selectedOptionId], references: [id], onDelete: SetNull)
+
+  @@id([attemptId, questionId])
+  @@index([selectedOptionId])
+  @@map("assessment_responses")
+}
+
+model SkillRoadmap {
+  id               String        @id @default(uuid()) @db.Uuid
+  studentProfileId String        @db.Uuid
+  careerGoalId     String?       @db.Uuid
+  title            String        @db.VarChar(200)
+  status           RoadmapStatus @default(ACTIVE)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  studentProfile StudentProfile     @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  careerGoal     CareerGoal?        @relation(fields: [careerGoalId], references: [id], onDelete: SetNull)
+  milestones     RoadmapMilestone[]
+
+  @@index([studentProfileId, status])
+  @@index([careerGoalId])
+  @@map("skill_roadmaps")
+}
+
+model RoadmapMilestone {
+  id          String          @id @default(uuid()) @db.Uuid
+  roadmapId   String          @db.Uuid
+  position    Int             @db.SmallInt
+  title       String          @db.VarChar(200)
+  description String?         @db.VarChar(2000)
+  status      MilestoneStatus @default(NOT_STARTED)
+  targetDate  DateTime?       @db.Date
+  completedAt DateTime?       @db.Timestamptz(3)
+
+  roadmap SkillRoadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  tasks   RoadmapTask[]
+
+  @@unique([roadmapId, position])
+  @@map("roadmap_milestones")
+}
+
+model RoadmapTask {
+  id          String          @id @default(uuid()) @db.Uuid
+  milestoneId String          @db.Uuid
+  title       String          @db.VarChar(200)
+  description String?         @db.VarChar(2000)
+  position    Int             @db.SmallInt
+  status      MilestoneStatus @default(NOT_STARTED)
+  completedAt DateTime?       @db.Timestamptz(3)
+
+  milestone RoadmapMilestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+
+  @@unique([milestoneId, position])
+  @@map("roadmap_tasks")
+}
+
+model LearningResource {
+  id              String               @id @default(uuid()) @db.Uuid
+  title           String               @db.VarChar(240)
+  description     String?              @db.VarChar(2000)
+  url             String               @db.VarChar(2048)
+  type            LearningResourceType @default(OTHER)
+  durationMinutes Int?                 @db.SmallInt
+  createdAt       DateTime             @default(now()) @db.Timestamptz(3)
+
+  @@index([type])
+  @@map("learning_resources")
 }
