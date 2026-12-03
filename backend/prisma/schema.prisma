@@ -117,6 +117,40 @@ enum LearningResourceType {
   OTHER
 }
 
+enum NotificationType {
+  APPLICATION_UPDATE
+  JOB_RECOMMENDATION
+  ACCOUNT_SECURITY
+  SYSTEM_ANNOUNCEMENT
+}
+
+enum DeliveryChannel {
+  IN_APP
+  EMAIL
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+enum ReportTargetType {
+  USER
+  COMPANY
+  JOB
+  APPLICATION
+}
+
+enum ReportStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
 model User {
   id              String     @id @default(uuid()) @db.Uuid
   email           String     @unique @db.VarChar(320)
@@ -130,11 +164,16 @@ model User {
   createdAt       DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime   @updatedAt @db.Timestamptz(3)
 
-  accountTokens   AccountToken[]
-  authSessions    AuthSession[]
-  refreshTokens   RefreshToken[]
-  studentProfile  StudentProfile?
-  employerProfile EmployerProfile?
+  accountTokens    AccountToken[]
+  authSessions     AuthSession[]
+  refreshTokens    RefreshToken[]
+  studentProfile   StudentProfile?
+  employerProfile  EmployerProfile?
+  notifications    Notification[]
+  outboxEvents     NotificationOutbox[]
+  submittedReports Report[]             @relation("ReportReporter")
+  resolvedReports  Report[]             @relation("ReportResolver")
+  auditEntries     AuditLog[]
 
   @@index([role, status])
   @@map("users")
@@ -583,4 +622,81 @@ model LearningResource {
 
   @@index([type])
   @@map("learning_resources")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String           @db.VarChar(200)
+  body      String           @db.VarChar(2000)
+  data      Json?
+  readAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model NotificationOutbox {
+  id           String          @id @default(uuid()) @db.Uuid
+  userId       String?         @db.Uuid
+  channel      DeliveryChannel
+  status       OutboxStatus    @default(PENDING)
+  templateKey  String          @db.VarChar(160)
+  payload      Json
+  attemptCount Int             @default(0) @db.SmallInt
+  availableAt  DateTime        @default(now()) @db.Timestamptz(3)
+  sentAt       DateTime?       @db.Timestamptz(3)
+  lastError    String?         @db.VarChar(1000)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, availableAt])
+  @@index([userId, createdAt])
+  @@map("notification_outbox")
+}
+
+model Report {
+  id             String           @id @default(uuid()) @db.Uuid
+  reporterUserId String           @db.Uuid
+  resolverUserId String?          @db.Uuid
+  targetType     ReportTargetType
+  targetId       String           @db.Uuid
+  reason         String           @db.VarChar(1000)
+  status         ReportStatus     @default(OPEN)
+  resolutionNote String?          @db.VarChar(2000)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  resolvedAt     DateTime?        @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
+
+  reporter User  @relation("ReportReporter", fields: [reporterUserId], references: [id], onDelete: Restrict)
+  resolver User? @relation("ReportResolver", fields: [resolverUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@index([reporterUserId, createdAt])
+  @@map("reports")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @db.Uuid
+  action      String   @db.VarChar(160)
+  entityType  String   @db.VarChar(120)
+  entityId    String?  @db.VarChar(180)
+  requestId   String?  @db.VarChar(120)
+  metadata    Json?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
 }
