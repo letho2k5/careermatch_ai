@@ -24,6 +24,13 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
+  it('/health/database (GET)', () => {
+    return request(app.getHttpServer())
+      .get('/api/v1/health/database')
+      .expect(200)
+      .expect({ status: 'ok' });
+  });
+
   afterEach(async () => {
     await app.close();
   });
