@@ -26,6 +26,13 @@ enum AccountTokenType {
   PASSWORD_RESET
 }
 
+enum SkillProficiency {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
 model User {
   id              String     @id @default(uuid()) @db.Uuid
   email           String     @unique @db.VarChar(320)
@@ -39,9 +46,10 @@ model User {
   createdAt       DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime   @updatedAt @db.Timestamptz(3)
 
-  accountTokens AccountToken[]
-  authSessions  AuthSession[]
-  refreshTokens RefreshToken[]
+  accountTokens  AccountToken[]
+  authSessions   AuthSession[]
+  refreshTokens  RefreshToken[]
+  studentProfile StudentProfile?
 
   @@index([role, status])
   @@map("users")
@@ -93,4 +101,54 @@ model RefreshToken {
   @@index([userId, expiresAt])
   @@index([sessionId, expiresAt])
   @@map("refresh_tokens")
+}
+
+model StudentProfile {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @unique @db.Uuid
+  university     String?  @db.VarChar(180)
+  major          String?  @db.VarChar(180)
+  graduationYear Int?     @db.SmallInt
+  bio            String?  @db.VarChar(2000)
+  location       String?  @db.VarChar(180)
+  phone          String?  @db.VarChar(32)
+  portfolioUrl   String?  @db.VarChar(2048)
+  githubUrl      String?  @db.VarChar(2048)
+  linkedinUrl    String?  @db.VarChar(2048)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills StudentSkill[]
+
+  @@index([university, major])
+  @@map("student_profiles")
+}
+
+model Skill {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique @db.VarChar(120)
+  description String?  @db.VarChar(1000)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  studentProfiles StudentSkill[]
+
+  @@map("skills")
+}
+
+model StudentSkill {
+  studentProfileId String           @db.Uuid
+  skillId          String           @db.Uuid
+  proficiency      SkillProficiency @default(BEGINNER)
+  yearsExperience  Decimal?         @db.Decimal(4, 1)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  skill          Skill          @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([studentProfileId, skillId])
+  @@index([skillId])
+  @@map("student_skills")
 }
