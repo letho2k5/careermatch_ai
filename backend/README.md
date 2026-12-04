@@ -19,6 +19,12 @@ docker compose -p careermatch_flutter ps
 
 The named volume `careermatch_flutter_pgdata` persists the data. Do not remove it to reset the database.
 
+E2E tests use the separate `careermatch_flutter_test` database on the same local
+PostgreSQL service. Create it once and apply the Prisma migrations to it before
+running `npm run test:e2e`. The test runner derives its connection from the local
+development URL or uses `TEST_DATABASE_URL`, and rejects other database names or
+hosts. Tests create uniquely named test records; they never delete demo data.
+
 ## Development seed
 
 Apply migrations with `npx prisma migrate deploy`, then set a strong local-only
@@ -58,4 +64,5 @@ npm run test:e2e
 npm run lint
 ```
 
-The API defaults to port `3001`; the starter root endpoint is only a bootstrap check. Prisma database access is added in a later step.
+The API defaults to port `3001`. The Swagger UI is available at
+`/api/v1/docs`; `/api/v1/health/database` checks PostgreSQL connectivity.
