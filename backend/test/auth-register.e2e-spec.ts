@@ -1,6 +1,7 @@
 import { randomUUID, scryptSync } from 'node:crypto';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -120,7 +121,7 @@ describe('registration (e2e)', () => {
           } as typeof tx),
         ),
     } as unknown as PrismaService;
-    const service = new AuthService(stub);
+    const service = new AuthService(stub, app.get(JwtService));
     await expect(
       service.register({
         email: address,

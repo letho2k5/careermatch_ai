@@ -1,12 +1,42 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RegisterDto } from './dto/register.dto.js';
-import { hashPassword } from './password.js';
+import { LoginDto } from './dto/login.dto.js';
+import { hashPassword, verifyPassword } from './password.js';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwt: JwtService,
+  ) {}
+
+  async login(dto: LoginDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email.trim().toLowerCase() },
+    });
+    const passwordValid = await verifyPassword(
+      dto.password,
+      user?.passwordHash,
+    );
+    if (
+      !user ||
+      !passwordValid ||
+      user.status !== 'ACTIVE' ||
+      !user.emailVerifiedAt
+    )
+      throw new UnauthorizedException(
+        'Invalid credentials or account unavailable.',
+      );
+    const accessToken = await this.jwt.signAsync({ sub: user.id });
+    return { accessToken, tokenType: 'Bearer', expiresIn: 900 };
+  }
 
   async register(dto: RegisterDto) {
     const email = dto.email.trim().toLowerCase();

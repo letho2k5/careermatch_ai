@@ -27,6 +27,12 @@ import { PrismaModule } from './prisma/prisma.module.js';
         DATABASE_URL: Joi.string()
           .uri({ scheme: ['postgresql', 'postgres'] })
           .required(),
+        JWT_SECRET: Joi.string()
+          .min(32)
+          .invalid(
+            'replace-with-a-unique-random-secret-of-at-least-32-characters',
+          )
+          .required(),
       }),
     }),
     PrismaModule,

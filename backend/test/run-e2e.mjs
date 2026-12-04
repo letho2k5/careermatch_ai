@@ -35,7 +35,12 @@ const result = spawnSync(
   ],
   {
     stdio: 'inherit',
-    env: { ...process.env, NODE_ENV: 'test', DATABASE_URL: testUrl.href },
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      DATABASE_URL: testUrl.href,
+      JWT_SECRET: 'test-only-secret-not-for-any-deployment-123456789',
+    },
   },
 );
 process.exit(result.status ?? 1);

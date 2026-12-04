@@ -66,3 +66,7 @@ npm run lint
 
 The API defaults to port `3001`. The Swagger UI is available at
 `/api/v1/docs`; `/api/v1/health/database` checks PostgreSQL connectivity.
+Set `JWT_SECRET` to a unique random value of at least 32 characters in the
+ignored `.env` before starting the API. Registration creates an unverified
+account; login requires an active account with a verified email. Email delivery
+and verification are not yet implemented, so registration does not send mail.

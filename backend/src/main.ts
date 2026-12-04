@@ -18,6 +18,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('CareerMatch AI API')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
   SwaggerModule.setup(
     `${config.getOrThrow<string>('API_PREFIX')}/docs`,
