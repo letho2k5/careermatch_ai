@@ -19,6 +19,32 @@ docker compose -p careermatch_flutter ps
 
 The named volume `careermatch_flutter_pgdata` persists the data. Do not remove it to reset the database.
 
+## Development seed
+
+Apply migrations with `npx prisma migrate deploy`, then set a strong local-only
+password and explicitly allow the seed in your PowerShell session:
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:ALLOW_DEMO_SEED = 'true'
+$env:DEMO_SEED_PASSWORD = Read-Host 'Demo password (14+ characters)'
+npm run db:seed
+```
+
+The script accepts only the local `careermatch_flutter` database on port 5433.
+It creates fictional accounts under the reserved `example.invalid` domain:
+`demo-admin-0@example.invalid`, `demo-employer-1@example.invalid` through
+`demo-employer-5@example.invalid`, and `demo-student-6@example.invalid` through
+`demo-student-15@example.invalid`. These addresses cannot receive email.
+The password is hashed with scrypt and is never printed or committed. Never use a
+real password. Existing records are preserved when the seed is run again.
+
+To explicitly replace passwords of these demo accounts, set
+`$env:RESET_DEMO_PASSWORD = 'true'` before running the seed and remove that
+environment variable afterwards. This affects the demo account IDs only. Clear
+the password variable from the shell after use. Registration and login APIs are
+not yet implied by the presence of seeded accounts.
+
 ## Local commands
 
 From this directory:
