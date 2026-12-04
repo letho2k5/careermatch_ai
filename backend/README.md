@@ -70,3 +70,14 @@ Set `JWT_SECRET` to a unique random value of at least 32 characters in the
 ignored `.env` before starting the API. Registration creates an unverified
 account; login requires an active account with a verified email. Email delivery
 and verification are not yet implemented, so registration does not send mail.
+
+`POST /api/v1/auth/login` returns a 15-minute access token and an opaque refresh
+token. `POST /api/v1/auth/refresh` accepts `{ "refreshToken": "..." }` and
+rotates the refresh token; reuse revokes the whole session. Refresh tokens are
+stored only as SHA-256 digests and expire no later than the 30-day session.
+`POST /api/v1/auth/logout` requires the access token and revokes its session.
+Protected routes check the session in PostgreSQL on every request, so logout or
+reuse immediately invalidates that session's access tokens as well. Other
+sessions remain active. Clients must serialize refresh calls: parallel use of
+the same token triggers the reuse policy. Tokens issued before session-bound
+access tokens were introduced are no longer accepted. Never log tokens.

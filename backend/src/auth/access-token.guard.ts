@@ -14,12 +14,14 @@ export class AccessTokenGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context
       .switchToHttp()
-      .getRequest<Request & { user?: unknown }>();
+      .getRequest<Request & { user?: unknown; authSessionId?: string }>();
     const match = /^Bearer ([^\s]+)$/i.exec(
       request.headers.authorization ?? '',
     );
     if (!match) throw new UnauthorizedException('Bearer token required.');
-    request.user = await this.strategy.authenticate(match[1]);
+    const principal = await this.strategy.authenticate(match[1]);
+    request.user = principal.user;
+    request.authSessionId = principal.sessionId;
     return true;
   }
 }
