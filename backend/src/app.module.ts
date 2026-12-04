@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import * as Joi from 'joi';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AuthModule } from './auth/auth.module.js';
 import { PrismaHealthController } from './prisma/prisma-health.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -26,9 +27,16 @@ import { PrismaModule } from './prisma/prisma.module.js';
         DATABASE_URL: Joi.string()
           .uri({ scheme: ['postgresql', 'postgres'] })
           .required(),
+        JWT_SECRET: Joi.string()
+          .min(32)
+          .invalid(
+            'replace-with-a-unique-random-secret-of-at-least-32-characters',
+          )
+          .required(),
       }),
     }),
     PrismaModule,
+    AuthModule,
   ],
   controllers: [AppController, PrismaHealthController],
   providers: [AppService],

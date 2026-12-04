@@ -19,6 +19,38 @@ docker compose -p careermatch_flutter ps
 
 The named volume `careermatch_flutter_pgdata` persists the data. Do not remove it to reset the database.
 
+E2E tests use the separate `careermatch_flutter_test` database on the same local
+PostgreSQL service. Create it once and apply the Prisma migrations to it before
+running `npm run test:e2e`. The test runner derives its connection from the local
+development URL or uses `TEST_DATABASE_URL`, and rejects other database names or
+hosts. Tests create uniquely named test records; they never delete demo data.
+
+## Development seed
+
+Apply migrations with `npx prisma migrate deploy`, then set a strong local-only
+password and explicitly allow the seed in your PowerShell session:
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:ALLOW_DEMO_SEED = 'true'
+$env:DEMO_SEED_PASSWORD = Read-Host 'Demo password (14+ characters)'
+npm run db:seed
+```
+
+The script accepts only the local `careermatch_flutter` database on port 5433.
+It creates fictional accounts under the reserved `example.invalid` domain:
+`demo-admin-0@example.invalid`, `demo-employer-1@example.invalid` through
+`demo-employer-5@example.invalid`, and `demo-student-6@example.invalid` through
+`demo-student-15@example.invalid`. These addresses cannot receive email.
+The password is hashed with scrypt and is never printed or committed. Never use a
+real password. Existing records are preserved when the seed is run again.
+
+To explicitly replace passwords of these demo accounts, set
+`$env:RESET_DEMO_PASSWORD = 'true'` before running the seed and remove that
+environment variable afterwards. This affects the demo account IDs only. Clear
+the password variable from the shell after use. Registration and login APIs are
+not yet implied by the presence of seeded accounts.
+
 ## Local commands
 
 From this directory:
@@ -32,4 +64,20 @@ npm run test:e2e
 npm run lint
 ```
 
-The API defaults to port `3001`; the starter root endpoint is only a bootstrap check. Prisma database access is added in a later step.
+The API defaults to port `3001`. The Swagger UI is available at
+`/api/v1/docs`; `/api/v1/health/database` checks PostgreSQL connectivity.
+Set `JWT_SECRET` to a unique random value of at least 32 characters in the
+ignored `.env` before starting the API. Registration creates an unverified
+account; login requires an active account with a verified email. Email delivery
+and verification are not yet implemented, so registration does not send mail.
+
+`POST /api/v1/auth/login` returns a 15-minute access token and an opaque refresh
+token. `POST /api/v1/auth/refresh` accepts `{ "refreshToken": "..." }` and
+rotates the refresh token; reuse revokes the whole session. Refresh tokens are
+stored only as SHA-256 digests and expire no later than the 30-day session.
+`POST /api/v1/auth/logout` requires the access token and revokes its session.
+Protected routes check the session in PostgreSQL on every request, so logout or
+reuse immediately invalidates that session's access tokens as well. Other
+sessions remain active. Clients must serialize refresh calls: parallel use of
+the same token triggers the reuse policy. Tokens issued before session-bound
+access tokens were introduced are no longer accepted. Never log tokens.
