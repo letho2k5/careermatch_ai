@@ -100,3 +100,18 @@ the same generic response regardless of account existence or delivery; retry
 if a message does not arrive. Rate limiting is process-local; multi-instance
 deployments require a shared rate limiter. Emails are not
 sent until SMTP is configured. Flutter integration is not included here.
+
+## Authorization
+
+| Resource | Student | Employer | Admin |
+| --- | --- | --- | --- |
+| Own authenticated account | Allow | Allow | Allow |
+| Own student profile | Allow | Deny | Deny |
+| Own employer profile | Deny | Allow | Deny |
+| Another user's private profile | Deny | Deny | Deny unless an explicit administrative policy is implemented |
+
+Profile endpoints are planned and not yet implemented. Business endpoints can
+use `RequireRoles` to enforce session authentication before role checks and
+`requireOwner` with an owner ID loaded from PostgreSQL. These helpers never
+accept a role or ownership claim from request data. Missing or invalid sessions
+return 401; authenticated users with insufficient permissions receive 403.

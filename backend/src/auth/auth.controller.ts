@@ -28,6 +28,7 @@ import {
   ResetPasswordDto,
 } from './dto/account-token.dto.js';
 import { AccountRateLimitGuard } from './account-rate-limit.guard.js';
+import { CurrentUser, type CurrentPrincipal } from './authorization.js';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -121,7 +122,7 @@ export class AuthController {
   @ApiOkResponse({
     description: 'Current user information, without password credentials.',
   })
-  me(@Req() request: Request & { user: unknown }) {
-    return request.user;
+  me(@CurrentUser() user: CurrentPrincipal) {
+    return user;
   }
 }
