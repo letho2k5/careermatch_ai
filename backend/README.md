@@ -123,6 +123,11 @@ location, phone and experience. A nonempty value counts as complete; GPA is
 on the 0–4 scale. Career goals remain separate records; experience here is a
 short summary, not a structured employment history.
 
+Skills and career categories use PostgreSQL catalogs. Student skills are
+personal links, so deleting one never deletes the catalog item. Career
+interests are a many-to-many selection distinct from career goals; replacing
+them validates every category before a transaction replaces the links.
+
 ## Security testing
 
 Run `npm test -- --runInBand` and `npm run test:e2e -- --runInBand`.

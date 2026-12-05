@@ -248,6 +248,7 @@ model StudentProfile {
 
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   skills             StudentSkill[]
+  interests          StudentCareerInterest[]
   applications       Application[]
   savedJobs          SavedJob[]
   jobMatches         JobMatch[]
@@ -441,9 +442,23 @@ model CareerCategory {
   skills   Skill[]
   jobs     Job[]
   goals    CareerGoal[]
+  studentInterests StudentCareerInterest[]
 
   @@index([parentId])
   @@map("career_categories")
+}
+
+model StudentCareerInterest {
+  studentProfileId String @db.Uuid
+  categoryId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  category CareerCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([studentProfileId, categoryId])
+  @@index([categoryId])
+  @@map("student_career_interests")
 }
 
 model JobMatch {

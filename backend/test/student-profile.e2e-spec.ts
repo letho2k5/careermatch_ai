@@ -116,4 +116,91 @@ describe('student profile (e2e)', () => {
       .send(body)
       .expect(400);
   });
+
+  it('searches skills and manages a personal skill without deleting the catalog', async () => {
+    const name = `Skill-${randomUUID()}`;
+    const skill = await db.skill.create({ data: { name } });
+    const catalog = await request(app.getHttpServer())
+      .get('/api/v1/skills')
+      .query({ search: name, page: 1, limit: 1 })
+      .expect(200);
+    expect(catalog.body.total).toBe(1);
+    expect(catalog.body.items[0].id).toBe(skill.id);
+    await request(app.getHttpServer())
+      .post('/api/v1/students/me/skills')
+      .auth(studentToken, { type: 'bearer' })
+      .send({ skillId: skill.id, proficiency: 'BEGINNER' })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post('/api/v1/students/me/skills')
+      .auth(studentToken, { type: 'bearer' })
+      .send({ skillId: skill.id, proficiency: 'BEGINNER' })
+      .expect(409);
+    await request(app.getHttpServer())
+      .patch(`/api/v1/students/me/skills/${skill.id}`)
+      .auth(studentToken, { type: 'bearer' })
+      .send({ proficiency: 'ADVANCED' })
+      .expect(200);
+    const list = await request(app.getHttpServer())
+      .get('/api/v1/students/me/skills')
+      .auth(studentToken, { type: 'bearer' })
+      .expect(200);
+    expect(list.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ skillId: skill.id, proficiency: 'ADVANCED' }),
+      ]),
+    );
+    await request(app.getHttpServer())
+      .delete(`/api/v1/students/me/skills/${skill.id}`)
+      .auth(studentToken, { type: 'bearer' })
+      .expect(204);
+    expect(
+      await db.skill.findUnique({ where: { id: skill.id } }),
+    ).not.toBeNull();
+    await request(app.getHttpServer())
+      .post('/api/v1/students/me/skills')
+      .auth(studentToken, { type: 'bearer' })
+      .send({ skillId: randomUUID(), proficiency: 'BEGINNER' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .get('/api/v1/students/me/skills')
+      .auth(employerToken, { type: 'bearer' })
+      .expect(403);
+  });
+
+  it('replaces interests atomically and rejects missing or duplicate categories', async () => {
+    const slug = `test-${randomUUID()}`;
+    const category = await db.careerCategory.create({
+      data: { name: slug, slug },
+    });
+    const url = '/api/v1/students/me/interests';
+    await request(app.getHttpServer())
+      .put(url)
+      .auth(studentToken, { type: 'bearer' })
+      .send({ categoryIds: [category.id] })
+      .expect(200);
+    await request(app.getHttpServer())
+      .put(url)
+      .auth(studentToken, { type: 'bearer' })
+      .send({ categoryIds: [category.id, randomUUID()] })
+      .expect(400);
+    await request(app.getHttpServer())
+      .put(url)
+      .auth(studentToken, { type: 'bearer' })
+      .send({ categoryIds: [category.id, category.id] })
+      .expect(400);
+    const result = await request(app.getHttpServer())
+      .get(url)
+      .auth(studentToken, { type: 'bearer' })
+      .expect(200);
+    expect(result.body).toEqual([
+      expect.objectContaining({ categoryId: category.id }),
+    ]);
+    const categories = await request(app.getHttpServer())
+      .get('/api/v1/career-categories')
+      .expect(200);
+    expect(categories.body).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: category.id })]),
+    );
+  });
 });
