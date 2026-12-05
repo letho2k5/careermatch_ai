@@ -81,3 +81,22 @@ reuse immediately invalidates that session's access tokens as well. Other
 sessions remain active. Clients must serialize refresh calls: parallel use of
 the same token triggers the reuse policy. Tokens issued before session-bound
 access tokens were introduced are no longer accepted. Never log tokens.
+
+# Email verification and password recovery
+
+Configure `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `APP_VERIFY_URL` and
+`APP_RESET_URL` in the local environment. Optional `SMTP_USER` and `SMTP_PASS`
+must be supplied together. Use an independent test SMTP server on an unused
+port for development and synthetic addresses only. Production links require
+HTTPS and SMTP requires TLS. Do not log links or tokens.
+
+Registration creates a pending account and sends a verification link. If SMTP
+fails, registration returns 503; the pending account remains and verification
+may be retried using `POST /api/v1/auth/resend-verification`. Verification
+links expire after 24 hours. `POST /api/v1/auth/forgot-password` issues a
+15-minute reset link for eligible accounts; `POST /api/v1/auth/reset-password`
+consumes it and revokes existing sessions. Resend and recovery requests return
+the same generic response regardless of account existence or delivery; retry
+if a message does not arrive. Rate limiting is process-local; multi-instance
+deployments require a shared rate limiter. Emails are not
+sent until SMTP is configured. Flutter integration is not included here.

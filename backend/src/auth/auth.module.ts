@@ -5,9 +5,13 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { AccessTokenGuard } from './access-token.guard.js';
 import { AccessTokenStrategy } from './access-token.strategy.js';
+import { AccountTokenService } from './account-token.service.js';
+import { MailModule } from '../mail/mail.module.js';
+import { AccountRateLimitGuard } from './account-rate-limit.guard.js';
 
 @Module({
   imports: [
+    MailModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -22,6 +26,12 @@ import { AccessTokenStrategy } from './access-token.strategy.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AccessTokenStrategy, AccessTokenGuard],
+  providers: [
+    AuthService,
+    AccountTokenService,
+    AccountRateLimitGuard,
+    AccessTokenStrategy,
+    AccessTokenGuard,
+  ],
 })
 export class AuthModule {}
