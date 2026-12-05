@@ -135,4 +135,59 @@ describe('JWT login (e2e)', () => {
       .auth(badSignature, { type: 'bearer' })
       .expect(401);
   });
+
+  it('ignores a forged role claim and reads the role from the database', async () => {
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: activeEmail, password })
+      .expect(200);
+    const { sid } = await jwt.verifyAsync<{ sid: string }>(
+      login.body.accessToken,
+    );
+    const claimedAdmin = await jwt.signAsync({
+      sub: activeId,
+      sid,
+      role: 'ADMIN',
+    });
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .auth(claimedAdmin, { type: 'bearer' })
+      .expect(200);
+    expect(response.body.role).toBe('STUDENT');
+    expect(response.body).not.toHaveProperty('passwordHash');
+    expect(response.body).not.toHaveProperty('refreshToken');
+  });
+
+  it('rejects a tampered JWT payload', async () => {
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: activeEmail, password })
+      .expect(200);
+    const token = login.body.accessToken as string;
+    const [header, payload, signature] = token.split('.');
+    const claims = JSON.parse(
+      Buffer.from(payload, 'base64url').toString(),
+    ) as Record<string, unknown>;
+    claims.sub = randomUUID();
+    const altered = `${header}.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.${signature}`;
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .auth(altered, { type: 'bearer' })
+      .expect(401);
+  });
+
+  it('rejects injection-shaped and privilege assignment input', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: "' OR 1=1 --", password })
+      .expect(400);
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: activeEmail, password, role: 'ADMIN' })
+      .expect(400);
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { id: activeId },
+    });
+    expect(user.role).toBe('STUDENT');
+  });
 });

@@ -115,3 +115,10 @@ use `RequireRoles` to enforce session authentication before role checks and
 `requireOwner` with an owner ID loaded from PostgreSQL. These helpers never
 accept a role or ownership claim from request data. Missing or invalid sessions
 return 401; authenticated users with insufficient permissions receive 403.
+
+## Security testing
+
+Run `npm test -- --runInBand` and `npm run test:e2e -- --runInBand`.
+The E2E runner targets only the isolated `careermatch_flutter_test` database;
+it checks its host, port and database name before starting. The authentication
+tests use synthetic addresses and an in-memory mail double, not real mail.
