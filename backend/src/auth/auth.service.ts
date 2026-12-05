@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { hashPassword, verifyPassword } from './password.js';
+import { AccountTokenService } from './account-token.service.js';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const tokenDigest = (token: string) =>
@@ -21,6 +22,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly accountTokens: AccountTokenService,
   ) {}
 
   async login(dto: LoginDto) {
@@ -43,6 +45,17 @@ export class AuthService {
     const refreshToken = newRefreshToken();
     const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
     const session = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${user.id}::uuid FOR UPDATE`;
+      const current = await tx.user.findUnique({ where: { id: user.id } });
+      if (
+        !current ||
+        current.passwordHash !== user.passwordHash ||
+        current.status !== 'ACTIVE' ||
+        !current.emailVerifiedAt
+      )
+        throw new UnauthorizedException(
+          'Invalid credentials or account unavailable.',
+        );
       const created = await tx.authSession.create({
         data: { userId: user.id, expiresAt },
       });
@@ -159,7 +172,7 @@ export class AuthService {
     const email = dto.email.trim().toLowerCase();
     const passwordHash = await hashPassword(dto.password);
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const result = await this.prisma.$transaction(async (tx) => {
         const user = await tx.user.create({
           data: { email, passwordHash, role: dto.role },
           select: {
@@ -175,8 +188,18 @@ export class AuthService {
         } else {
           await tx.employerProfile.create({ data: { userId: user.id } });
         }
-        return user;
+        const token = await this.accountTokens.create(
+          tx,
+          user.id,
+          'EMAIL_VERIFICATION',
+        );
+        return { user, token };
       });
+      await this.accountTokens.sendVerification(
+        result.user.email,
+        result.token,
+      );
+      return result.user;
     } catch (error: unknown) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&

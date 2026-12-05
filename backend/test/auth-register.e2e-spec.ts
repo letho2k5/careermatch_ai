@@ -7,6 +7,8 @@ import { AppModule } from '../src/app.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { AuthService } from '../src/auth/auth.service.js';
 import type { RegisterDto } from '../src/auth/dto/register.dto.js';
+import { MailService } from '../src/mail/mail.service.js';
+import { AccountTokenService } from '../src/auth/account-token.service.js';
 
 describe('registration (e2e)', () => {
   let app: INestApplication;
@@ -25,7 +27,13 @@ describe('registration (e2e)', () => {
       throw new Error('Unsafe E2E database');
     const module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(MailService)
+      .useValue({
+        sendVerification: async () => {},
+        sendPasswordReset: async () => {},
+      })
+      .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api/v1');
     app.useGlobalPipes(
@@ -121,7 +129,11 @@ describe('registration (e2e)', () => {
           } as typeof tx),
         ),
     } as unknown as PrismaService;
-    const service = new AuthService(stub, app.get(JwtService));
+    const service = new AuthService(
+      stub,
+      app.get(JwtService),
+      app.get(AccountTokenService),
+    );
     await expect(
       service.register({
         email: address,

@@ -81,3 +81,56 @@ reuse immediately invalidates that session's access tokens as well. Other
 sessions remain active. Clients must serialize refresh calls: parallel use of
 the same token triggers the reuse policy. Tokens issued before session-bound
 access tokens were introduced are no longer accepted. Never log tokens.
+
+# Email verification and password recovery
+
+Configure `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `APP_VERIFY_URL` and
+`APP_RESET_URL` in the local environment. Optional `SMTP_USER` and `SMTP_PASS`
+must be supplied together. Use an independent test SMTP server on an unused
+port for development and synthetic addresses only. Production links require
+HTTPS and SMTP requires TLS. Do not log links or tokens.
+
+Registration creates a pending account and sends a verification link. If SMTP
+fails, registration returns 503; the pending account remains and verification
+may be retried using `POST /api/v1/auth/resend-verification`. Verification
+links expire after 24 hours. `POST /api/v1/auth/forgot-password` issues a
+15-minute reset link for eligible accounts; `POST /api/v1/auth/reset-password`
+consumes it and revokes existing sessions. Resend and recovery requests return
+the same generic response regardless of account existence or delivery; retry
+if a message does not arrive. Rate limiting is process-local; multi-instance
+deployments require a shared rate limiter. Emails are not
+sent until SMTP is configured. Flutter integration is not included here.
+
+## Authorization
+
+| Resource | Student | Employer | Admin |
+| --- | --- | --- | --- |
+| Own authenticated account | Allow | Allow | Allow |
+| Own student profile | Allow | Deny | Deny |
+| Own employer profile | Deny | Allow | Deny |
+| Another user's private profile | Deny | Deny | Deny unless an explicit administrative policy is implemented |
+
+Student profile endpoints use the authenticated student ID. Employer profile
+endpoints are planned. Business endpoints can
+use `RequireRoles` to enforce session authentication before role checks and
+`requireOwner` with an owner ID loaded from PostgreSQL. These helpers never
+accept a role or ownership claim from request data. Missing or invalid sessions
+return 401; authenticated users with insufficient permissions receive 403.
+
+Student profile completion counts 12 equally weighted fields: first and last
+name, university, major, graduation year, study year, GPA, avatar URL, bio,
+location, phone and experience. A nonempty value counts as complete; GPA is
+on the 0–4 scale. Career goals remain separate records; experience here is a
+short summary, not a structured employment history.
+
+Skills and career categories use PostgreSQL catalogs. Student skills are
+personal links, so deleting one never deletes the catalog item. Career
+interests are a many-to-many selection distinct from career goals; replacing
+them validates every category before a transaction replaces the links.
+
+## Security testing
+
+Run `npm test -- --runInBand` and `npm run test:e2e -- --runInBand`.
+The E2E runner targets only the isolated `careermatch_flutter_test` database;
+it checks its host, port and database name before starting. The authentication
+tests use synthetic addresses and an in-memory mail double, not real mail.
