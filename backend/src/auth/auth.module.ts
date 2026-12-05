@@ -35,6 +35,6 @@ import { RolesGuard } from './authorization.js';
     AccessTokenStrategy,
     AccessTokenGuard,
   ],
-  exports: [AccessTokenGuard, RolesGuard],
+  exports: [AccessTokenGuard, AccessTokenStrategy, RolesGuard],
 })
 export class AuthModule {}

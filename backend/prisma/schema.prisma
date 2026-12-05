@@ -233,6 +233,10 @@ model StudentProfile {
   university     String?  @db.VarChar(180)
   major          String?  @db.VarChar(180)
   graduationYear Int?     @db.SmallInt
+  studyYear      Int?     @db.SmallInt
+  gpa            Decimal? @db.Decimal(3, 2)
+  avatarUrl      String?  @db.VarChar(2048)
+  experience     String?  @db.VarChar(2000)
   bio            String?  @db.VarChar(2000)
   location       String?  @db.VarChar(180)
   phone          String?  @db.VarChar(32)
