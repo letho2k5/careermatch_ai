@@ -9,6 +9,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { StudentModule } from './student/student.module.js';
 import { EmployerModule } from './employer/employer.module.js';
 import { CompanyModule } from './company/company.module.js';
+import { JobModule } from './jobs/job.module.js';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { CompanyModule } from './company/company.module.js';
     StudentModule,
     EmployerModule,
     CompanyModule,
+    JobModule,
   ],
   controllers: [AppController, PrismaHealthController],
   providers: [AppService],

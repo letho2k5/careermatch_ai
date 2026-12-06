@@ -133,6 +133,12 @@ and omit business identifiers and private contact details. Changing a verified
 company's display name, legal name, business number or website resets it to
 UNVERIFIED; renewed verification is an administrative process.
 
+Employer jobs start as DRAFT. Employers of verified companies may submit
+DRAFT or REJECTED jobs to PENDING_REVIEW. PUBLISHED or PAUSED jobs may be
+closed; reopening returns them to PENDING_REVIEW. Only unused drafts may be
+deleted, and edits are limited to DRAFT and REJECTED jobs. Approval belongs
+to a future moderation API; employers cannot publish jobs themselves.
+
 Skills and career categories use PostgreSQL catalogs. Student skills are
 personal links, so deleting one never deletes the catalog item. Career
 interests are a many-to-many selection distinct from career goals; replacing
