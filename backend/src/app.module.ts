@@ -1,12 +1,15 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import * as Joi from 'joi';
+import Joi from 'joi';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { PrismaHealthController } from './prisma/prisma-health.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { StudentModule } from './student/student.module.js';
+import { EmployerModule } from './employer/employer.module.js';
+import { CompanyModule } from './company/company.module.js';
+import { JobModule } from './jobs/job.module.js';
 
 @Module({
   imports: [
@@ -39,6 +42,9 @@ import { StudentModule } from './student/student.module.js';
     PrismaModule,
     AuthModule,
     StudentModule,
+    EmployerModule,
+    CompanyModule,
+    JobModule,
   ],
   controllers: [AppController, PrismaHealthController],
   providers: [AppService],

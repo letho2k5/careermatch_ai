@@ -110,8 +110,7 @@ sent until SMTP is configured. Flutter integration is not included here.
 | Own employer profile | Deny | Allow | Deny |
 | Another user's private profile | Deny | Deny | Deny unless an explicit administrative policy is implemented |
 
-Student profile endpoints use the authenticated student ID. Employer profile
-endpoints are planned. Business endpoints can
+Student and employer profile endpoints use the authenticated user's ID. Business endpoints can
 use `RequireRoles` to enforce session authentication before role checks and
 `requireOwner` with an owner ID loaded from PostgreSQL. These helpers never
 accept a role or ownership claim from request data. Missing or invalid sessions
@@ -123,10 +122,53 @@ location, phone and experience. A nonempty value counts as complete; GPA is
 on the 0–4 scale. Career goals remain separate records; experience here is a
 short summary, not a structured employment history.
 
+Employer profile completion counts nine equally weighted fields: first name,
+last name, job title, department, phone, avatar, contact email, bio and linked
+company. Company verification status is read from the company record; an
+employer cannot set it through their profile.
+
+Employers may create one company for their own account. Only linked employer
+accounts can edit it. Public company details are available only when verified
+and omit business identifiers and private contact details. Changing a verified
+company's display name, legal name, business number or website resets it to
+UNVERIFIED; renewed verification is an administrative process.
+
+Employer jobs start as DRAFT. Employers of verified companies may submit
+DRAFT or REJECTED jobs to PENDING_REVIEW. PUBLISHED or PAUSED jobs may be
+closed; reopening returns them to PENDING_REVIEW. Only unused drafts may be
+deleted, and edits are limited to DRAFT and REJECTED jobs. Approval belongs
+to a future moderation API; employers cannot publish jobs themselves.
+
 Skills and career categories use PostgreSQL catalogs. Student skills are
 personal links, so deleting one never deletes the catalog item. Career
 interests are a many-to-many selection distinct from career goals; replacing
 them validates every category before a transaction replaces the links.
+
+## CV storage
+
+Student CV endpoints store metadata in PostgreSQL and bytes in a private local
+directory configured with `CV_STORAGE_DIR` (default `./uploads/cvs`). Do not
+serve this directory directly. Download requires an authenticated student and
+ownership of the CV. PDF and DOCX uploads are limited to 10 MiB. DOCX ZIP
+entries are inspected without extraction and are limited by count, expanded
+size and compression ratio. PDFs are parsed in a resource-limited worker with
+a 10-second timeout and a maximum of 100 pages; encrypted PDFs requiring a
+password are rejected. A database constraint prevents multiple defaults;
+changes lock the student profile to serialize concurrent updates. CVs used by
+an application cannot be deleted. The storage directory needs restricted OS
+permissions, backups and monitoring; a failed filesystem cleanup may leave an
+orphan that an operator must investigate. No malware scan or AI analysis is
+performed. Flutter currently accepts DOC and uses a 5 MiB limit; DOC is not
+accepted by this API and the client must be integrated separately.
+
+## Public job search
+
+`GET /api/v1/jobs` returns published, unexpired jobs from verified companies
+whose employer account is active and email-verified. Filters are combined with
+AND. Multiple skill IDs must all be present. Salary filtering requires a known
+range overlapping the requested range; jobs missing a relevant bound are not
+included by that filter. Sort fields are whitelisted and ties use job ID.
+Experience-level filtering and AI matching are not implemented in this API.
 
 ## Security testing
 

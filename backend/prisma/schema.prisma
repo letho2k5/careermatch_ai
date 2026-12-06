@@ -249,6 +249,7 @@ model StudentProfile {
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   skills             StudentSkill[]
   interests          StudentCareerInterest[]
+  cvs                Cv[]
   applications       Application[]
   savedJobs          SavedJob[]
   jobMatches         JobMatch[]
@@ -301,6 +302,10 @@ model Company {
   industry           String?                   @db.VarChar(160)
   description        String?                   @db.VarChar(5000)
   headquarters       String?                   @db.VarChar(180)
+  logoUrl            String?                   @db.VarChar(2048)
+  contactEmail       String?                   @db.VarChar(320)
+  phone              String?                   @db.VarChar(32)
+  businessNumber     String?                   @unique @db.VarChar(80)
   size               CompanySize?
   verificationStatus CompanyVerificationStatus @default(UNVERIFIED)
   createdAt          DateTime                  @default(now()) @db.Timestamptz(3)
@@ -320,6 +325,9 @@ model EmployerProfile {
   jobTitle   String?  @db.VarChar(160)
   department String?  @db.VarChar(160)
   phone      String?  @db.VarChar(32)
+  avatarUrl  String?  @db.VarChar(2048)
+  contactEmail String? @db.VarChar(320)
+  bio        String?  @db.VarChar(2000)
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
   updatedAt  DateTime @updatedAt @db.Timestamptz(3)
 
@@ -399,6 +407,7 @@ model Application {
   id               String            @id @default(uuid()) @db.Uuid
   jobId            String            @db.Uuid
   studentProfileId String            @db.Uuid
+  cvId             String?           @db.Uuid
   status           ApplicationStatus @default(SUBMITTED)
   coverLetter      String?           @db.Text
   submittedAt      DateTime          @default(now()) @db.Timestamptz(3)
@@ -407,12 +416,30 @@ model Application {
 
   job            Job                        @relation(fields: [jobId], references: [id], onDelete: Restrict)
   studentProfile StudentProfile             @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  cv             Cv?                        @relation(fields: [cvId], references: [id], onDelete: Restrict)
   statusHistory  ApplicationStatusHistory[]
 
   @@unique([jobId, studentProfileId])
   @@index([studentProfileId, status, submittedAt])
   @@index([jobId, status])
   @@map("applications")
+}
+
+model Cv {
+  id               String         @id @default(uuid()) @db.Uuid
+  studentProfileId String         @db.Uuid
+  name             String         @db.VarChar(180)
+  storageKey       String         @unique @db.VarChar(100)
+  mimeType         String         @db.VarChar(100)
+  size             Int
+  isDefault        Boolean        @default(false)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(3)
+  studentProfile   StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  applications     Application[]
+
+  @@index([studentProfileId])
+  @@map("cvs")
 }
 
 model ApplicationStatusHistory {
