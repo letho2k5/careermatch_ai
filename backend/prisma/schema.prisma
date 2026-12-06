@@ -321,6 +321,9 @@ model EmployerProfile {
   jobTitle   String?  @db.VarChar(160)
   department String?  @db.VarChar(160)
   phone      String?  @db.VarChar(32)
+  avatarUrl  String?  @db.VarChar(2048)
+  contactEmail String? @db.VarChar(320)
+  bio        String?  @db.VarChar(2000)
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
   updatedAt  DateTime @updatedAt @db.Timestamptz(3)
 

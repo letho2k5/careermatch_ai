@@ -110,8 +110,7 @@ sent until SMTP is configured. Flutter integration is not included here.
 | Own employer profile | Deny | Allow | Deny |
 | Another user's private profile | Deny | Deny | Deny unless an explicit administrative policy is implemented |
 
-Student profile endpoints use the authenticated student ID. Employer profile
-endpoints are planned. Business endpoints can
+Student and employer profile endpoints use the authenticated user's ID. Business endpoints can
 use `RequireRoles` to enforce session authentication before role checks and
 `requireOwner` with an owner ID loaded from PostgreSQL. These helpers never
 accept a role or ownership claim from request data. Missing or invalid sessions
@@ -122,6 +121,11 @@ name, university, major, graduation year, study year, GPA, avatar URL, bio,
 location, phone and experience. A nonempty value counts as complete; GPA is
 on the 0–4 scale. Career goals remain separate records; experience here is a
 short summary, not a structured employment history.
+
+Employer profile completion counts nine equally weighted fields: first name,
+last name, job title, department, phone, avatar, contact email, bio and linked
+company. Company verification status is read from the company record; an
+employer cannot set it through their profile.
 
 Skills and career categories use PostgreSQL catalogs. Student skills are
 personal links, so deleting one never deletes the catalog item. Career
