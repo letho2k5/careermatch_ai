@@ -161,6 +161,15 @@ orphan that an operator must investigate. No malware scan or AI analysis is
 performed. Flutter currently accepts DOC and uses a 5 MiB limit; DOC is not
 accepted by this API and the client must be integrated separately.
 
+## Public job search
+
+`GET /api/v1/jobs` returns published, unexpired jobs from verified companies
+whose employer account is active and email-verified. Filters are combined with
+AND. Multiple skill IDs must all be present. Salary filtering requires a known
+range overlapping the requested range; jobs missing a relevant bound are not
+included by that filter. Sort fields are whitelisted and ties use job ID.
+Experience-level filtering and AI matching are not implemented in this API.
+
 ## Security testing
 
 Run `npm test -- --runInBand` and `npm run test:e2e -- --runInBand`.
