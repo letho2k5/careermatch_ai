@@ -128,4 +128,65 @@ describe('employer profile (e2e)', () => {
       .send(body)
       .expect(400);
   });
+
+  it('creates and controls its company, hiding private data and requiring re-verification', async () => {
+    const companyUrl = '/api/v1/employers/me/company';
+    const slug = `company-${randomUUID()}`;
+    await request(app.getHttpServer())
+      .get(companyUrl)
+      .auth(student, { type: 'bearer' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(companyUrl)
+      .auth(employer, { type: 'bearer' })
+      .send({
+        displayName: 'Example company',
+        slug,
+        verificationStatus: 'VERIFIED',
+      })
+      .expect(400);
+    const created = await request(app.getHttpServer())
+      .post(companyUrl)
+      .auth(employer, { type: 'bearer' })
+      .send({
+        displayName: 'Example company',
+        slug,
+        businessNumber: randomUUID(),
+        contactEmail: 'private@example.invalid',
+      })
+      .expect(201);
+    const id = created.body.id as string;
+    expect(created.body.verificationStatus).toBe('UNVERIFIED');
+    await request(app.getHttpServer())
+      .post(companyUrl)
+      .auth(employer, { type: 'bearer' })
+      .send({ displayName: 'Another', slug: `company-${randomUUID()}` })
+      .expect(409);
+    await request(app.getHttpServer())
+      .get(`/api/v1/companies/${id}`)
+      .expect(404);
+    await db.company.update({
+      where: { id },
+      data: { verificationStatus: 'VERIFIED' },
+    });
+    const publicCompany = await request(app.getHttpServer())
+      .get(`/api/v1/companies/${id}`)
+      .expect(200);
+    expect(publicCompany.body).not.toHaveProperty('businessNumber');
+    expect(publicCompany.body).not.toHaveProperty('contactEmail');
+    const updated = await request(app.getHttpServer())
+      .patch(companyUrl)
+      .auth(employer, { type: 'bearer' })
+      .send({ displayName: 'New legal identity' })
+      .expect(200);
+    expect(updated.body.verificationStatus).toBe('UNVERIFIED');
+    await request(app.getHttpServer())
+      .patch(companyUrl)
+      .auth(employer, { type: 'bearer' })
+      .send({ verificationStatus: 'VERIFIED' })
+      .expect(400);
+    await request(app.getHttpServer())
+      .get(`/api/v1/companies/${id}`)
+      .expect(404);
+  });
 });

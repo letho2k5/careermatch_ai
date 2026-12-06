@@ -757,3 +757,7 @@ erDiagram
 reference a CV; the foreign key restricts deletion while referenced. A partial
 unique index limits each student to one default CV. File bytes live outside
 PostgreSQL and are accessed through the authenticated API.
+
+Company profiles store optional logo, contact details and a unique business
+number. These nullable additions preserve existing company records. Editing
+verified company identity fields triggers re-verification in the API.

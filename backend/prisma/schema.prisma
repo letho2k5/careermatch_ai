@@ -302,6 +302,10 @@ model Company {
   industry           String?                   @db.VarChar(160)
   description        String?                   @db.VarChar(5000)
   headquarters       String?                   @db.VarChar(180)
+  logoUrl            String?                   @db.VarChar(2048)
+  contactEmail       String?                   @db.VarChar(320)
+  phone              String?                   @db.VarChar(32)
+  businessNumber     String?                   @unique @db.VarChar(80)
   size               CompanySize?
   verificationStatus CompanyVerificationStatus @default(UNVERIFIED)
   createdAt          DateTime                  @default(now()) @db.Timestamptz(3)

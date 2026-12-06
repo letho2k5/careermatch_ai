@@ -127,6 +127,12 @@ last name, job title, department, phone, avatar, contact email, bio and linked
 company. Company verification status is read from the company record; an
 employer cannot set it through their profile.
 
+Employers may create one company for their own account. Only linked employer
+accounts can edit it. Public company details are available only when verified
+and omit business identifiers and private contact details. Changing a verified
+company's display name, legal name, business number or website resets it to
+UNVERIFIED; renewed verification is an administrative process.
+
 Skills and career categories use PostgreSQL catalogs. Student skills are
 personal links, so deleting one never deletes the catalog item. Career
 interests are a many-to-many selection distinct from career goals; replacing
