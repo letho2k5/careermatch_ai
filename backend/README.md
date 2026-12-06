@@ -128,6 +128,23 @@ personal links, so deleting one never deletes the catalog item. Career
 interests are a many-to-many selection distinct from career goals; replacing
 them validates every category before a transaction replaces the links.
 
+## CV storage
+
+Student CV endpoints store metadata in PostgreSQL and bytes in a private local
+directory configured with `CV_STORAGE_DIR` (default `./uploads/cvs`). Do not
+serve this directory directly. Download requires an authenticated student and
+ownership of the CV. PDF and DOCX uploads are limited to 10 MiB. DOCX ZIP
+entries are inspected without extraction and are limited by count, expanded
+size and compression ratio. PDFs are parsed in a resource-limited worker with
+a 10-second timeout and a maximum of 100 pages; encrypted PDFs requiring a
+password are rejected. A database constraint prevents multiple defaults;
+changes lock the student profile to serialize concurrent updates. CVs used by
+an application cannot be deleted. The storage directory needs restricted OS
+permissions, backups and monitoring; a failed filesystem cleanup may leave an
+orphan that an operator must investigate. No malware scan or AI analysis is
+performed. Flutter currently accepts DOC and uses a 5 MiB limit; DOC is not
+accepted by this API and the client must be integrated separately.
+
 ## Security testing
 
 Run `npm test -- --runInBand` and `npm run test:e2e -- --runInBand`.

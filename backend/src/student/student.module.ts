@@ -7,10 +7,23 @@ import {
   StudentSkillsController,
 } from './student-skills.controller.js';
 import { StudentSkillsService } from './student-skills.service.js';
+import { CvController } from './cv.controller.js';
+import { CvService } from './cv.service.js';
+import { CvStorageService } from './cv-storage.service.js';
 
 @Module({
   imports: [AuthModule],
-  controllers: [StudentController, CatalogController, StudentSkillsController],
-  providers: [StudentService, StudentSkillsService],
+  controllers: [
+    StudentController,
+    CatalogController,
+    StudentSkillsController,
+    CvController,
+  ],
+  providers: [
+    StudentService,
+    StudentSkillsService,
+    CvService,
+    CvStorageService,
+  ],
 })
 export class StudentModule {}
