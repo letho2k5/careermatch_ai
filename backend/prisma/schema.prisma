@@ -174,6 +174,7 @@ model User {
   submittedReports Report[]             @relation("ReportReporter")
   resolvedReports  Report[]             @relation("ReportResolver")
   auditEntries     AuditLog[]
+  applicationStatusChanges ApplicationStatusHistory[]
 
   @@index([role, status])
   @@map("users")
@@ -243,6 +244,7 @@ model StudentProfile {
   portfolioUrl   String?  @db.VarChar(2048)
   githubUrl      String?  @db.VarChar(2048)
   linkedinUrl    String?  @db.VarChar(2048)
+  matchesRecalculatedAt DateTime? @db.Timestamptz(3)
   createdAt      DateTime @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @db.Timestamptz(3)
 
@@ -446,10 +448,13 @@ model ApplicationStatusHistory {
   id            String            @id @default(uuid()) @db.Uuid
   applicationId String            @db.Uuid
   status        ApplicationStatus
+  previousStatus ApplicationStatus?
+  actorUserId   String?           @db.Uuid
   note          String?           @db.VarChar(1000)
   createdAt     DateTime          @default(now()) @db.Timestamptz(3)
 
   application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([applicationId, createdAt])
   @@map("application_status_history")
@@ -533,6 +538,7 @@ model Assessment {
   title       String   @db.VarChar(200)
   description String?  @db.VarChar(2000)
   isPublished Boolean  @default(false)
+  version     String   @default("1") @db.VarChar(80)
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
@@ -565,6 +571,7 @@ model AssessmentOption {
   position   Int    @db.SmallInt
   label      String @db.VarChar(1000)
   score      Int    @default(0) @db.SmallInt
+  dimensionScores Json?
 
   question  AssessmentQuestion   @relation(fields: [questionId], references: [id], onDelete: Cascade)
   responses AssessmentResponse[]
@@ -581,6 +588,10 @@ model AssessmentAttempt {
   score            Decimal?                @db.Decimal(8, 2)
   startedAt        DateTime                @default(now()) @db.Timestamptz(3)
   completedAt      DateTime?               @db.Timestamptz(3)
+  assessmentVersion String?                @db.VarChar(80)
+  algorithmVersion String?                 @db.VarChar(80)
+  questionSnapshot Json?
+  result           Json?
 
   studentProfile StudentProfile       @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
   assessment     Assessment           @relation(fields: [assessmentId], references: [id], onDelete: Restrict)

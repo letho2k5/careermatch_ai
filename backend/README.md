@@ -163,6 +163,16 @@ accepted by this API and the client must be integrated separately.
 
 ## Public job search
 
+Saved jobs are private to a student. Save and remove are idempotent. Jobs
+which become unavailable remain in the unfiltered saved list as an ID and
+timestamp with `available: false` and no job details. Keyword search considers
+only currently visible jobs so it does not reveal hidden job content.
+
+`GET /api/v1/jobs/:id`, `/skills` and `/related` apply the same public
+visibility rules as search. Related jobs share a category or skill, are capped
+at ten, and exclude the current job. The schema does not yet store job benefits
+or required skill proficiency, so these fields are not returned.
+
 `GET /api/v1/jobs` returns published, unexpired jobs from verified companies
 whose employer account is active and email-verified. Filters are combined with
 AND. Multiple skill IDs must all be present. Salary filtering requires a known
@@ -176,3 +186,32 @@ Run `npm test -- --runInBand` and `npm run test:e2e -- --runInBand`.
 The E2E runner targets only the isolated `careermatch_flutter_test` database;
 it checks its host, port and database name before starting. The authentication
 tests use synthetic addresses and an in-memory mail double, not real mail.
+# Student application workflow
+
+Authenticated students can create and list applications at `students/me/applications`, read `/:id` and `/:id/history`, and withdraw with `POST /:id/withdraw`. Submission requires a currently public, unexpired job and an uploaded CV owned by the student; when `cvId` is omitted the default CV is used. One application per student and job is permitted, including after withdrawal. Submission and its initial history entry are atomic. Students may withdraw from `SUBMITTED`, `UNDER_REVIEW`, `SHORTLISTED`, or `INTERVIEWING`; terminal statuses cannot be withdrawn. Employer notes are never returned in student history.
+
+An application refers to the original CV: deletion is blocked while referenced, and its file content cannot be replaced through the current CV API. Renaming the CV changes its displayed name on existing applications; this is not a snapshot. Employer status transitions are not implemented by these student endpoints.
+
+## Employer candidate workflow
+
+Only the employer who created a job may list its applications, inspect a candidate, download the CV linked to the application, or change its status. Routes start at `employers/me/applications`; a job-scoped list is available at `employers/me/jobs/:jobId/applications`. Internal history notes are visible only to the owning employer. CV metadata and file access are withheld when the linked CV has a different student owner.
+
+Allowed employer transitions are `SUBMITTED → UNDER_REVIEW/REJECTED`, `UNDER_REVIEW → SHORTLISTED/REJECTED`, `SHORTLISTED → INTERVIEWING/REJECTED`, `INTERVIEWING → OFFERED/REJECTED`, and `OFFERED → HIRED/REJECTED`. Rejection requires an internal reason. Terminal states cannot transition; an identical retry is a no-op. Only the student may withdraw. Each actual transition locks the application and atomically records the prior state, new state and actor. Existing history has null audit fields where that information was never recorded.
+
+## Recruitment integration verification
+
+`test/recruitment-workflow.e2e-spec.ts` runs against the dedicated `careermatch_flutter_test` database with actual CV files in a newly created temporary directory. It cleans up only IDs and files created by that test. Its moderation fixture updates the isolated test database directly; there is no moderation API in this phase. The test exercises authentication, profiles, skills, company, job submission, search, saved jobs, CV, application, employer review, access controls, session revocation and concurrent requests.
+
+An intermittent `pg` 8.23.1 deprecation warning remains in E2E tests. With `NODE_OPTIONS=--trace-deprecation`, the captured stack goes through `pg/lib/client.js:780`, `@prisma/adapter-pg` 7.10.1 `PgTransaction.performIO` and Prisma's query interpreter; this does not by itself identify the originating application query or prove a dependency defect. `PrismaService` connects and disconnects with the Nest module lifecycle. Some existing list endpoints use Prisma batch transactions, while the new list and state transitions await their operations sequentially. Investigate upstream adapter/runtime behavior and compatible updates before pg 9; warnings remain enabled and no dependency versions were changed.
+
+## Career assessment and goals
+
+Published assessments are listed at `GET /career/assessments` and retrieved at `GET /career/assessments/:id`. Authenticated students start, resume, save answers, submit, read results and view history under `students/me/career-assessments`; they manage their own goals under `students/me/career-goals`. Answers reference question and option IDs, never a client-supplied score. A submission requires one valid answer for every question. Saving and submission lock the attempt, and a completed attempt cannot be changed or submitted again.
+
+At start, the server snapshots the question text, options, scoring values, category names and assessment version. The persisted result records the algorithm version so later changes to catalog data do not change past results. Earlier attempts created before snapshots existed remain unchanged but cannot be scored retroactively. `category-normalized-v1` sums the selected option values for each configured category and normalizes using the sum of per-question minima and maxima: `100 × (selected − minimum) / (maximum − minimum)`. Categories without a varying range are omitted. Equal top scores remain tied; zero scores are not presented as recommendations. The optional overall score uses the same normalization over each option's scalar score. The result is an exploratory summary, not a validated psychological assessment, certification, AI prediction or hiring decision.
+
+The development seed adds a separately identified, original four-question interest questionnaire mapped to the existing demo career categories. Its stable identifiers and empty upsert updates preserve existing records and user results. The existing Flutter technical self-check is a different demonstration and is not represented as a career-interest assessment. Running the development seed still requires its existing explicit safety flags and password.
+
+## Job matching
+
+Authenticated students can read fresh weighted suggestions at `GET /students/me/job-matches`, read one visible job's explanation at `GET /students/me/job-matches/:jobId`, and store a bounded calculation with `POST /students/me/job-matches/recalculate`. See [matching algorithm](../docs/backend/matching.md) for normalization, coverage, limitations and the test-backed numerical example. The algorithm is a heuristic and does not call an AI service.

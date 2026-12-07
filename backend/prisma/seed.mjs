@@ -342,6 +342,75 @@ try {
             score: i + 1,
           },
         });
+      // An original exploratory questionnaire. Stable IDs and empty updates
+      // ensure reruns never replace existing questions, responses or results.
+      const interests = [
+        [
+          'Xây dựng tính năng cho người dùng',
+          'Khám phá và phân tích dữ liệu',
+          'Tìm lỗi và cải thiện chất lượng',
+          'Vận hành hệ thống và hạ tầng',
+        ],
+        [
+          'Thiết kế và viết ứng dụng',
+          'Tìm quy luật trong dữ liệu',
+          'Thiết kế các trường hợp kiểm thử',
+          'Tự động hóa triển khai dịch vụ',
+        ],
+        [
+          'Phát triển giải pháp phần mềm',
+          'Trực quan hóa thông tin',
+          'Đánh giá độ tin cậy của sản phẩm',
+          'Theo dõi và cải thiện hệ thống',
+        ],
+        [
+          'Xây dựng sản phẩm số',
+          'Nghiên cứu dữ liệu để hỗ trợ quyết định',
+          'Kiểm tra hành vi ứng dụng',
+          'Cấu hình môi trường đám mây',
+        ],
+      ];
+      const interestCategories = [0, 3, 4, 6];
+      await tx.assessment.upsert({
+        where: { id: id('interest-assessment', 0) },
+        update: {},
+        create: {
+          id: id('interest-assessment', 0),
+          slug: 'demo-career-interests-v1',
+          title: 'Khám phá sở thích nghề nghiệp',
+          description: 'Bộ câu hỏi tham khảo, chưa được kiểm định tâm lý.',
+          version: '1',
+          isPublished: true,
+        },
+      });
+      for (let i = 0; i < interests.length; i++) {
+        const questionId = id('interest-question', i);
+        await tx.assessmentQuestion.upsert({
+          where: { id: questionId },
+          update: {},
+          create: {
+            id: questionId,
+            assessmentId: id('interest-assessment', 0),
+            position: i + 1,
+            prompt: `Trong nhóm hoạt động ${i + 1}, bạn hứng thú nhất với việc nào?`,
+          },
+        });
+        for (let j = 0; j < interests[i].length; j++) {
+          const optionId = id('interest-option', i * 4 + j);
+          await tx.assessmentOption.upsert({
+            where: { id: optionId },
+            update: {},
+            create: {
+              id: optionId,
+              questionId,
+              position: j + 1,
+              label: interests[i][j],
+              score: 0,
+              dimensionScores: { [id('category', interestCategories[j])]: 1 },
+            },
+          });
+        }
+      }
       for (let i = 0; i < 3; i++)
         await tx.learningResource.upsert({
           where: { id: id('resource', i) },

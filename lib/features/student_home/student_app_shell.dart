@@ -85,9 +85,6 @@ class StudentAppShell extends StatelessWidget {
             if (index == 2) context.go('/career');
             if (index == 4) context.go('/student-profile-setup-1');
             if (index == 3) context.go('/applications');
-            if (index != 0 && index != 1 && index != 3 && index != 4) {
-              _notAvailable(context);
-            }
           },
           destinations: const [
             NavigationDestination(

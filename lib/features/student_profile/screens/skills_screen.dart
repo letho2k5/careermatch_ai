@@ -129,37 +129,32 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
           _sectionHeading(
             'Kỹ năng chuyên môn (Hard Skills)',
             hard.length,
-            Icons.credit_card,
+            Icons.code,
           ),
-          SectionCard(
-            title: '',
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 2,
-              children: [
-                for (final entry in hard)
-                  InputChip(
-                    label: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            entry.key,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        _levelBadge(entry.value),
-                      ],
-                    ),
-                    onDeleted: () {
+          Column(
+            children: [
+              if (hard.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    _query.isEmpty
+                        ? 'Chưa có kỹ năng chuyên môn.'
+                        : 'Không tìm thấy kỹ năng phù hợp.',
+                  ),
+                ),
+              for (final entry in hard)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: _hardSkillRow(
+                    entry.key,
+                    entry.value,
+                    onRemove: () {
                       final map = {...d.hardSkills}..remove(entry.key);
                       ctrl.update(d.copyWith(hardSkills: map));
                     },
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
           const SizedBox(height: 14),
           _sectionHeading(
@@ -332,6 +327,45 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
       style: const TextStyle(fontSize: 9, color: AppColors.navy),
     ),
   );
+  Widget _hardSkillRow(
+    String name,
+    String level, {
+    required VoidCallback onRemove,
+  }) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: AppColors.outline),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.circle, size: 6, color: AppColors.blue),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppColors.navy,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        _levelBadge(level),
+        IconButton(
+          tooltip: 'Xóa kỹ năng $name',
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+          padding: EdgeInsets.zero,
+          onPressed: onRemove,
+          icon: const Icon(Icons.close, size: 15, color: AppColors.textMuted),
+        ),
+      ],
+    ),
+  );
   Widget _verificationCard() => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(12),
@@ -375,7 +409,7 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
   );
   Future<void> _addSkill(BuildContext context) async {
     final c = TextEditingController();
-    final value = await showDialog<String>(
+    final route = DialogRoute<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Thêm kỹ năng'),
@@ -395,9 +429,22 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
         ],
       ),
     );
+    final value = await Navigator.of(context).push(route);
+    await route.completed;
     c.dispose();
+    if (!mounted) return;
     if (value != null && value.isNotEmpty) {
       final d = ref.read(careerDraftProvider);
+      if (d.hardSkills.keys.any(
+        (name) => name.toLowerCase() == value.toLowerCase(),
+      )) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Kỹ năng đã có trong danh sách.')),
+          );
+        }
+        return;
+      }
       ref
           .read(careerDraftProvider.notifier)
           .update(d.copyWith(hardSkills: {...d.hardSkills, value: 'Cơ bản'}));

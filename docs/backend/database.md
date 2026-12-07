@@ -761,3 +761,10 @@ PostgreSQL and are accessed through the authenticated API.
 Company profiles store optional logo, contact details and a unique business
 number. These nullable additions preserve existing company records. Editing
 verified company identity fields triggers re-verification in the API.
+# Application status audit
+
+`ApplicationStatusHistory` belongs to an application and optionally references the user who caused the change. `previousStatus` and `actorUserId` are nullable for history predating the migration; no historical actor is inferred. `status` is the new state. The actor foreign key uses `ON DELETE SET NULL` and application history uses `ON DELETE CASCADE`.
+
+`Assessment` has a question-set version; `AssessmentOption.dimensionScores` maps existing career category UUIDs to configured weights. An `AssessmentAttempt` stores its question snapshot, version, algorithm version and result JSON so scoring remains explainable after catalog changes. These fields are nullable for attempts created before versioning; old answers and results are not rewritten.
+
+`StudentProfile.matchesRecalculatedAt` records the last successful manual matching recalculation for rate limiting. `JobMatch` retains the existing unique student–job relationship and stores a score and factors as a historical snapshot. Current API results are recomputed from current source data rather than returned from the stored snapshot.

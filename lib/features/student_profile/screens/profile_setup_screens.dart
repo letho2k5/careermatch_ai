@@ -113,12 +113,19 @@ class _ProfileSetupOneScreenState extends ConsumerState<ProfileSetupOneScreen> {
                         : null,
                     onChanged: (_) => _save(),
                   ),
-                  const SizedBox(height: 10),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SectionCard(
+              title: 'Học vấn & Chuyên môn',
+              child: Column(
+                children: [
                   TextFormField(
                     controller: _university,
                     decoration: profileInput(
                       'Trường Đại học *',
-                      hint: 'Tên trường',
+                      hint: 'Đại học Bách Khoa - ĐHQG TP.HCM',
                     ),
                     validator: (v) => v == null || v.trim().isEmpty
                         ? 'Nhập trường đại học'
@@ -130,7 +137,7 @@ class _ProfileSetupOneScreenState extends ConsumerState<ProfileSetupOneScreen> {
                     controller: _major,
                     decoration: profileInput(
                       'Chuyên ngành đào tạo *',
-                      hint: 'Chuyên ngành',
+                      hint: 'Khoa học Máy tính / Công nghệ Thông tin',
                     ),
                     validator: (v) => v == null || v.trim().isEmpty
                         ? 'Nhập chuyên ngành'
@@ -245,7 +252,7 @@ class _ProfileSetupOneScreenState extends ConsumerState<ProfileSetupOneScreen> {
           children: [
             ClipOval(
               child: Image.asset(
-                'assets/images/verified_campus.png',
+                'assets/images/student_avatar.png',
                 width: 86,
                 height: 86,
                 fit: BoxFit.cover,
@@ -439,19 +446,45 @@ class _ProfileSetupTwoScreenState extends ConsumerState<ProfileSetupTwoScreen> {
               'Chọn nhiều hình thức',
               style: TextStyle(fontSize: 10, color: AppColors.textMuted),
             ),
-            child: Wrap(
-              spacing: 8,
+            child: Column(
               children: [
-                for (final mode in ['On-site', 'Hybrid', 'Remote'])
-                  FilterChip(
-                    label: Text(mode),
-                    selected: d.workModes.contains(mode),
-                    onSelected: (v) {
+                for (final option in const [
+                  (
+                    'On-site',
+                    'Tại văn phòng (On-site)',
+                    'Học hỏi trực tiếp cùng mentor tại công ty',
+                    Icons.apartment_outlined,
+                  ),
+                  (
+                    'Hybrid',
+                    'Linh hoạt (Hybrid)',
+                    'Kết hợp làm việc từ xa & tại trụ sở',
+                    Icons.sync_alt,
+                  ),
+                  (
+                    'Remote',
+                    'Hoàn toàn từ xa (Remote)',
+                    'Làm việc trực tuyến mọi lúc mọi nơi',
+                    Icons.home_work_outlined,
+                  ),
+                ]) ...[
+                  _WorkModeChoice(
+                    title: option.$2,
+                    subtitle: option.$3,
+                    icon: option.$4,
+                    selected: d.workModes.contains(option.$1),
+                    onTap: () {
                       final modes = [...d.workModes];
-                      v ? modes.add(mode) : modes.remove(mode);
+                      if (modes.contains(option.$1)) {
+                        modes.remove(option.$1);
+                      } else {
+                        modes.add(option.$1);
+                      }
                       ctrl.update(d.copyWith(workModes: modes));
                     },
                   ),
+                  if (option.$1 != 'Remote') const SizedBox(height: 7),
+                ],
               ],
             ),
           ),
@@ -537,28 +570,33 @@ class _ProfileSetupTwoScreenState extends ConsumerState<ProfileSetupTwoScreen> {
           const SizedBox(height: 12),
           SectionCard(
             title: '5. Thời gian có thể bắt đầu làm việc',
-            child: RadioGroup<String>(
-              groupValue: d.startAvailability,
-              onChanged: (value) {
-                if (value != null) {
-                  ctrl.update(d.copyWith(startAvailability: value));
-                }
-              },
-              child: Column(
-                children: [
-                  for (final value in [
+            child: Column(
+              children: [
+                for (final option in const [
+                  (
                     'Sẵn sàng ngay trong 2 tuần tới',
+                    'Ưu tiên kết nối các đợt tuyển phỏng vấn nhanh',
+                  ),
+                  (
                     'Sau 1 tháng (Sau kỳ thi tốt nghiệp)',
+                    'Thích hợp xếp lịch thử việc linh động',
+                  ),
+                  (
                     'Linh hoạt theo thỏa thuận tuyển dụng',
-                  ])
-                    RadioListTile<String>(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      value: value,
-                      title: Text(value, style: const TextStyle(fontSize: 12)),
-                    ),
+                    'Trao đổi trực tiếp trong phỏng vấn',
+                  ),
+                ]) ...[
+                  _AvailabilityChoice(
+                    title: option.$1,
+                    subtitle: option.$2,
+                    selected: d.startAvailability == option.$1,
+                    onTap: () =>
+                        ctrl.update(d.copyWith(startAvailability: option.$1)),
+                  ),
+                  if (option.$1 != 'Linh hoạt theo thỏa thuận tuyển dụng')
+                    const SizedBox(height: 7),
                 ],
-              ),
+              ],
             ),
           ),
           const SizedBox(height: 14),
@@ -641,4 +679,154 @@ class _ProfileSetupTwoScreenState extends ConsumerState<ProfileSetupTwoScreen> {
       );
     }
   }
+}
+
+class _WorkModeChoice extends StatelessWidget {
+  const _WorkModeChoice({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    checked: selected,
+    child: Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: selected ? AppColors.blue : AppColors.outline,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.blueTint,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Icon(icon, size: 17, color: AppColors.blue),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 9,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                selected ? Icons.check_circle : Icons.circle_outlined,
+                size: 18,
+                color: selected ? AppColors.blue : AppColors.textMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _AvailabilityChoice extends StatelessWidget {
+  const _AvailabilityChoice({
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    checked: selected,
+    inMutuallyExclusiveGroup: true,
+    child: Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: selected ? AppColors.blue : AppColors.outline,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                size: 17,
+                color: selected ? AppColors.blue : AppColors.textMuted,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 9,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { JobSearchDto } from './job-search.dto.js';
+import { publicJobVisibility } from './job-visibility.js';
 
 @Injectable()
 export class JobSearchService {
@@ -14,17 +15,7 @@ export class JobSearchService {
     )
       throw new BadRequestException('Invalid salary range.');
     const now = new Date();
-    const filters: Prisma.JobWhereInput[] = [
-      {
-        status: 'PUBLISHED',
-        publishedAt: { lte: now },
-        company: { verificationStatus: 'VERIFIED' },
-        createdBy: {
-          user: { status: 'ACTIVE', emailVerifiedAt: { not: null } },
-        },
-      },
-      { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-    ];
+    const filters: Prisma.JobWhereInput[] = [publicJobVisibility(now)];
     if (q.keyword)
       filters.push({
         OR: [
