@@ -174,6 +174,7 @@ model User {
   submittedReports Report[]             @relation("ReportReporter")
   resolvedReports  Report[]             @relation("ReportResolver")
   auditEntries     AuditLog[]
+  applicationStatusChanges ApplicationStatusHistory[]
 
   @@index([role, status])
   @@map("users")
@@ -446,10 +447,13 @@ model ApplicationStatusHistory {
   id            String            @id @default(uuid()) @db.Uuid
   applicationId String            @db.Uuid
   status        ApplicationStatus
+  previousStatus ApplicationStatus?
+  actorUserId   String?           @db.Uuid
   note          String?           @db.VarChar(1000)
   createdAt     DateTime          @default(now()) @db.Timestamptz(3)
 
   application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([applicationId, createdAt])
   @@map("application_status_history")

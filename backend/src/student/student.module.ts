@@ -33,5 +33,6 @@ import { ApplicationService } from './application.service.js';
     SavedJobService,
     ApplicationService,
   ],
+  exports: [CvStorageService],
 })
 export class StudentModule {}

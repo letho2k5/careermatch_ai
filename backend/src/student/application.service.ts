@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
+import type { ApplicationStatus } from '../generated/prisma/enums.js';
 import { publicJobVisibility } from '../jobs/job-visibility.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -15,6 +16,7 @@ import { CvStorageService } from './cv-storage.service.js';
 const applicationSelect = {
   id: true,
   jobId: true,
+  studentProfileId: true,
   status: true,
   coverLetter: true,
   submittedAt: true,
@@ -26,8 +28,26 @@ const applicationSelect = {
       company: { select: { id: true, displayName: true } },
     },
   },
-  cv: { select: { id: true, name: true, size: true, mimeType: true } },
+  cv: {
+    select: {
+      id: true,
+      name: true,
+      size: true,
+      mimeType: true,
+      studentProfileId: true,
+    },
+  },
 } satisfies Prisma.ApplicationSelect;
+
+function safeApplication(
+  row: Prisma.ApplicationGetPayload<{ select: typeof applicationSelect }>,
+) {
+  const { cv, studentProfileId, ...application } = row;
+  if (!cv || cv.studentProfileId !== studentProfileId)
+    return { ...application, cv: null };
+  const { studentProfileId: _owner, ...safeCv } = cv;
+  return { ...application, cv: safeCv };
+}
 
 @Injectable()
 export class ApplicationService {
@@ -85,11 +105,13 @@ export class ApplicationService {
             studentProfileId,
             cvId: cv.id,
             coverLetter: dto.coverLetter,
-            statusHistory: { create: { status: 'SUBMITTED' } },
+            statusHistory: {
+              create: { status: 'SUBMITTED', actorUserId: userId },
+            },
           },
           select: applicationSelect,
         });
-        return application;
+        return safeApplication(application);
       });
     } catch (error) {
       if (
@@ -128,13 +150,13 @@ export class ApplicationService {
         const data = await tx.application.findMany({
           where,
           select: applicationSelect,
-          orderBy: [{ submittedAt: 'desc' }, { id: 'asc' }],
+          orderBy: [{ submittedAt: query.order }, { id: 'asc' }],
           skip: (query.page - 1) * query.limit,
           take: query.limit,
         });
         const total = await tx.application.count({ where });
         return {
-          data,
+          data: data.map(safeApplication),
           total,
           page: query.page,
           limit: query.limit,
@@ -150,7 +172,7 @@ export class ApplicationService {
       select: applicationSelect,
     });
     if (!application) throw new NotFoundException('Application unavailable.');
-    return application;
+    return safeApplication(application);
   }
   async history(userId: string, id: string) {
     await this.detail(userId, id);
@@ -164,7 +186,7 @@ export class ApplicationService {
     const studentProfileId = await this.profile(userId);
     return this.db.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<
-        { status: string }[]
+        { status: ApplicationStatus }[]
       >`SELECT "status" FROM "applications" WHERE "id" = ${id}::uuid AND "studentProfileId" = ${studentProfileId}::uuid FOR UPDATE`;
       if (!rows.length) throw new NotFoundException('Application unavailable.');
       if (
@@ -175,14 +197,22 @@ export class ApplicationService {
         throw new ConflictException(
           'Application cannot be withdrawn in its current state.',
         );
-      return tx.application.update({
-        where: { id },
-        data: {
-          status: 'WITHDRAWN',
-          statusHistory: { create: { status: 'WITHDRAWN' } },
-        },
-        select: applicationSelect,
-      });
+      return safeApplication(
+        await tx.application.update({
+          where: { id },
+          data: {
+            status: 'WITHDRAWN',
+            statusHistory: {
+              create: {
+                status: 'WITHDRAWN',
+                previousStatus: rows[0].status,
+                actorUserId: userId,
+              },
+            },
+          },
+          select: applicationSelect,
+        }),
+      );
     });
   }
 }

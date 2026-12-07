@@ -761,3 +761,6 @@ PostgreSQL and are accessed through the authenticated API.
 Company profiles store optional logo, contact details and a unique business
 number. These nullable additions preserve existing company records. Editing
 verified company identity fields triggers re-verification in the API.
+# Application status audit
+
+`ApplicationStatusHistory` belongs to an application and optionally references the user who caused the change. `previousStatus` and `actorUserId` are nullable for history predating the migration; no historical actor is inferred. `status` is the new state. The actor foreign key uses `ON DELETE SET NULL` and application history uses `ON DELETE CASCADE`.
