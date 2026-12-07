@@ -537,6 +537,7 @@ model Assessment {
   title       String   @db.VarChar(200)
   description String?  @db.VarChar(2000)
   isPublished Boolean  @default(false)
+  version     String   @default("1") @db.VarChar(80)
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
@@ -569,6 +570,7 @@ model AssessmentOption {
   position   Int    @db.SmallInt
   label      String @db.VarChar(1000)
   score      Int    @default(0) @db.SmallInt
+  dimensionScores Json?
 
   question  AssessmentQuestion   @relation(fields: [questionId], references: [id], onDelete: Cascade)
   responses AssessmentResponse[]
@@ -585,6 +587,10 @@ model AssessmentAttempt {
   score            Decimal?                @db.Decimal(8, 2)
   startedAt        DateTime                @default(now()) @db.Timestamptz(3)
   completedAt      DateTime?               @db.Timestamptz(3)
+  assessmentVersion String?                @db.VarChar(80)
+  algorithmVersion String?                 @db.VarChar(80)
+  questionSnapshot Json?
+  result           Json?
 
   studentProfile StudentProfile       @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
   assessment     Assessment           @relation(fields: [assessmentId], references: [id], onDelete: Restrict)

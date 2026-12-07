@@ -764,3 +764,5 @@ verified company identity fields triggers re-verification in the API.
 # Application status audit
 
 `ApplicationStatusHistory` belongs to an application and optionally references the user who caused the change. `previousStatus` and `actorUserId` are nullable for history predating the migration; no historical actor is inferred. `status` is the new state. The actor foreign key uses `ON DELETE SET NULL` and application history uses `ON DELETE CASCADE`.
+
+`Assessment` has a question-set version; `AssessmentOption.dimensionScores` maps existing career category UUIDs to configured weights. An `AssessmentAttempt` stores its question snapshot, version, algorithm version and result JSON so scoring remains explainable after catalog changes. These fields are nullable for attempts created before versioning; old answers and results are not rewritten.
