@@ -186,3 +186,8 @@ Run `npm test -- --runInBand` and `npm run test:e2e -- --runInBand`.
 The E2E runner targets only the isolated `careermatch_flutter_test` database;
 it checks its host, port and database name before starting. The authentication
 tests use synthetic addresses and an in-memory mail double, not real mail.
+# Student application workflow
+
+Authenticated students can create and list applications at `students/me/applications`, read `/:id` and `/:id/history`, and withdraw with `POST /:id/withdraw`. Submission requires a currently public, unexpired job and an uploaded CV owned by the student; when `cvId` is omitted the default CV is used. One application per student and job is permitted, including after withdrawal. Submission and its initial history entry are atomic. Students may withdraw from `SUBMITTED`, `UNDER_REVIEW`, `SHORTLISTED`, or `INTERVIEWING`; terminal statuses cannot be withdrawn. Employer notes are never returned in student history.
+
+An application refers to the original CV: deletion is blocked while referenced, and its file content cannot be replaced through the current CV API. Renaming the CV changes its displayed name on existing applications; this is not a snapshot. Employer status transitions are not implemented by these student endpoints.
