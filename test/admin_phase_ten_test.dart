@@ -128,6 +128,8 @@ void main() {
     expect(container.read(adminOperationsProvider).reports, isNotEmpty);
     final action = find.byKey(const ValueKey('admin-report-processing'));
     await tester.scrollUntilVisible(action, 240, scrollable: _mainScrollable());
+    await tester.drag(_mainScrollable(), const Offset(0, -180));
+    await tester.pumpAndSettle();
     expect(action, findsOneWidget);
     await tester.tap(action);
     await tester.pumpAndSettle();
@@ -166,11 +168,14 @@ void main() {
       'Chưa xử lý',
     );
 
-    await tester.enterText(
-      find.byKey(const ValueKey('admin-report-notes')),
-      'Đã kiểm tra bằng chứng',
-    );
+    final notes = find.byKey(const ValueKey('admin-report-notes'));
+    await tester.scrollUntilVisible(notes, -240, scrollable: _mainScrollable());
+    await tester.enterText(notes, 'Đã kiểm tra bằng chứng');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(hide, 240, scrollable: _mainScrollable());
+    await tester.drag(_mainScrollable(), const Offset(0, -160));
+    await tester.pumpAndSettle();
     await tester.tap(hide);
     await tester.pumpAndSettle();
     expect(

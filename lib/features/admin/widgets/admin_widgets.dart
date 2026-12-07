@@ -29,13 +29,6 @@ class AdminPage extends StatelessWidget {
         : path.startsWith('/admin/companies') || path.startsWith('/admin/jobs')
         ? 1
         : 0;
-    final sectionLabel = switch (selectedIndex) {
-      1 => 'Duyệt',
-      2 => 'Người dùng',
-      3 => 'Báo cáo',
-      4 => 'Cài đặt',
-      _ => 'Tổng quan',
-    };
     final pageBottom = login
         ? null
         : bottom is AdminConsoleNav
@@ -88,7 +81,9 @@ class AdminPage extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    sectionLabel,
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppColors.navy,
                       fontSize: 13,
