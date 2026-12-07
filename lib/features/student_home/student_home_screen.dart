@@ -55,8 +55,9 @@ class StudentHomeScreen extends StatelessWidget {
           title: 'Junior AI & Data Engineer',
           subtitle: 'FPT Software • Quận 9, TP.HCM',
           salary: '12 - 18 triệu VNĐ',
-          icon: Icons.auto_awesome,
           color: AppColors.blueTint,
+          badge: 'Việc làm minh họa',
+          matchNote: 'Điểm phù hợp chưa được kết nối trong ứng dụng demo.',
         ),
         const SizedBox(height: 10),
         _jobCard(
@@ -65,8 +66,9 @@ class StudentHomeScreen extends StatelessWidget {
           title: 'Product Analyst Intern (Paid)',
           subtitle: 'VNG Campus • Quận 7, TP.HCM',
           salary: '8 - 10 triệu VNĐ',
-          icon: Icons.insights,
           color: AppColors.successTint,
+          badge: 'Thông tin minh họa',
+          matchNote: 'Thông tin và mức lương chỉ là dữ liệu demo.',
         ),
         const SizedBox(height: 16),
         Container(
@@ -94,7 +96,7 @@ class StudentHomeScreen extends StatelessWidget {
                     ),
                     SizedBox(height: 5),
                     Text(
-                      'Mọi vị trí dành cho sinh viên đều được xác minh mức thù lao và lộ trình cố vấn.',
+                      'Các vị trí và thông tin thù lao hiện là dữ liệu minh họa.',
                       style: TextStyle(fontSize: 12, height: 1.4),
                     ),
                   ],
@@ -394,8 +396,9 @@ class StudentHomeScreen extends StatelessWidget {
     required String title,
     required String subtitle,
     required String salary,
-    required IconData icon,
     required Color color,
+    required String badge,
+    required String matchNote,
   }) => InkWell(
     onTap: () => _message(context, 'Hoàn thiện hồ sơ để xem Match Score.'),
     borderRadius: BorderRadius.circular(14),
@@ -405,57 +408,140 @@ class StudentHomeScreen extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: AppColors.navy),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  company,
+                  style: TextStyle(
+                    color: company == 'FPT'
+                        ? const Color(0xFFED1C24)
+                        : const Color(0xFF1262A3),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      company,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.blue,
+                      ),
+                    ),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 3,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          salary,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.success,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.successTint.withValues(alpha: .45),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            badge,
+                            style: const TextStyle(
+                              fontSize: 9,
+                              color: AppColors.success,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
+          const SizedBox(height: 9),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  company,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.blue,
-                  ),
+                const Icon(
+                  Icons.lock_outline,
+                  size: 14,
+                  color: AppColors.textMuted,
                 ),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  salary,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.success,
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Hoàn thiện hồ sơ để xem Match Score',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: AppColors.navy,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        matchNote,
+                        style: const TextStyle(
+                          fontSize: 9,
+                          height: 1.25,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.lock_outline, size: 18, color: AppColors.textMuted),
         ],
       ),
     ),
