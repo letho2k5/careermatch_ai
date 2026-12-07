@@ -163,6 +163,11 @@ accepted by this API and the client must be integrated separately.
 
 ## Public job search
 
+Saved jobs are private to a student. Save and remove are idempotent. Jobs
+which become unavailable remain in the unfiltered saved list as an ID and
+timestamp with `available: false` and no job details. Keyword search considers
+only currently visible jobs so it does not reveal hidden job content.
+
 `GET /api/v1/jobs/:id`, `/skills` and `/related` apply the same public
 visibility rules as search. Related jobs share a category or skill, are capped
 at ten, and exclude the current job. The schema does not yet store job benefits

@@ -10,6 +10,8 @@ import { StudentSkillsService } from './student-skills.service.js';
 import { CvController } from './cv.controller.js';
 import { CvService } from './cv.service.js';
 import { CvStorageService } from './cv-storage.service.js';
+import { SavedJobController } from './saved-job.controller.js';
+import { SavedJobService } from './saved-job.service.js';
 
 @Module({
   imports: [AuthModule],
@@ -18,12 +20,14 @@ import { CvStorageService } from './cv-storage.service.js';
     CatalogController,
     StudentSkillsController,
     CvController,
+    SavedJobController,
   ],
   providers: [
     StudentService,
     StudentSkillsService,
     CvService,
     CvStorageService,
+    SavedJobService,
   ],
 })
 export class StudentModule {}
