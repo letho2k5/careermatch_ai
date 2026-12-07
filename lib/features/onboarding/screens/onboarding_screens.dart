@@ -966,8 +966,9 @@ class _SkillRoadmapPreview extends StatelessWidget {
     ),
     child: Column(
       children: [
-        const Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        const Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             _SmallTag('⚒ AI Skill Matrix', Color(0xFFDBE1FF), AppColors.navy),
             _SmallTag(
@@ -1205,12 +1206,14 @@ class _BenefitPill extends StatelessWidget {
       children: [
         Icon(icon, size: 13, color: AppColors.navy),
         const SizedBox(width: 5),
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -1505,14 +1508,17 @@ class _RoleCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Text(
-                    metricValue,
-                    style: TextStyle(
-                      color: selected
-                          ? AppColors.blue
-                          : AppColors.textSecondary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: Text(
+                      metricValue,
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        color: selected
+                            ? AppColors.blue
+                            : AppColors.textSecondary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],

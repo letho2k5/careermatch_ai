@@ -83,23 +83,25 @@ class _AuthPage extends StatelessWidget {
                             const SizedBox(width: 44),
                           const Spacer(),
                           if (title != null)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.successTint.withValues(
-                                  alpha: .45,
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
                                 ),
-                                borderRadius: BorderRadius.circular(24),
-                              ),
-                              child: Text(
-                                title!,
-                                style: const TextStyle(
-                                  color: AppColors.success,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
+                                decoration: BoxDecoration(
+                                  color: AppColors.successTint.withValues(
+                                    alpha: .45,
+                                  ),
+                                  borderRadius: BorderRadius.circular(24),
+                                ),
+                                child: Text(
+                                  title!,
+                                  style: const TextStyle(
+                                    color: AppColors.success,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ),
@@ -159,11 +161,13 @@ Widget _passwordRule(bool passed, String label) => Padding(
         color: passed ? AppColors.successAccent : AppColors.textMuted,
       ),
       const SizedBox(width: 7),
-      Text(
-        label,
-        style: TextStyle(
-          fontSize: 10,
-          color: passed ? AppColors.textSecondary : AppColors.textMuted,
+      Expanded(
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            color: passed ? AppColors.textSecondary : AppColors.textMuted,
+          ),
         ),
       ),
     ],
