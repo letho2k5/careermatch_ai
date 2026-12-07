@@ -9,6 +9,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { StudentModule } from './student/student.module.js';
 import { EmployerModule } from './employer/employer.module.js';
 import { CareerModule } from './career/career.module.js';
+import { MatchingModule } from './matching/matching.module.js';
 import { CompanyModule } from './company/company.module.js';
 import { JobModule } from './jobs/job.module.js';
 
@@ -45,6 +46,7 @@ import { JobModule } from './jobs/job.module.js';
     StudentModule,
     EmployerModule,
     CareerModule,
+    MatchingModule,
     CompanyModule,
     JobModule,
   ],

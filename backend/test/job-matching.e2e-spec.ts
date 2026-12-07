@@ -1,0 +1,405 @@
+import { randomUUID } from 'node:crypto';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { AppModule } from '../src/app.module.js';
+import { hashPassword } from '../src/auth/password.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+
+describe('weighted job matching (e2e)', () => {
+  let app: INestApplication;
+  let db: PrismaService;
+  let student: string;
+  let other: string;
+  let studentProfileId: string;
+  let otherProfileId: string;
+  let employerProfileId: string;
+  let jobId: string;
+  let missingJobId: string;
+  let blankJobId: string;
+  let draftJobId: string;
+  let firstSkill: string;
+  let secondSkill: string;
+  let categoryId: string;
+  let assessmentId: string;
+  let companyId: string;
+  const users: string[] = [];
+  const jobs: string[] = [];
+  const skillIds: string[] = [];
+  const categories: string[] = [];
+  const password = 'Test-only-Password-123!';
+  const api = '/api/v1/students/me/job-matches';
+  beforeAll(async () => {
+    const url = new URL(process.env.DATABASE_URL ?? '');
+    if (
+      process.env.NODE_ENV !== 'test' ||
+      url.hostname !== '127.0.0.1' ||
+      url.port !== '5433' ||
+      url.pathname !== '/careermatch_flutter_test'
+    )
+      throw new Error('Unsafe E2E database');
+    const module = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = module.createNestApplication();
+    app.setGlobalPrefix('api/v1');
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
+    await app.init();
+    db = app.get(PrismaService);
+    const login = async (role: 'STUDENT' | 'EMPLOYER') => {
+      const email = `matching-${randomUUID()}@example.invalid`;
+      const user = await db.user.create({
+        data: {
+          email,
+          passwordHash: await hashPassword(password),
+          role,
+          status: 'ACTIVE',
+          emailVerifiedAt: new Date(),
+          ...(role === 'STUDENT'
+            ? { studentProfile: { create: {} } }
+            : { employerProfile: { create: {} } }),
+        },
+        include: { studentProfile: true, employerProfile: true },
+      });
+      users.push(user.id);
+      const token = (
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .send({ email, password })
+          .expect(200)
+      ).body.accessToken as string;
+      return { user, token };
+    };
+    const s = await login('STUDENT');
+    const o = await login('STUDENT');
+    const e = await login('EMPLOYER');
+    student = s.token;
+    other = o.token;
+    studentProfileId = s.user.studentProfile!.id;
+    otherProfileId = o.user.studentProfile!.id;
+    employerProfileId = e.user.employerProfile!.id;
+    const category = await db.careerCategory.create({
+      data: { name: 'Matching category', slug: `matching-${randomUUID()}` },
+    });
+    categoryId = category.id;
+    categories.push(category.id);
+    const category2 = await db.careerCategory.create({
+      data: { name: 'Other category', slug: `matching-${randomUUID()}` },
+    });
+    categories.push(category2.id);
+    for (const n of ['one', 'two'])
+      skillIds.push(
+        (
+          await db.skill.create({
+            data: { name: `matching-${n}-${randomUUID()}` },
+          })
+        ).id,
+      );
+    [firstSkill, secondSkill] = skillIds;
+    await db.studentSkill.create({
+      data: { studentProfileId, skillId: firstSkill, proficiency: 'BEGINNER' },
+    });
+    await db.studentCareerInterest.create({
+      data: { studentProfileId, categoryId },
+    });
+    const company = await db.company.create({
+      data: {
+        slug: `matching-${randomUUID()}`,
+        displayName: 'Matching Company',
+        verificationStatus: 'VERIFIED',
+      },
+    });
+    companyId = company.id;
+    const base = {
+      companyId,
+      createdByEmployerId: e.user.employerProfile!.id,
+      description: 'Matching job',
+      employmentType: 'INTERNSHIP' as const,
+      publishedAt: new Date(Date.now() - 1000),
+    };
+    const createJob = async (data: {
+      title: string;
+      status: 'PUBLISHED' | 'DRAFT';
+      categoryId?: string;
+    }) => {
+      const row = await db.job.create({ data: { ...base, ...data } });
+      jobs.push(row.id);
+      return row.id;
+    };
+    jobId = await createJob({
+      title: 'Weighted job',
+      status: 'PUBLISHED',
+      categoryId,
+    });
+    missingJobId = await createJob({
+      title: 'Required missing',
+      status: 'PUBLISHED',
+      categoryId,
+    });
+    blankJobId = await createJob({
+      title: 'No structured data',
+      status: 'PUBLISHED',
+    });
+    draftJobId = await createJob({
+      title: 'Hidden draft',
+      status: 'DRAFT',
+      categoryId,
+    });
+    await db.jobSkill.createMany({
+      data: [
+        { jobId, skillId: firstSkill, isRequired: true },
+        { jobId, skillId: secondSkill, isRequired: false },
+        { jobId: missingJobId, skillId: secondSkill, isRequired: true },
+      ],
+    });
+    const assessment = await db.assessment.create({
+      data: {
+        title: 'Matching assessment',
+        slug: `matching-${randomUUID()}`,
+        isPublished: true,
+        version: 'test-v1',
+      },
+    });
+    assessmentId = assessment.id;
+    const q = await db.assessmentQuestion.create({
+      data: { assessmentId, position: 1, prompt: 'Choose interest' },
+    });
+    const option = await db.assessmentOption.create({
+      data: {
+        questionId: q.id,
+        position: 1,
+        label: 'Match',
+        dimensionScores: { [categoryId]: 1 },
+      },
+    });
+    await db.assessmentOption.create({
+      data: {
+        questionId: q.id,
+        position: 2,
+        label: 'Other',
+        dimensionScores: { [category2.id]: 1 },
+      },
+    });
+    const attempt = await request(app.getHttpServer())
+      .post('/api/v1/students/me/career-assessments')
+      .auth(student, { type: 'bearer' })
+      .send({ assessmentId })
+      .expect(201);
+    await request(app.getHttpServer())
+      .put(`/api/v1/students/me/career-assessments/${attempt.body.id}/answers`)
+      .auth(student, { type: 'bearer' })
+      .send({ answers: [{ questionId: q.id, optionId: option.id }] })
+      .expect(200);
+    await request(app.getHttpServer())
+      .post(`/api/v1/students/me/career-assessments/${attempt.body.id}/submit`)
+      .auth(student, { type: 'bearer' })
+      .expect(201);
+  });
+  afterAll(async () => {
+    if (db) {
+      await db.job.deleteMany({ where: { id: { in: jobs } } });
+      await db.user.deleteMany({ where: { id: { in: users } } });
+      if (assessmentId)
+        await db.assessment.delete({ where: { id: assessmentId } });
+      if (companyId) await db.company.delete({ where: { id: companyId } });
+      await db.skill.deleteMany({ where: { id: { in: skillIds } } });
+      await db.careerCategory.deleteMany({ where: { id: { in: categories } } });
+    }
+    if (app) await app.close();
+  });
+  it('uses real skills, interests and assessment and marks unsupported factors', async () => {
+    await request(app.getHttpServer()).get(api).expect(401);
+    const response = await request(app.getHttpServer())
+      .get(`${api}/${jobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(response.body).toMatchObject({
+      jobId,
+      skillScore: 66.67,
+      interestScore: 100,
+      assessmentScore: 100,
+      matchingScore: 80.39,
+      qualificationScore: null,
+      preferenceScore: null,
+      insufficientSkills: null,
+      dataCoverage: { availableWeight: 85, limited: true },
+    });
+    expect(
+      response.body.matchedSkills.map((x: { id: string }) => x.id),
+    ).toEqual([firstSkill]);
+    expect(
+      response.body.missingSkills.map((x: { id: string }) => x.id),
+    ).toEqual([secondSkill]);
+    const missing = await request(app.getHttpServer())
+      .get(`${api}/${missingJobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(missing.body.matchingScore).toBeLessThanOrEqual(60);
+    const noInputs = await request(app.getHttpServer())
+      .get(`${api}/${jobId}`)
+      .auth(other, { type: 'bearer' })
+      .expect(200);
+    expect(noInputs.body).toMatchObject({
+      matchingScore: null,
+      skillScore: null,
+      interestScore: null,
+      assessmentScore: null,
+      dataCoverage: { availableWeight: 0 },
+    });
+    await db.studentCareerInterest.create({
+      data: { studentProfileId: otherProfileId, categoryId: categories[1] },
+    });
+    const differentInterest = await request(app.getHttpServer())
+      .get(`${api}/${jobId}`)
+      .auth(other, { type: 'bearer' })
+      .expect(200);
+    expect(differentInterest.body).toMatchObject({
+      interestScore: 0,
+      skillScore: null,
+      assessmentScore: null,
+      dataCoverage: { availableWeight: 20 },
+    });
+    const blank = await request(app.getHttpServer())
+      .get(`${api}/${blankJobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(blank.body.matchingScore).toBeNull();
+    await request(app.getHttpServer())
+      .get(`${api}/${draftJobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(404);
+  });
+  it('uses current student and job skills rather than stale persisted scores', async () => {
+    await db.studentSkill.create({
+      data: { studentProfileId, skillId: secondSkill, proficiency: 'ADVANCED' },
+    });
+    const full = await request(app.getHttpServer())
+      .get(`${api}/${jobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(full.body.matchingScore).toBe(100);
+    await db.studentSkill.delete({
+      where: {
+        studentProfileId_skillId: { studentProfileId, skillId: firstSkill },
+      },
+    });
+    const changed = await request(app.getHttpServer())
+      .get(`${api}/${jobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(changed.body.matchingScore).toBeLessThanOrEqual(60);
+    expect(
+      changed.body.missingSkills.map((x: { id: string }) => x.id),
+    ).toContain(firstSkill);
+    await db.jobSkill.update({
+      where: { jobId_skillId: { jobId, skillId: firstSkill } },
+      data: { isRequired: false },
+    });
+    const updatedJob = await request(app.getHttpServer())
+      .get(`${api}/${jobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(updatedJob.body.missingSkills[0]).toMatchObject({
+      id: firstSkill,
+      required: false,
+    });
+    expect(updatedJob.body.matchingScore).toBeGreaterThan(60);
+  });
+  it('paginates live rankings and limits concurrent recalculation', async () => {
+    const batch = Array.from({ length: 40 }, (_, i) => ({
+      id: randomUUID(),
+      companyId,
+      createdByEmployerId: employerProfileId,
+      title: `Performance job ${i}`,
+      description: 'Performance fixture',
+      employmentType: 'INTERNSHIP' as const,
+      status: 'PUBLISHED' as const,
+      publishedAt: new Date(Date.now() - 1000),
+    }));
+    jobs.push(...batch.map((job) => job.id));
+    await db.job.createMany({ data: batch });
+    const startedAt = Date.now();
+    const a = await request(app.getHttpServer())
+      .get(api)
+      .query({ page: 1, limit: 1 })
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    const b = await request(app.getHttpServer())
+      .get(api)
+      .query({ page: 2, limit: 1 })
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(a.body.data).toHaveLength(1);
+    expect(Date.now() - startedAt).toBeLessThan(15000);
+    expect(a.body.candidateLimit).toBe(200);
+    const tieFirst = await request(app.getHttpServer())
+      .get(api)
+      .query({ page: 1, limit: 100 })
+      .auth(other, { type: 'bearer' })
+      .expect(200);
+    const tieSecond = await request(app.getHttpServer())
+      .get(api)
+      .query({ page: 2, limit: 100 })
+      .auth(other, { type: 'bearer' })
+      .expect(200);
+    const batchIds = new Set(batch.map((job) => job.id));
+    const tieIds = [...tieFirst.body.data, ...tieSecond.body.data]
+      .filter((item: { jobId: string }) => batchIds.has(item.jobId))
+      .map((item: { jobId: string }) => item.jobId) as string[];
+    expect(tieIds).toHaveLength(40);
+    expect(tieIds).toEqual(
+      [...tieIds].sort((left, right) => left.localeCompare(right)),
+    );
+    expect(b.body.data).toHaveLength(1);
+    if (
+      a.body.data[0].matchingScore !== null &&
+      b.body.data[0].matchingScore !== null
+    )
+      expect(a.body.data[0].matchingScore).toBeGreaterThanOrEqual(
+        b.body.data[0].matchingScore,
+      );
+    const calls = await Promise.all(
+      [1, 2].map(() =>
+        request(app.getHttpServer())
+          .post(`${api}/recalculate`)
+          .auth(student, { type: 'bearer' }),
+      ),
+    );
+    expect(calls.filter((x) => x.status === 201)).toHaveLength(1);
+    expect([409, 429]).toContain(calls.find((x) => x.status !== 201)!.status);
+    await request(app.getHttpServer())
+      .post(`${api}/recalculate`)
+      .auth(student, { type: 'bearer' })
+      .expect(429);
+    expect(
+      await db.jobMatch.count({ where: { studentProfileId, jobId } }),
+    ).toBe(1);
+    await db.job.update({ where: { id: jobId }, data: { status: 'CLOSED' } });
+    await request(app.getHttpServer())
+      .get(`${api}/${jobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(404);
+    await db.job.update({
+      where: { id: blankJobId },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    await request(app.getHttpServer())
+      .get(`${api}/${blankJobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(404);
+    await db.company.update({
+      where: { id: companyId },
+      data: { verificationStatus: 'REJECTED' },
+    });
+    await request(app.getHttpServer())
+      .get(`${api}/${missingJobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(404);
+  });
+});
