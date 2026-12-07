@@ -163,6 +163,11 @@ accepted by this API and the client must be integrated separately.
 
 ## Public job search
 
+`GET /api/v1/jobs/:id`, `/skills` and `/related` apply the same public
+visibility rules as search. Related jobs share a category or skill, are capped
+at ten, and exclude the current job. The schema does not yet store job benefits
+or required skill proficiency, so these fields are not returned.
+
 `GET /api/v1/jobs` returns published, unexpired jobs from verified companies
 whose employer account is active and email-verified. Filters are combined with
 AND. Multiple skill IDs must all be present. Salary filtering requires a known

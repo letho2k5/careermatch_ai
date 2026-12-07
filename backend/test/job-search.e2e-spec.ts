@@ -252,4 +252,65 @@ describe('public job search (e2e)', () => {
       .expect(200);
     expect(unverified.body.total).toBe(0);
   });
+  it('exposes only visible job details and related jobs', async () => {
+    const source = await db.job.findUniqueOrThrow({
+      where: { id: publishedId },
+    });
+    const related = await db.job.create({
+      data: {
+        title: `related-${randomUUID()}`,
+        description: 'Related',
+        companyId,
+        createdByEmployerId: source.createdByEmployerId,
+        categoryId,
+        employmentType: 'INTERNSHIP',
+        status: 'PUBLISHED',
+        publishedAt: new Date(Date.now() - 1000),
+      },
+    });
+    const hidden = await db.job.create({
+      data: {
+        title: 'Hidden',
+        description: 'Hidden',
+        companyId,
+        createdByEmployerId: source.createdByEmployerId,
+        categoryId,
+        employmentType: 'INTERNSHIP',
+        status: 'DRAFT',
+      },
+    });
+    const detail = await request(app.getHttpServer())
+      .get(`${api}/${publishedId}`)
+      .expect(200);
+    expect(detail.body.id).toBe(publishedId);
+    expect(detail.body.company).not.toHaveProperty('contactEmail');
+    expect(detail.body).not.toHaveProperty('createdBy');
+    const skills = await request(app.getHttpServer())
+      .get(`${api}/${publishedId}/skills`)
+      .expect(200);
+    expect(skills.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          skill: expect.objectContaining({ id: skillId }),
+        }),
+      ]),
+    );
+    const matches = await request(app.getHttpServer())
+      .get(`${api}/${publishedId}/related`)
+      .expect(200);
+    expect(matches.body).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: related.id })]),
+    );
+    expect(matches.body.map((item: { id: string }) => item.id)).not.toContain(
+      publishedId,
+    );
+    expect(matches.body.map((item: { id: string }) => item.id)).not.toContain(
+      hidden.id,
+    );
+    await request(app.getHttpServer()).get(`${api}/${hidden.id}`).expect(404);
+    await request(app.getHttpServer())
+      .get(`${api}/${randomUUID()}`)
+      .expect(404);
+    await request(app.getHttpServer()).get(`${api}/invalid`).expect(400);
+  });
 });
