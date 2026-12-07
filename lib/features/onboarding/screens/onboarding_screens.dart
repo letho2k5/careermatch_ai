@@ -65,7 +65,14 @@ class _SplashScreenState extends State<SplashScreen> {
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            // The Figma composition occupies a 640 px content panel and leaves
+            // the remaining height as canvas. On shorter devices it expands
+            // to the viewport, while the scroll view still handles overflow.
+            constraints: BoxConstraints(
+              minHeight: constraints.maxHeight < 640
+                  ? constraints.maxHeight
+                  : 640,
+            ),
             child: IntrinsicHeight(
               child: Stack(
                 children: [
@@ -85,10 +92,9 @@ class _SplashScreenState extends State<SplashScreen> {
                     child: _Glow(size: 320, color: Color(0x4D96F7B5)),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 40,
-                    ),
+                    // The Figma badge starts at y=40. SafeArea already adds
+                    // the system inset, so keep only the remaining 16 px here.
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
