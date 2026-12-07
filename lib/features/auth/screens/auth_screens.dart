@@ -139,11 +139,11 @@ Widget _heading(BuildContext context, String title, String subtitle) => Column(
   ],
 );
 Widget _label(String text) => Padding(
-  padding: const EdgeInsets.only(bottom: 6, top: 14),
+  padding: const EdgeInsets.only(bottom: 5, top: 10),
   child: Text(
     text,
     style: const TextStyle(
-      fontSize: 13,
+      fontSize: 11,
       fontWeight: FontWeight.w600,
       color: AppColors.navy,
     ),
@@ -308,7 +308,7 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
                       ),
                       SizedBox(height: 3),
                       Text(
-                        'Hãy xác minh thông tin trường bằng email trường.',
+                        'Email trường được dùng để minh họa luồng xác minh.',
                         style: TextStyle(fontSize: 11),
                       ),
                     ],
@@ -321,13 +321,16 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
           _heading(
             context,
             'Tạo tài khoản sinh viên',
-            'Dùng email trường để xác minh tư cách sinh viên.',
+            'Dùng email trường để trải nghiệm luồng đăng ký sinh viên demo.',
           ),
           _label('Họ và tên'),
           TextFormField(
             controller: _name,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(hintText: 'Nguyễn An'),
+            decoration: const InputDecoration(
+              hintText: 'Nguyễn Văn An',
+              prefixIcon: Icon(Icons.person_outline),
+            ),
             validator: (v) =>
                 (v?.trim().isEmpty ?? true) ? 'Nhập họ và tên' : null,
           ),
@@ -335,7 +338,10 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
           TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(hintText: 'ten@truong.edu.vn'),
+            decoration: const InputDecoration(
+              hintText: 'an.nguyen@hcmut.edu.vn',
+              prefixIcon: Icon(Icons.alternate_email),
+            ),
             validator: _emailError,
           ),
           const Padding(
@@ -362,7 +368,8 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
             controller: _password,
             obscureText: _obscure,
             decoration: InputDecoration(
-              hintText: 'Ít nhất 8 ký tự',
+              hintText: '••••••••',
+              prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
                 onPressed: () => setState(() => _obscure = !_obscure),
                 icon: Icon(
@@ -384,7 +391,10 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
           TextFormField(
             controller: _confirm,
             obscureText: true,
-            decoration: const InputDecoration(hintText: 'Nhập lại mật khẩu'),
+            decoration: const InputDecoration(
+              hintText: '••••••••',
+              prefixIcon: Icon(Icons.lock_outline),
+            ),
             validator: (v) =>
                 v != _password.text ? 'Mật khẩu không khớp' : null,
           ),
@@ -393,7 +403,7 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
             value: _terms,
             onChanged: (v) => setState(() => _terms = v ?? false),
             title: const Text(
-              'Tôi đồng ý với Điều khoản và Chính sách bảo mật',
+              'Chính sách quyền riêng tư dữ liệu CV',
               style: TextStyle(fontSize: 12),
             ),
             controlAffinity: ListTileControlAffinity.leading,
@@ -409,7 +419,41 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
             },
           ),
           _social(context),
-          _sdgFooter(),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE4F7EA),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.trending_up, color: AppColors.success, size: 18),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'CAM KẾT SDG 8',
+                        style: TextStyle(
+                          color: AppColors.success,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      SizedBox(height: 3),
+                      Text(
+                        'Bảo vệ quyền lợi lương thực tập & phát triển việc làm bền vững',
+                        style: TextStyle(fontSize: 10, height: 1.3),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
           Center(
             child: TextButton(

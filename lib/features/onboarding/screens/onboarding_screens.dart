@@ -296,8 +296,10 @@ class WelcomeScreen extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
           children: [
             _pill(
               'SDG 8: DECENT WORK',
@@ -328,7 +330,7 @@ class WelcomeScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(10),
               child: _pill(
-                '98.4% Match Rate • AI-Driven',
+                'Gợi ý việc làm • Demo',
                 background: Colors.white,
                 foreground: AppColors.navy,
                 icon: Icons.auto_awesome,
@@ -341,19 +343,21 @@ class WelcomeScreen extends StatelessWidget {
           children: [
             const Icon(Icons.stars_outlined, color: AppColors.blue, size: 14),
             const SizedBox(width: 4),
-            Text(
-              'CAREERMATCH AI PLATFORM',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: AppColors.blue,
-                fontSize: 12,
-                letterSpacing: .5,
+            Expanded(
+              child: Text(
+                'CAREERMATCH AI PLATFORM',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: AppColors.blue,
+                  fontSize: 12,
+                  letterSpacing: .5,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 6),
         const Text(
-          'Định hình tương lai nghề\nnghiệp của bạn',
+          'Định hình tương lai nghề nghiệp của bạn',
           style: TextStyle(
             color: AppColors.navy,
             fontSize: 26,
@@ -404,7 +408,7 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'AI gợi ý – Minh bạch giải thích – Bạn toàn quyền quyết định',
+                      'Gợi ý minh họa – Bạn toàn quyền quyết định',
                       style: TextStyle(
                         color: Color(0xFF00174B),
                         fontSize: 14,
@@ -433,7 +437,7 @@ class WelcomeScreen extends StatelessWidget {
         const SizedBox(height: 8),
         const _Feature(
           title: 'Minh bạch & Bảo mật',
-          subtitle: 'Rõ ràng tiêu chí tuyển dụng, mã hóa hồ sơ CV an toàn',
+          subtitle: 'Thông tin và lựa chọn được minh họa trong bản demo',
           icon: Icons.shield_outlined,
         ),
         const SizedBox(height: 22),
@@ -449,7 +453,7 @@ class WelcomeScreen extends StatelessWidget {
         const SizedBox(height: 14),
         const Center(
           child: Text(
-            'Đồng hành cùng 120+ trường đại học & doanh nghiệp đạt chuẩn SDG 8',
+            'Hướng tới cơ hội nghề nghiệp bền vững cho sinh viên',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.textMuted,
@@ -586,7 +590,7 @@ class OnboardingOneScreen extends StatelessWidget {
         const _MatchPreview(),
         const SizedBox(height: 20),
         const Text(
-          'Khám phá việc làm phù hợp\nthực tế',
+          'Khám phá việc làm phù hợp thực tế',
           style: TextStyle(
             color: AppColors.navy,
             fontSize: 26,
@@ -686,7 +690,7 @@ class OnboardingTwoScreen extends StatelessWidget {
         const _SkillRoadmapPreview(),
         const SizedBox(height: 16),
         const Text(
-          'Nhận diện khoảng trống & lộ\ntrình kỹ năng',
+          'Nhận diện khoảng trống & lộ trình kỹ năng',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppColors.navy,
