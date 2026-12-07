@@ -52,7 +52,7 @@ class _CvProgressScreenState extends ConsumerState<CvProgressScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           StudentBackRow(
-            title: 'Đang phân tích CV',
+            title: 'Đang mô phỏng phân tích CV',
             trailing: const DemoPill(label: 'AI Demo'),
           ),
           Container(
@@ -125,7 +125,7 @@ class _CvProgressScreenState extends ConsumerState<CvProgressScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const DemoPill(label: 'AI Parsing in progress (Demo Mode)'),
+                const DemoPill(label: 'Tiến trình minh họa (Demo)'),
                 const SizedBox(height: 8),
                 Text(
                   '$_progress%',
@@ -162,7 +162,7 @@ class _CvProgressScreenState extends ConsumerState<CvProgressScreen> {
                         SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            'Tệp chỉ xử lý cục bộ trong bản demo',
+                            'Không tải lên hoặc phân tích tệp',
                             style: TextStyle(
                               fontSize: 10,
                               color: AppColors.success,
@@ -173,7 +173,7 @@ class _CvProgressScreenState extends ConsumerState<CvProgressScreen> {
                     ),
                     SizedBox(height: 3),
                     Text(
-                      'Tốc độ: 1.4s/trang (demo)',
+                      'Tiến trình chỉ là hoạt ảnh demo',
                       style: TextStyle(fontSize: 10, color: AppColors.blue),
                     ),
                   ],
@@ -193,19 +193,19 @@ class _CvProgressScreenState extends ConsumerState<CvProgressScreen> {
                 _progressStep(
                   1,
                   'Trích xuất thông tin học vấn & đại học',
-                  'Xác thực bằng cấp, GPA và niên khóa từ dữ liệu gốc.',
+                  'Bước minh họa, không đọc hoặc xác thực dữ liệu CV.',
                   true,
                 ),
                 _progressStep(
                   2,
                   'Nhận diện kỹ năng công nghệ cốt lõi',
-                  'Ánh xạ kỹ năng lập trình, framework và công cụ phân tích.',
+                  'Bước minh họa, không trích xuất kỹ năng từ tệp.',
                   true,
                 ),
                 _progressStep(
                   3,
                   'Đối chiếu từ khóa tuyển dụng SDG 8',
-                  'Phân tích mức độ đáp ứng tiêu chuẩn làm việc bình đẳng & bền vững.',
+                  'Không đánh giá tiêu chuẩn tuyển dụng thực tế.',
                   _step >= 3,
                 ),
                 _progressStep(
@@ -241,7 +241,7 @@ class _CvProgressScreenState extends ConsumerState<CvProgressScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Text(
-                'Tệp đang xử lý cục bộ: ${d.cvName!}',
+                'Tệp đã chọn (demo): ${d.cvName!}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -268,6 +268,46 @@ class _CvProgressScreenState extends ConsumerState<CvProgressScreen> {
             ),
           ),
           const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF1FF),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.schedule, size: 17, color: AppColors.blue),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Thời gian mô phỏng',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                      SizedBox(height: 3),
+                      Text(
+                        'Tiến trình tự chuyển sau vài giây; đây không phải thời gian xử lý CV thực tế.',
+                        style: TextStyle(
+                          fontSize: 10,
+                          height: 1.35,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -276,8 +316,14 @@ class _CvProgressScreenState extends ConsumerState<CvProgressScreen> {
                 _timer?.cancel();
                 context.go('/cv-upload');
               },
-              icon: const Icon(Icons.close),
-              label: const Text('Hủy phân tích'),
+              icon: const Icon(Icons.close, color: AppColors.error),
+              label: const Text(
+                'Hủy mô phỏng',
+                style: TextStyle(color: AppColors.error),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: AppColors.error),
+              ),
             ),
           ),
         ],
