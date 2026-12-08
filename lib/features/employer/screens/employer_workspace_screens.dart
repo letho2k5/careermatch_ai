@@ -22,6 +22,7 @@ class EmployerDashboardScreen extends ConsumerWidget {
             const _EmployerTabs(selected: 'Tổng quan'),
             const SizedBox(height: 16),
             Container(
+              key: const ValueKey('employer-dashboard-company-panel'),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: AppColors.surface,
