@@ -73,7 +73,13 @@ void main() {
         find.text('SDG 8 · nội dung minh họa, chưa xác minh'),
         findsOneWidget,
       );
-      expect(find.byIcon(Icons.business_outlined), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('employer-dashboard-company-panel')),
+          matching: find.byIcon(Icons.business_outlined),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('142'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Thông báo'));

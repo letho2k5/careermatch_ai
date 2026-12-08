@@ -30,9 +30,13 @@ class StudentAppShell extends StatelessWidget {
           ),
           if (MediaQuery.sizeOf(context).width >= 360) ...[
             const SizedBox(width: 8),
-            const Text(
-              'CareerMatch AI',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            const Flexible(
+              child: Text(
+                'CareerMatch AI',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ],
