@@ -688,7 +688,7 @@ describe('weighted job matching (e2e)', () => {
       .query({ page: 2, limit: 100 })
       .auth(other, { type: 'bearer' })
       .expect(200);
-    const batchIds = new Set(batch.map((job) => job.id));
+    const batchIds = new Set<string>(batch.map((job) => job.id));
     const tieIds = [...tieFirst.body.data, ...tieSecond.body.data]
       .filter((item: { jobId: string }) => batchIds.has(item.jobId))
       .map((item: { jobId: string }) => item.jobId) as string[];

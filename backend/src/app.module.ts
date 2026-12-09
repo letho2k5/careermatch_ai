@@ -12,6 +12,7 @@ import { CareerModule } from './career/career.module.js';
 import { MatchingModule } from './matching/matching.module.js';
 import { CompanyModule } from './company/company.module.js';
 import { JobModule } from './jobs/job.module.js';
+import { NotificationModule } from './notification/notification.module.js';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { JobModule } from './jobs/job.module.js';
     MatchingModule,
     CompanyModule,
     JobModule,
+    NotificationModule,
   ],
   controllers: [AppController, PrismaHealthController],
   providers: [AppService],

@@ -209,23 +209,35 @@ export class CandidateService {
         throw new ConflictException('Invalid application transition.');
       if (dto.status === 'REJECTED' && !dto.note?.trim())
         throw new BadRequestException('A reason is required for rejection.');
-      return safeCandidate(
-        await tx.application.update({
-          where: { id },
-          data: {
-            status: dto.status,
-            statusHistory: {
-              create: {
-                status: dto.status,
-                previousStatus: previous,
-                actorUserId: userId,
-                note: dto.note?.trim() || null,
-              },
+      const updated = await tx.application.update({
+        where: { id },
+        data: {
+          status: dto.status,
+          statusHistory: {
+            create: {
+              status: dto.status,
+              previousStatus: previous,
+              actorUserId: userId,
+              note: dto.note?.trim() || null,
             },
           },
-          select: candidateSelect,
-        }),
-      );
+        },
+        select: candidateSelect,
+      });
+      const owner = await tx.studentProfile.findUniqueOrThrow({
+        where: { id: updated.studentProfile.id },
+        select: { userId: true },
+      });
+      await tx.notification.create({
+        data: {
+          userId: owner.userId,
+          type: 'APPLICATION_UPDATE',
+          title: 'Application status updated',
+          body: `Your application status is ${dto.status}.`,
+          data: { applicationId: id, status: dto.status },
+        },
+      });
+      return safeCandidate(updated);
     });
   }
 }

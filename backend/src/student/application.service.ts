@@ -111,6 +111,28 @@ export class ApplicationService {
           },
           select: applicationSelect,
         });
+        const job = await tx.job.findUniqueOrThrow({
+          where: { id: dto.jobId },
+          select: { createdBy: { select: { userId: true } } },
+        });
+        await tx.notification.createMany({
+          data: [
+            {
+              userId,
+              type: 'APPLICATION_UPDATE',
+              title: 'Application submitted',
+              body: 'Your application was submitted.',
+              data: { applicationId: application.id },
+            },
+            {
+              userId: job.createdBy.userId,
+              type: 'APPLICATION_UPDATE',
+              title: 'New application',
+              body: 'A candidate applied to your job.',
+              data: { applicationId: application.id },
+            },
+          ],
+        });
         return safeApplication(application);
       });
     } catch (error) {
@@ -197,22 +219,34 @@ export class ApplicationService {
         throw new ConflictException(
           'Application cannot be withdrawn in its current state.',
         );
-      return safeApplication(
-        await tx.application.update({
-          where: { id },
-          data: {
-            status: 'WITHDRAWN',
-            statusHistory: {
-              create: {
-                status: 'WITHDRAWN',
-                previousStatus: rows[0].status,
-                actorUserId: userId,
-              },
+      const updated = await tx.application.update({
+        where: { id },
+        data: {
+          status: 'WITHDRAWN',
+          statusHistory: {
+            create: {
+              status: 'WITHDRAWN',
+              previousStatus: rows[0].status,
+              actorUserId: userId,
             },
           },
-          select: applicationSelect,
-        }),
-      );
+        },
+        select: applicationSelect,
+      });
+      const job = await tx.job.findUniqueOrThrow({
+        where: { id: updated.jobId },
+        select: { createdBy: { select: { userId: true } } },
+      });
+      await tx.notification.create({
+        data: {
+          userId: job.createdBy.userId,
+          type: 'APPLICATION_UPDATE',
+          title: 'Application withdrawn',
+          body: 'A candidate withdrew an application.',
+          data: { applicationId: id },
+        },
+      });
+      return safeApplication(updated);
     });
   }
 }

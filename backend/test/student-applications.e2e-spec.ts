@@ -275,4 +275,67 @@ describe('student applications (e2e)', () => {
       .auth(student, { type: 'bearer' })
       .expect(409);
   });
+  it('delivers application notifications once and enforces ownership', async () => {
+    const url = '/api/v1/notifications';
+    await request(app.getHttpServer()).get(url).expect(401);
+    const employerList = await request(app.getHttpServer())
+      .get(url)
+      .auth(employer, { type: 'bearer' })
+      .expect(200);
+    const related = employerList.body.data.filter(
+      (item: { data: { applicationId: string } }) =>
+        item.data?.applicationId === applicationId,
+    );
+    expect(related).toHaveLength(2);
+    expect(JSON.stringify(related)).not.toContain('My application');
+    const id = related[0].id as string;
+    await request(app.getHttpServer())
+      .get(`${url}/${id}`)
+      .auth(other, { type: 'bearer' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .patch(`${url}/${id}/read`)
+      .auth(other, { type: 'bearer' })
+      .expect(404);
+    const first = await request(app.getHttpServer())
+      .patch(`${url}/${id}/read`)
+      .auth(employer, { type: 'bearer' })
+      .expect(200);
+    const second = await request(app.getHttpServer())
+      .patch(`${url}/${id}/read`)
+      .auth(employer, { type: 'bearer' })
+      .expect(200);
+    expect(first.body.readAt).toBe(second.body.readAt);
+    const filtered = await request(app.getHttpServer())
+      .get(url)
+      .query({ status: 'read', limit: 1 })
+      .auth(employer, { type: 'bearer' })
+      .expect(200);
+    expect(filtered.body.data).toHaveLength(1);
+    await request(app.getHttpServer())
+      .get(`${url}/unread-count`)
+      .auth(employer, { type: 'bearer' })
+      .expect(200);
+    await request(app.getHttpServer())
+      .patch(`${url}/read-all`)
+      .auth(employer, { type: 'bearer' })
+      .expect(200);
+    const count = await request(app.getHttpServer())
+      .get(`${url}/unread-count`)
+      .auth(employer, { type: 'bearer' })
+      .expect(200);
+    expect(count.body.count).toBe(0);
+    await request(app.getHttpServer())
+      .delete(`${url}/${id}`)
+      .auth(other, { type: 'bearer' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .delete(`${url}/${id}`)
+      .auth(employer, { type: 'bearer' })
+      .expect(200);
+    await request(app.getHttpServer())
+      .get(`${url}/${id}`)
+      .auth(employer, { type: 'bearer' })
+      .expect(404);
+  });
 });
