@@ -9,6 +9,13 @@ import {
   EmployerVerificationController,
 } from './admin-employer.controller.js';
 import { AdminEmployerService } from './admin-employer.service.js';
+import { AdminJobsController } from './admin-jobs.controller.js';
+import { AdminJobsService } from './admin-jobs.service.js';
+import {
+  ReportsController,
+  AdminReportsController,
+} from './reports.controller.js';
+import { ReportsService } from './reports.service.js';
 
 @Module({
   imports: [AuthModule],
@@ -17,7 +24,16 @@ import { AdminEmployerService } from './admin-employer.service.js';
     AdminCompanyController,
     AdminEmployerController,
     EmployerVerificationController,
+    AdminJobsController,
+    ReportsController,
+    AdminReportsController,
   ],
-  providers: [AdminUsersService, AdminCompanyService, AdminEmployerService],
+  providers: [
+    AdminUsersService,
+    AdminCompanyService,
+    AdminEmployerService,
+    AdminJobsService,
+    ReportsService,
+  ],
 })
 export class AdminModule {}
