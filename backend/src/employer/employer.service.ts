@@ -30,19 +30,37 @@ export class EmployerService {
   async update(userId: string, dto: UpdateEmployerDto) {
     const { firstName, lastName, ...data } = dto;
     return this.db.$transaction(async (tx) => {
-      if (
-        !(await tx.employerProfile.findUnique({
-          where: { userId },
-          select: { id: true },
-        }))
-      )
+      const locked = await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT "id" FROM "employer_profiles" WHERE "userId" = ${userId}::uuid FOR UPDATE`;
+      if (!locked.length)
         throw new NotFoundException('Employer profile unavailable.');
+      const current = await tx.employerProfile.findUniqueOrThrow({
+        where: { userId },
+        include: { user: true },
+      });
+      const changed =
+        (firstName !== undefined && firstName !== current.user.firstName) ||
+        (lastName !== undefined && lastName !== current.user.lastName) ||
+        (data.contactEmail !== undefined &&
+          data.contactEmail !== current.contactEmail) ||
+        (data.phone !== undefined && data.phone !== current.phone);
       if (firstName !== undefined || lastName !== undefined)
         await tx.user.update({
           where: { id: userId },
           data: { firstName, lastName },
         });
-      return tx.employerProfile.update({ where: { userId }, data, select });
+      return tx.employerProfile.update({
+        where: { userId },
+        data: {
+          ...data,
+          ...(changed &&
+          ['VERIFIED', 'PENDING'].includes(current.verificationStatus)
+            ? { verificationStatus: 'UNVERIFIED' as const }
+            : {}),
+        },
+        select,
+      });
     });
   }
   async completion(userId: string) {
