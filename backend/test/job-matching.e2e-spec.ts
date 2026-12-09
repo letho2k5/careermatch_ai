@@ -621,6 +621,36 @@ describe('weighted job matching (e2e)', () => {
     });
     expect(updatedJob.body.matchingScore).toBeGreaterThan(60);
   });
+  it('reports truncation when more than 200 visible jobs exist', async () => {
+    const batch = Array.from({ length: 201 }, (_, i) => ({
+      id: randomUUID(),
+      companyId,
+      createdByEmployerId: employerProfileId,
+      title: `Truncation fixture ${i}`,
+      description: 'Isolated test fixture',
+      employmentType: 'INTERNSHIP' as const,
+      status: 'PUBLISHED' as const,
+      publishedAt: new Date(Date.now() - 1000),
+    }));
+    jobs.push(...batch.map((job) => job.id));
+    await db.job.createMany({ data: batch });
+    try {
+      const result = await request(app.getHttpServer())
+        .get(api)
+        .auth(student, { type: 'bearer' })
+        .expect(200);
+      expect(result.body).toMatchObject({
+        candidateLimit: 200,
+        truncated: true,
+        total: 200,
+      });
+      expect(result.body.totalEligible).toBeGreaterThanOrEqual(201);
+    } finally {
+      await db.job.deleteMany({
+        where: { id: { in: batch.map((job) => job.id) } },
+      });
+    }
+  });
   it('paginates live rankings and limits concurrent recalculation', async () => {
     const batch = Array.from({ length: 40 }, (_, i) => ({
       id: randomUUID(),
