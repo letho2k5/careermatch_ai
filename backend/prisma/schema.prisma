@@ -273,6 +273,7 @@ model Skill {
 
   studentProfiles StudentSkill[]
   jobSkills       JobSkill[]
+  learningResources LearningResourceSkill[]
   category        CareerCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([categoryId])
@@ -368,6 +369,7 @@ model Job {
   applications   Application[]
   savedBy        SavedJob[]
   matches        JobMatch[]
+  roadmaps       SkillRoadmap[]
   category       CareerCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([status, publishedAt])
@@ -622,6 +624,7 @@ model SkillRoadmap {
   id               String        @id @default(uuid()) @db.Uuid
   studentProfileId String        @db.Uuid
   careerGoalId     String?       @db.Uuid
+  targetJobId      String?       @db.Uuid
   title            String        @db.VarChar(200)
   status           RoadmapStatus @default(ACTIVE)
   createdAt        DateTime      @default(now()) @db.Timestamptz(3)
@@ -629,10 +632,12 @@ model SkillRoadmap {
 
   studentProfile StudentProfile     @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
   careerGoal     CareerGoal?        @relation(fields: [careerGoalId], references: [id], onDelete: SetNull)
+  targetJob      Job?               @relation(fields: [targetJobId], references: [id], onDelete: SetNull)
   milestones     RoadmapMilestone[]
 
   @@index([studentProfileId, status])
   @@index([careerGoalId])
+  @@index([targetJobId])
   @@map("skill_roadmaps")
 }
 
@@ -677,8 +682,22 @@ model LearningResource {
   durationMinutes Int?                 @db.SmallInt
   createdAt       DateTime             @default(now()) @db.Timestamptz(3)
 
+  skills LearningResourceSkill[]
+
   @@index([type])
   @@map("learning_resources")
+}
+
+model LearningResourceSkill {
+  resourceId String @db.Uuid
+  skillId String @db.Uuid
+
+  resource LearningResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([resourceId, skillId])
+  @@index([skillId])
+  @@map("learning_resource_skills")
 }
 
 model Notification {
