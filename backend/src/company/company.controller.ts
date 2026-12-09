@@ -24,6 +24,11 @@ export class OwnCompanyController {
   @Get() own(@CurrentUser() user: CurrentPrincipal) {
     return this.service.own(user.id);
   }
+  @Post('verification-request') requestVerification(
+    @CurrentUser() user: CurrentPrincipal,
+  ) {
+    return this.service.requestVerification(user.id);
+  }
   @Post() create(
     @CurrentUser() user: CurrentPrincipal,
     @Body() dto: CreateCompanyDto,

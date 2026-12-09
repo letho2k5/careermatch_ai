@@ -273,6 +273,7 @@ model Skill {
 
   studentProfiles StudentSkill[]
   jobSkills       JobSkill[]
+  learningResources LearningResourceSkill[]
   category        CareerCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([categoryId])
@@ -323,6 +324,7 @@ model Company {
 model EmployerProfile {
   id         String   @id @default(uuid()) @db.Uuid
   userId     String   @unique @db.Uuid
+  verificationStatus CompanyVerificationStatus @default(UNVERIFIED)
   companyId  String?  @db.Uuid
   jobTitle   String?  @db.VarChar(160)
   department String?  @db.VarChar(160)
@@ -368,6 +370,7 @@ model Job {
   applications   Application[]
   savedBy        SavedJob[]
   matches        JobMatch[]
+  roadmaps       SkillRoadmap[]
   category       CareerCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([status, publishedAt])
@@ -622,6 +625,7 @@ model SkillRoadmap {
   id               String        @id @default(uuid()) @db.Uuid
   studentProfileId String        @db.Uuid
   careerGoalId     String?       @db.Uuid
+  targetJobId      String?       @db.Uuid
   title            String        @db.VarChar(200)
   status           RoadmapStatus @default(ACTIVE)
   createdAt        DateTime      @default(now()) @db.Timestamptz(3)
@@ -629,10 +633,12 @@ model SkillRoadmap {
 
   studentProfile StudentProfile     @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
   careerGoal     CareerGoal?        @relation(fields: [careerGoalId], references: [id], onDelete: SetNull)
+  targetJob      Job?               @relation(fields: [targetJobId], references: [id], onDelete: SetNull)
   milestones     RoadmapMilestone[]
 
   @@index([studentProfileId, status])
   @@index([careerGoalId])
+  @@index([targetJobId])
   @@map("skill_roadmaps")
 }
 
@@ -677,8 +683,22 @@ model LearningResource {
   durationMinutes Int?                 @db.SmallInt
   createdAt       DateTime             @default(now()) @db.Timestamptz(3)
 
+  skills LearningResourceSkill[]
+
   @@index([type])
   @@map("learning_resources")
+}
+
+model LearningResourceSkill {
+  resourceId String @db.Uuid
+  skillId String @db.Uuid
+
+  resource LearningResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([resourceId, skillId])
+  @@index([skillId])
+  @@map("learning_resource_skills")
 }
 
 model Notification {
@@ -724,6 +744,7 @@ model Report {
   resolverUserId String?          @db.Uuid
   targetType     ReportTargetType
   targetId       String           @db.Uuid
+  category       String           @default("OTHER") @db.VarChar(40)
   reason         String           @db.VarChar(1000)
   status         ReportStatus     @default(OPEN)
   resolutionNote String?          @db.VarChar(2000)

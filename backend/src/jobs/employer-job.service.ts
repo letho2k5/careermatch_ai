@@ -213,10 +213,27 @@ export class EmployerJobService {
         if (job.expiresAt && job.expiresAt <= new Date())
           throw new ConflictException('Job deadline has passed.');
       }
-      return tx.job.update({
+      const updated = await tx.job.update({
         where: { id },
         data: { status: action === 'close' ? 'CLOSED' : 'PENDING_REVIEW' },
       });
+      if (action !== 'close') {
+        const admins = await tx.user.findMany({
+          where: { role: 'ADMIN', status: 'ACTIVE' },
+          select: { id: true },
+        });
+        if (admins.length)
+          await tx.notification.createMany({
+            data: admins.map(({ id: adminId }) => ({
+              userId: adminId,
+              type: 'SYSTEM_ANNOUNCEMENT' as const,
+              title: 'Job pending review',
+              body: 'A job is awaiting moderation.',
+              data: { jobId: id },
+            })),
+          });
+      }
+      return updated;
     });
   }
   async delete(userId: string, id: string) {

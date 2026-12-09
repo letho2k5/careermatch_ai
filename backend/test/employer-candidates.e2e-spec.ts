@@ -190,6 +190,17 @@ describe('employer candidates (e2e)', () => {
       ),
     );
     expect(results.map((x) => x.status)).toEqual([200, 200]);
+    const notifications = await request(app.getHttpServer())
+      .get('/api/v1/notifications')
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(
+      notifications.body.data.filter(
+        (item: { data: { applicationId: string; status: string } }) =>
+          item.data?.applicationId === applicationId &&
+          item.data.status === 'UNDER_REVIEW',
+      ),
+    ).toHaveLength(1);
     const history = await request(app.getHttpServer())
       .get(`${api}/applications/${applicationId}/history`)
       .auth(employer, { type: 'bearer' })

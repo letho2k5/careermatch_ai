@@ -46,6 +46,51 @@ export class CompanyService {
     if (!c) throw new NotFoundException('Company unavailable.');
     return c;
   }
+  async requestVerification(userId: string) {
+    return this.db.$transaction(async (tx) => {
+      const profile = await tx.employerProfile.findUnique({
+        where: { userId },
+        select: { companyId: true },
+      });
+      if (!profile?.companyId)
+        throw new NotFoundException('Company unavailable.');
+      const locked = await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT "id" FROM "companies" WHERE "id" = ${profile.companyId}::uuid FOR UPDATE`;
+      if (!locked.length) throw new NotFoundException('Company unavailable.');
+      const company = await tx.company.findUniqueOrThrow({
+        where: { id: profile.companyId },
+      });
+      if (!['UNVERIFIED', 'REJECTED'].includes(company.verificationStatus))
+        throw new ConflictException(
+          'Company cannot request verification in its current state.',
+        );
+      if (!company.legalName || !company.businessNumber)
+        throw new BadRequestException(
+          'Legal name and business number are required.',
+        );
+      const updated = await tx.company.update({
+        where: { id: company.id },
+        data: { verificationStatus: 'PENDING' },
+        select: privateSelect,
+      });
+      const admins = await tx.user.findMany({
+        where: { role: 'ADMIN', status: 'ACTIVE' },
+        select: { id: true },
+      });
+      if (admins.length)
+        await tx.notification.createMany({
+          data: admins.map(({ id }) => ({
+            userId: id,
+            type: 'SYSTEM_ANNOUNCEMENT' as const,
+            title: 'Company verification requested',
+            body: 'A company is awaiting verification.',
+            data: { companyId: company.id },
+          })),
+        });
+      return updated;
+    });
+  }
   async create(userId: string, dto: CreateCompanyDto) {
     try {
       return await this.db.$transaction(async (tx) => {
@@ -98,6 +143,18 @@ export class CompanyService {
         const changed = important.some(
           (key) => dto[key] !== undefined && dto[key] !== current[key],
         );
+        if (
+          changed &&
+          ['VERIFIED', 'PENDING'].includes(current.verificationStatus)
+        ) {
+          await tx.employerProfile.updateMany({
+            where: {
+              companyId: p.companyId,
+              verificationStatus: { in: ['VERIFIED', 'PENDING'] },
+            },
+            data: { verificationStatus: 'UNVERIFIED' },
+          });
+        }
         return tx.company.update({
           where: { id: p.companyId },
           data: {
@@ -113,7 +170,8 @@ export class CompanyService {
             industry: dto.industry,
             description: dto.description,
             size: dto.size,
-            ...(changed && current.verificationStatus === 'VERIFIED'
+            ...(changed &&
+            ['VERIFIED', 'PENDING'].includes(current.verificationStatus)
               ? { verificationStatus: 'UNVERIFIED' as const }
               : {}),
           },
