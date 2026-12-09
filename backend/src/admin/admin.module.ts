@@ -16,6 +16,8 @@ import {
   AdminReportsController,
 } from './reports.controller.js';
 import { ReportsService } from './reports.service.js';
+import { AdminDashboardController } from './admin-dashboard.controller.js';
+import { AdminDashboardService } from './admin-dashboard.service.js';
 
 @Module({
   imports: [AuthModule],
@@ -27,6 +29,7 @@ import { ReportsService } from './reports.service.js';
     AdminJobsController,
     ReportsController,
     AdminReportsController,
+    AdminDashboardController,
   ],
   providers: [
     AdminUsersService,
@@ -34,6 +37,7 @@ import { ReportsService } from './reports.service.js';
     AdminEmployerService,
     AdminJobsService,
     ReportsService,
+    AdminDashboardService,
   ],
 })
 export class AdminModule {}
