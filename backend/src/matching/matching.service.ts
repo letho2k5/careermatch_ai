@@ -9,6 +9,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { publicJobVisibility } from '../jobs/job-visibility.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MatchingQueryDto } from './matching.dto.js';
+import { compareSkills } from './skill-comparison.js';
 
 const VERSION = 'weighted-content-v1';
 const LIMIT = 200;
@@ -74,29 +75,11 @@ function assessmentScore(
   return Number.isFinite(score) && score >= 0 && score <= 100 ? score : null;
 }
 function calculate(job: Job, input: Inputs, now: Date) {
-  const knownSkills = new Map(
-    input.skills.map((skill) => [skill.skillId, skill]),
-  );
   const hasSkills = input.skills.length > 0;
-  const matched = job.requiredSkills.filter((skill) =>
-    knownSkills.has(skill.skillId),
+  const { matched, missing, denominator, skillScore, describe } = compareSkills(
+    job.requiredSkills,
+    input.skills,
   );
-  const missing = hasSkills
-    ? job.requiredSkills.filter((skill) => !knownSkills.has(skill.skillId))
-    : [];
-  const skillWeight = (skill: Job['requiredSkills'][number]) =>
-    Math.max(1, skill.importance) * (skill.isRequired ? 2 : 1);
-  const denominator = job.requiredSkills.reduce(
-    (sum, skill) => sum + skillWeight(skill),
-    0,
-  );
-  const skillScore =
-    hasSkills && denominator
-      ? round(
-          (matched.reduce((sum, skill) => sum + skillWeight(skill), 0) * 100) /
-            denominator,
-        )
-      : null;
   const interestScore =
     job.categoryId && input.interests.length
       ? input.interests.some((i) => i.categoryId === job.categoryId)
@@ -129,13 +112,6 @@ function calculate(job: Job, input: Inputs, now: Date) {
     weighted === null
       ? null
       : round(missingRequired ? Math.min(weighted, 60) : weighted);
-  const describe = (skill: Job['requiredSkills'][number]) => ({
-    id: skill.skillId,
-    name: skill.skill.name,
-    required: skill.isRequired,
-    importance: skill.importance,
-    declaredProficiency: knownSkills.get(skill.skillId)?.proficiency ?? null,
-  });
   const reasons: string[] = [];
   if (skillScore !== null)
     reasons.push(

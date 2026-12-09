@@ -11,6 +11,7 @@ describe('weighted job matching (e2e)', () => {
   let db: PrismaService;
   let student: string;
   let other: string;
+  let employer: string;
   let studentProfileId: string;
   let otherProfileId: string;
   let employerProfileId: string;
@@ -81,6 +82,7 @@ describe('weighted job matching (e2e)', () => {
     const e = await login('EMPLOYER');
     student = s.token;
     other = o.token;
+    employer = e.token;
     studentProfileId = s.user.studentProfile!.id;
     otherProfileId = o.user.studentProfile!.id;
     employerProfileId = e.user.employerProfile!.id;
@@ -212,6 +214,133 @@ describe('weighted job matching (e2e)', () => {
       await db.careerCategory.deleteMany({ where: { id: { in: categories } } });
     }
     if (app) await app.close();
+  });
+  it('compares skill gaps with matching and enforces access to jobs and goals', async () => {
+    const gapApi = '/api/v1/students/me/skill-gap';
+    await request(app.getHttpServer()).get(`${gapApi}/summary`).expect(401);
+    await request(app.getHttpServer())
+      .get(`${gapApi}/summary`)
+      .auth(employer, { type: 'bearer' })
+      .expect(403);
+    const match = await request(app.getHttpServer())
+      .get(`${api}/${jobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    const gap = await request(app.getHttpServer())
+      .get(`${gapApi}/jobs/${jobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(gap.body).toMatchObject({
+      targetId: jobId,
+      totalRequiredSkills: 2,
+      skillCoverage: 50,
+      weightedSkillScore: match.body.skillScore,
+      insufficientSkills: null,
+    });
+    expect(
+      gap.body.matchedSkills.map((item: { id: string }) => item.id),
+    ).toEqual(match.body.matchedSkills.map((item: { id: string }) => item.id));
+    expect(
+      gap.body.missingSkills.map((item: { id: string }) => item.id),
+    ).toEqual(match.body.missingSkills.map((item: { id: string }) => item.id));
+    const noSkills = await request(app.getHttpServer())
+      .get(`${gapApi}/jobs/${jobId}`)
+      .auth(other, { type: 'bearer' })
+      .expect(200);
+    expect(noSkills.body).toMatchObject({
+      skillCoverage: null,
+      missingSkills: [],
+      dataCoverage: { studentSkillsDeclared: false },
+    });
+    const noRequirements = await request(app.getHttpServer())
+      .get(`${gapApi}/jobs/${blankJobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(noRequirements.body).toMatchObject({
+      skillCoverage: null,
+      totalRequiredSkills: 0,
+    });
+    await db.studentSkill.create({
+      data: { studentProfileId, skillId: secondSkill, proficiency: 'ADVANCED' },
+    });
+    const fullGap = await request(app.getHttpServer())
+      .get(`${gapApi}/jobs/${jobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(fullGap.body).toMatchObject({
+      skillCoverage: 100,
+      weightedSkillScore: 100,
+      missingSkills: [],
+    });
+    await db.studentSkill.delete({
+      where: {
+        studentProfileId_skillId: { studentProfileId, skillId: secondSkill },
+      },
+    });
+    await request(app.getHttpServer())
+      .get(`${gapApi}/jobs/${draftJobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .get(`${gapApi}/jobs/${randomUUID()}`)
+      .auth(student, { type: 'bearer' })
+      .expect(404);
+    await db.job.update({
+      where: { id: draftJobId },
+      data: { status: 'PUBLISHED', expiresAt: new Date(Date.now() - 1000) },
+    });
+    await request(app.getHttpServer())
+      .get(`${gapApi}/jobs/${draftJobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(404);
+    await db.job.update({
+      where: { id: draftJobId },
+      data: { status: 'DRAFT', expiresAt: null },
+    });
+    const goal = await db.careerGoal.create({
+      data: { studentProfileId, categoryId, title: 'Gap goal' },
+    });
+    const result = await request(app.getHttpServer())
+      .get(`${gapApi}/career-goals/${goal.id}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(result.body.dataCoverage).toMatchObject({
+      source: 'published_jobs_in_category_not_official_standard',
+      jobCount: 2,
+      truncated: false,
+    });
+    expect(result.body.skillCoverage).toBe(50);
+    expect(result.body.prioritySkills[0]).toMatchObject({
+      id: secondSkill,
+      required: true,
+    });
+    const uncategorized = await db.careerGoal.create({
+      data: { studentProfileId, title: 'Goal without category' },
+    });
+    const noCategory = await request(app.getHttpServer())
+      .get(`${gapApi}/career-goals/${uncategorized.id}`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(noCategory.body).toMatchObject({
+      totalRequiredSkills: 0,
+      skillCoverage: null,
+      dataCoverage: { jobCount: 0, requirementsAvailable: false },
+    });
+    await request(app.getHttpServer())
+      .get(`${gapApi}/career-goals/${goal.id}`)
+      .auth(other, { type: 'bearer' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .get(`${gapApi}/career-goals/${randomUUID()}`)
+      .auth(student, { type: 'bearer' })
+      .expect(404);
+    const summary = await request(app.getHttpServer())
+      .get(`${gapApi}/summary`)
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(
+      summary.body.data.map((item: { targetId: string }) => item.targetId),
+    ).toContain(goal.id);
   });
   it('uses real skills, interests and assessment and marks unsupported factors', async () => {
     await request(app.getHttpServer()).get(api).expect(401);
