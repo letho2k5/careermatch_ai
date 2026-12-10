@@ -98,7 +98,14 @@ describe('recruitment integration (e2e)', () => {
         select: { storageKey: true },
       });
       await db.application.deleteMany({
-        where: { studentProfileId: { in: studentProfiles } },
+        // Both lists contain only IDs created by this test run. Include jobs
+        // as well as profiles so a partially completed workflow is removable.
+        where: {
+          OR: [
+            { studentProfileId: { in: studentProfiles } },
+            { jobId: { in: jobs } },
+          ],
+        },
       });
       await db.savedJob.deleteMany({
         where: { studentProfileId: { in: studentProfiles } },
