@@ -19,7 +19,8 @@ export class AccountRateLimitGuard implements CanActivate {
     const now = Date.now();
     for (const [key, entry] of this.requests)
       if (entry.expires <= now) this.requests.delete(key);
-    const key = `${request.ip ?? request.socket.remoteAddress ?? 'unknown'}:${request.route?.path as string}`;
+    const route = request.route?.path as string;
+    const key = `${request.ip ?? request.socket.remoteAddress ?? 'unknown'}:${route}`;
     let entry = this.requests.get(key);
     if (!entry) {
       if (this.requests.size >= 10000)
@@ -27,7 +28,9 @@ export class AccountRateLimitGuard implements CanActivate {
       entry = { count: 0, expires: now + 60000 };
       this.requests.set(key, entry);
     }
-    if (++entry.count > 10) throw new HttpException('Too many requests.', 429);
+    const limit = route?.endsWith('/refresh') ? 60 : 10;
+    if (++entry.count > limit)
+      throw new HttpException('Too many requests.', 429);
     return true;
   }
 }

@@ -82,6 +82,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
+  @UseGuards(AccountRateLimitGuard)
   @ApiOkResponse({
     description:
       'Returns access and refresh tokens for an active verified account.',
@@ -95,6 +96,7 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(200)
+  @UseGuards(AccountRateLimitGuard)
   @ApiOkResponse({
     description: 'Rotates the refresh token and returns a new access token.',
   })

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import Joi from 'joi';
 import { AppController } from './app.controller.js';
@@ -14,6 +15,7 @@ import { CompanyModule } from './company/company.module.js';
 import { JobModule } from './jobs/job.module.js';
 import { NotificationModule } from './notification/notification.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { ApiExceptionFilter } from './security/api-exception.filter.js';
 
 @Module({
   imports: [
@@ -55,6 +57,9 @@ import { AdminModule } from './admin/admin.module.js';
     AdminModule,
   ],
   controllers: [AppController, PrismaHealthController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_FILTER, useClass: ApiExceptionFilter },
+  ],
 })
 export class AppModule {}

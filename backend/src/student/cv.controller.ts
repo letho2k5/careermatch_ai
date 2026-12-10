@@ -66,7 +66,13 @@ export class CvController {
   @UseInterceptors(
     FileInterceptor('file', {
       preservePath: true,
-      limits: { fileSize: MAX_CV_SIZE, files: 1 },
+      limits: {
+        fileSize: MAX_CV_SIZE,
+        files: 1,
+        fields: 0,
+        parts: 2,
+        fieldNameSize: 100,
+      },
     }),
   )
   @ApiConsumes('multipart/form-data')
