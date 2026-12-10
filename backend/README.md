@@ -44,6 +44,9 @@ It creates fictional accounts under the reserved `example.invalid` domain:
 `demo-student-15@example.invalid`. These addresses cannot receive email.
 The password is hashed with scrypt and is never printed or committed. Never use a
 real password. Existing records are preserved when the seed is run again.
+The seed idempotency E2E test uses a separately enabled test mode restricted to
+`127.0.0.1:5433/careermatch_flutter_test`; that mode forbids password resets.
+It never targets the development database.
 
 To explicitly replace passwords of these demo accounts, set
 `$env:RESET_DEMO_PASSWORD = 'true'` before running the seed and remove that
@@ -211,7 +214,7 @@ Allowed employer transitions are `SUBMITTED → UNDER_REVIEW/REJECTED`, `UNDER_R
 
 ## Recruitment integration verification
 
-`test/recruitment-workflow.e2e-spec.ts` runs against the dedicated `careermatch_flutter_test` database with actual CV files in a newly created temporary directory. It cleans up only IDs and files created by that test. Its moderation fixture updates the isolated test database directly; admin moderation APIs are tested separately. The test exercises authentication, profiles, skills, company, job submission, search, saved jobs, CV, application, employer review, access controls, session revocation and concurrent requests.
+`test/recruitment-workflow.e2e-spec.ts` runs against the dedicated `careermatch_flutter_test` database with actual CV files in a newly created temporary directory. It cleans up only IDs and files created by that test. It exercises company verification and job approval through the admin APIs, then checks public search, application, employer review, student notification and dashboard counts. It also checks profiles, skills, saved jobs, access controls, session revocation, rollback and concurrent requests. Fixture accounts are created directly in the isolated database as already verified users; this workflow does not test real email delivery.
 
 An intermittent `pg` 8.23.1 deprecation warning remains in E2E tests. With `NODE_OPTIONS=--trace-deprecation`, the captured stack goes through `pg/lib/client.js:780`, `@prisma/adapter-pg` 7.10.1 `PgTransaction.performIO` and Prisma's query interpreter; this does not by itself identify the originating application query or prove a dependency defect. `PrismaService` connects and disconnects with the Nest module lifecycle. Some existing list endpoints use Prisma batch transactions, while the new list and state transitions await their operations sequentially. Investigate upstream adapter/runtime behavior and compatible updates before pg 9; warnings remain enabled and no dependency versions were changed.
 
