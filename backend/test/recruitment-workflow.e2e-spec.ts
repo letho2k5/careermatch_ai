@@ -26,6 +26,7 @@ describe('recruitment integration (e2e)', () => {
   let otherStudent: string;
   let employer: string;
   let otherEmployer: string;
+  let admin: string;
   let studentId: string;
   let otherStudentId: string;
   let employerId: string;
@@ -55,7 +56,7 @@ describe('recruitment integration (e2e)', () => {
     );
     await app.init();
     db = app.get(PrismaService);
-    const createUser = async (role: 'STUDENT' | 'EMPLOYER') => {
+    const createUser = async (role: 'STUDENT' | 'EMPLOYER' | 'ADMIN') => {
       const email = `recruitment-${randomUUID()}@example.invalid`;
       const user = await db.user.create({
         data: {
@@ -66,7 +67,9 @@ describe('recruitment integration (e2e)', () => {
           emailVerifiedAt: new Date(),
           ...(role === 'STUDENT'
             ? { studentProfile: { create: {} } }
-            : { employerProfile: { create: {} } }),
+            : role === 'EMPLOYER'
+              ? { employerProfile: { create: {} } }
+              : {}),
         },
         include: { studentProfile: true },
       });
@@ -82,6 +85,7 @@ describe('recruitment integration (e2e)', () => {
     const otherS = await createUser('STUDENT');
     const e = await createUser('EMPLOYER');
     const otherE = await createUser('EMPLOYER');
+    const a = await createUser('ADMIN');
     student = s.token;
     studentId = s.id;
     otherStudentId = otherS.id;
@@ -89,6 +93,7 @@ describe('recruitment integration (e2e)', () => {
     employer = e.token;
     employerId = e.id;
     otherEmployer = otherE.token;
+    admin = a.token;
   });
 
   afterAll(async () => {
@@ -98,7 +103,14 @@ describe('recruitment integration (e2e)', () => {
         select: { storageKey: true },
       });
       await db.application.deleteMany({
-        where: { studentProfileId: { in: studentProfiles } },
+        // Both lists contain only IDs created by this test run. Include jobs
+        // as well as profiles so a partially completed workflow is removable.
+        where: {
+          OR: [
+            { studentProfileId: { in: studentProfiles } },
+            { jobId: { in: jobs } },
+          ],
+        },
       });
       await db.savedJob.deleteMany({
         where: { studentProfileId: { in: studentProfiles } },
@@ -145,6 +157,8 @@ describe('recruitment integration (e2e)', () => {
       .send({
         displayName: 'Integration Company',
         slug: `integration-${randomUUID()}`,
+        legalName: 'Integration Company Ltd',
+        businessNumber: `test-${randomUUID()}`,
       })
       .expect(201);
     const companyId = createCompany.body.id as string;
@@ -154,10 +168,15 @@ describe('recruitment integration (e2e)', () => {
       .auth(employer, { type: 'bearer' })
       .send({ industry: 'Software' })
       .expect(200);
-    await db.company.update({
-      where: { id: companyId },
-      data: { verificationStatus: 'VERIFIED' },
-    });
+    await request(server)
+      .post('/api/v1/employers/me/company/verification-request')
+      .auth(employer, { type: 'bearer' })
+      .expect(201);
+    await request(server)
+      .post(`/api/v1/admin/companies/${companyId}/verify`)
+      .auth(admin, { type: 'bearer' })
+      .send({ reason: 'Test company verification' })
+      .expect(201);
     const created = await request(server)
       .post('/api/v1/employers/me/jobs')
       .auth(employer, { type: 'bearer' })
@@ -183,10 +202,11 @@ describe('recruitment integration (e2e)', () => {
       .post(`/api/v1/employers/me/jobs/${jobId}/submit`)
       .auth(employer, { type: 'bearer' })
       .expect(200);
-    await db.job.update({
-      where: { id: jobId },
-      data: { status: 'PUBLISHED', publishedAt: new Date(Date.now() - 1000) },
-    });
+    await request(server)
+      .post(`/api/v1/admin/jobs/${jobId}/approve`)
+      .auth(admin, { type: 'bearer' })
+      .send({ reason: 'Test job approval' })
+      .expect(201);
     const upload = async (token: string) =>
       request(server)
         .post('/api/v1/students/me/cvs')
@@ -288,6 +308,25 @@ describe('recruitment integration (e2e)', () => {
       .auth(student, { type: 'bearer' })
       .expect(200);
     expect(detail.body.status).toBe('UNDER_REVIEW');
+    const notices = await request(server)
+      .get('/api/v1/notifications')
+      .auth(student, { type: 'bearer' })
+      .expect(200);
+    expect(notices.body.data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'APPLICATION_UPDATE',
+          data: { applicationId, status: 'UNDER_REVIEW' },
+        }),
+      ]),
+    );
+    const dashboard = await request(server)
+      .get('/api/v1/admin/dashboard')
+      .auth(admin, { type: 'bearer' })
+      .expect(200);
+    expect(dashboard.body.overview.applications).toBe(
+      await db.application.count(),
+    );
     const history = await db.applicationStatusHistory.findMany({
       where: { applicationId },
       orderBy: { createdAt: 'asc' },
@@ -376,10 +415,11 @@ describe('recruitment integration (e2e)', () => {
       .post(`/api/v1/employers/me/jobs/${raceJobId}/submit`)
       .auth(employer, { type: 'bearer' })
       .expect(200);
-    await db.job.update({
-      where: { id: raceJobId },
-      data: { status: 'PUBLISHED', publishedAt: new Date(Date.now() - 1000) },
-    });
+    await request(server)
+      .post(`/api/v1/admin/jobs/${raceJobId}/approve`)
+      .auth(admin, { type: 'bearer' })
+      .send({ reason: 'Test race job approval' })
+      .expect(201);
     const raced = await Promise.all([
       request(server)
         .post(`${applicationApi}`)

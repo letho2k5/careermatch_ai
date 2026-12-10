@@ -13,6 +13,7 @@ import { Reflector } from '@nestjs/core';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
+  ApiExtension,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { UserRole } from '../generated/prisma/enums.js';
@@ -71,6 +72,7 @@ export function RequireRoles(...roles: UserRole[]) {
     Roles(...roles),
     UseGuards(AccessTokenGuard, RolesGuard),
     ApiBearerAuth(),
+    ApiExtension('x-required-roles', roles),
     ApiUnauthorizedResponse({
       description: 'Missing, invalid, expired or revoked session.',
     }),

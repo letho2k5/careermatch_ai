@@ -31,6 +31,9 @@ const result = spawnSync(
     './node_modules/jest/bin/jest.js',
     '--testRegex',
     '.*\\.e2e-spec\\.ts$',
+    // Integration setup and workflows use real PostgreSQL and file operations.
+    // Keep the unit-test timeout unchanged; callers may override this Jest flag.
+    '--testTimeout=30000',
     ...process.argv.slice(2),
   ],
   {

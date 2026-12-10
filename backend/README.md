@@ -44,6 +44,9 @@ It creates fictional accounts under the reserved `example.invalid` domain:
 `demo-student-15@example.invalid`. These addresses cannot receive email.
 The password is hashed with scrypt and is never printed or committed. Never use a
 real password. Existing records are preserved when the seed is run again.
+The seed idempotency E2E test uses a separately enabled test mode restricted to
+`127.0.0.1:5433/careermatch_flutter_test`; that mode forbids password resets.
+It never targets the development database.
 
 To explicitly replace passwords of these demo accounts, set
 `$env:RESET_DEMO_PASSWORD = 'true'` before running the seed and remove that
@@ -68,8 +71,8 @@ The API defaults to port `3001`. The Swagger UI is available at
 `/api/v1/docs`; `/api/v1/health/database` checks PostgreSQL connectivity.
 Set `JWT_SECRET` to a unique random value of at least 32 characters in the
 ignored `.env` before starting the API. Registration creates an unverified
-account; login requires an active account with a verified email. Email delivery
-and verification are not yet implemented, so registration does not send mail.
+account; login requires an active account with a verified email. Registration
+attempts to send a verification email using the configured SMTP service.
 
 `POST /api/v1/auth/login` returns a 15-minute access token and an opaque refresh
 token. `POST /api/v1/auth/refresh` accepts `{ "refreshToken": "..." }` and
@@ -137,7 +140,7 @@ Employer jobs start as DRAFT. Employers of verified companies may submit
 DRAFT or REJECTED jobs to PENDING_REVIEW. PUBLISHED or PAUSED jobs may be
 closed; reopening returns them to PENDING_REVIEW. Only unused drafts may be
 deleted, and edits are limited to DRAFT and REJECTED jobs. Approval belongs
-to a future moderation API; employers cannot publish jobs themselves.
+to the admin moderation API; employers cannot publish jobs themselves.
 
 Skills and career categories use PostgreSQL catalogs. Student skills are
 personal links, so deleting one never deletes the catalog item. Career
@@ -186,6 +189,17 @@ Run `npm test -- --runInBand` and `npm run test:e2e -- --runInBand`.
 The E2E runner targets only the isolated `careermatch_flutter_test` database;
 it checks its host, port and database name before starting. The authentication
 tests use synthetic addresses and an in-memory mail double, not real mail.
+The E2E runner uses a 30-second Jest timeout for integration tests that exercise
+PostgreSQL and file storage; unit-test timeout is unchanged. This is a finite
+timeout, not a substitute for investigating slow queries or open handles.
+
+The runtime OpenAPI inventory is documented in
+[`docs/backend/openapi-inventory.md`](../docs/backend/openapi-inventory.md).
+Its `--check` mode treats required metadata and invalid local references as
+blocking. Missing explicit examples are advisory and reported separately;
+schema presence is not proof that all response contracts were exercised.
+See the [Flutter integration guide](../docs/backend/flutter-api-integration.md)
+for current contract-test scope and known limitations.
 # Student application workflow
 
 Authenticated students can create and list applications at `students/me/applications`, read `/:id` and `/:id/history`, and withdraw with `POST /:id/withdraw`. Submission requires a currently public, unexpired job and an uploaded CV owned by the student; when `cvId` is omitted the default CV is used. One application per student and job is permitted, including after withdrawal. Submission and its initial history entry are atomic. Students may withdraw from `SUBMITTED`, `UNDER_REVIEW`, `SHORTLISTED`, or `INTERVIEWING`; terminal statuses cannot be withdrawn. Employer notes are never returned in student history.
@@ -200,7 +214,7 @@ Allowed employer transitions are `SUBMITTED → UNDER_REVIEW/REJECTED`, `UNDER_R
 
 ## Recruitment integration verification
 
-`test/recruitment-workflow.e2e-spec.ts` runs against the dedicated `careermatch_flutter_test` database with actual CV files in a newly created temporary directory. It cleans up only IDs and files created by that test. Its moderation fixture updates the isolated test database directly; there is no moderation API in this phase. The test exercises authentication, profiles, skills, company, job submission, search, saved jobs, CV, application, employer review, access controls, session revocation and concurrent requests.
+`test/recruitment-workflow.e2e-spec.ts` runs against the dedicated `careermatch_flutter_test` database with actual CV files in a newly created temporary directory. It cleans up only IDs and files created by that test. It exercises company verification and job approval through the admin APIs, then checks public search, application, employer review, student notification and dashboard counts. It also checks profiles, skills, saved jobs, access controls, session revocation, rollback and concurrent requests. Fixture accounts are created directly in the isolated database as already verified users; this workflow does not test real email delivery.
 
 An intermittent `pg` 8.23.1 deprecation warning remains in E2E tests. With `NODE_OPTIONS=--trace-deprecation`, the captured stack goes through `pg/lib/client.js:780`, `@prisma/adapter-pg` 7.10.1 `PgTransaction.performIO` and Prisma's query interpreter; this does not by itself identify the originating application query or prove a dependency defect. `PrismaService` connects and disconnects with the Nest module lifecycle. Some existing list endpoints use Prisma batch transactions, while the new list and state transitions await their operations sequentially. Investigate upstream adapter/runtime behavior and compatible updates before pg 9; warnings remain enabled and no dependency versions were changed.
 

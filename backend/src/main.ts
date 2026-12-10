@@ -3,9 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
+import { securityHeaders } from './security/security-headers.js';
+import type { Express } from 'express';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  (app.getHttpAdapter().getInstance() as Express).disable('x-powered-by');
+  app.use(securityHeaders);
   const config = app.get(ConfigService);
   app.setGlobalPrefix(config.getOrThrow<string>('API_PREFIX'));
   app.useGlobalPipes(

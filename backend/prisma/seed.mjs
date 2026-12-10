@@ -5,15 +5,23 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 
 const url = new URL(process.env.DATABASE_URL ?? '');
+const developmentTarget =
+  process.env.NODE_ENV === 'development' &&
+  process.env.ALLOW_DEMO_SEED === 'true' &&
+  url.pathname === '/careermatch_flutter';
+const testTarget =
+  process.env.NODE_ENV === 'test' &&
+  process.env.ALLOW_TEST_DEMO_SEED === 'true' &&
+  process.env.RESET_DEMO_PASSWORD !== 'true' &&
+  url.hostname === '127.0.0.1' &&
+  url.pathname === '/careermatch_flutter_test';
 if (
-  process.env.NODE_ENV !== 'development' ||
-  process.env.ALLOW_DEMO_SEED !== 'true' ||
+  (!developmentTarget && !testTarget) ||
   !['127.0.0.1', 'localhost'].includes(url.hostname) ||
-  url.port !== '5433' ||
-  url.pathname !== '/careermatch_flutter'
+  url.port !== '5433'
 ) {
   throw new Error(
-    'Demo seed is restricted to the explicitly enabled local development database.',
+    'Demo seed is restricted to the explicitly enabled local development or isolated test database.',
   );
 }
 const password = process.env.DEMO_SEED_PASSWORD;

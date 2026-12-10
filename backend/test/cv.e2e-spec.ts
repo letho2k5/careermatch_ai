@@ -126,6 +126,15 @@ describe('student CV (e2e)', () => {
     await request(app.getHttpServer())
       .post(api)
       .auth(first, { type: 'bearer' })
+      .field('unexpected', 'value')
+      .attach('file', pdf, {
+        filename: 'x.pdf',
+        contentType: 'application/pdf',
+      })
+      .expect(400);
+    await request(app.getHttpServer())
+      .post(api)
+      .auth(first, { type: 'bearer' })
       .attach('file', Buffer.from('not pdf'), {
         filename: 'x.pdf',
         contentType: 'application/pdf',
