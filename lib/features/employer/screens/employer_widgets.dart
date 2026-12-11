@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_session.dart';
+import '../../auth/data/logout_action.dart';
 
-class EmployerPage extends StatelessWidget {
+class EmployerPage extends ConsumerWidget {
   const EmployerPage({
     required this.title,
     required this.child,
@@ -18,7 +21,7 @@ class EmployerPage extends StatelessWidget {
   final List<Widget> actions;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final path = GoRouterState.of(context).uri.path;
     final showNavigation =
         path != '/employer/signup' &&
@@ -81,15 +84,56 @@ class EmployerPage extends StatelessWidget {
           if (showNavigation)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: InkWell(
-                onTap: () => context.go('/employer/company/profile'),
-                customBorder: const CircleBorder(),
-                child: const CircleAvatar(
-                  radius: 15,
-                  backgroundColor: AppColors.blueTint,
-                  child: Icon(Icons.person, size: 18, color: AppColors.navy),
-                ),
-              ),
+              child:
+                  ProviderScope.containerOf(
+                        context,
+                        listen: false,
+                      ).exists(authSessionProvider) &&
+                      ref.read(authSessionProvider).phase ==
+                          SessionPhase.signedIn
+                  ? PopupMenuButton<String>(
+                      tooltip: 'Tài khoản',
+                      onSelected: (value) {
+                        if (value == 'profile') {
+                          context.go('/employer/company/profile');
+                        }
+                        if (value == 'logout') {
+                          logoutToLogin(context, ref, '/employer/login');
+                        }
+                      },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(
+                          value: 'profile',
+                          child: Text('Hồ sơ công ty'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'logout',
+                          child: Text('Đăng xuất'),
+                        ),
+                      ],
+                      child: const CircleAvatar(
+                        radius: 15,
+                        backgroundColor: AppColors.blueTint,
+                        child: Icon(
+                          Icons.person,
+                          size: 18,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                    )
+                  : InkWell(
+                      onTap: () => context.go('/employer/company/profile'),
+                      customBorder: const CircleBorder(),
+                      child: const CircleAvatar(
+                        radius: 15,
+                        backgroundColor: AppColors.blueTint,
+                        child: Icon(
+                          Icons.person,
+                          size: 18,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                    ),
             ),
           ...actions,
         ],

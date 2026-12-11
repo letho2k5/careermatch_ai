@@ -18,7 +18,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
 
     const routes = <String>[
       '/student-home',
@@ -50,7 +52,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     appRouter.go('/student-profile-setup-1');
     await tester.pumpAndSettle();
 
@@ -68,7 +72,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetViewInsets);
 
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     appRouter.go('/student-profile-setup-1');
     await tester.pumpAndSettle();
     final firstField = find.byType(TextFormField).first;
@@ -92,7 +98,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     const routes = <String>[
       '/splash',
       '/welcome',

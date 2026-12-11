@@ -11,7 +11,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     appRouter.go('/jobs/home');
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     await tester.pumpAndSettle();
   });
 }

@@ -14,7 +14,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+      await tester.pumpWidget(
+        ProviderScope(child: CareerMatchApp(router: appRouter)),
+      );
 
       const routes = [
         '/career',
@@ -49,7 +51,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const CareerMatchApp(),
+        child: CareerMatchApp(router: appRouter),
       ),
     );
 
@@ -75,7 +77,9 @@ void main() {
   testWidgets('unknown skill, resource and goal IDs show not found states', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     for (final route in [
       '/career/missing-skill/not-real',
       '/career/resource/not-real',
@@ -95,7 +99,9 @@ void main() {
   testWidgets('invalid career route uses the router error screen', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     appRouter.go('/career/not-a-screen');
     await tester.pumpAndSettle();
     expect(find.textContaining('/career/not-a-screen'), findsOneWidget);

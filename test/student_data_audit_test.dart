@@ -21,7 +21,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const CareerMatchApp(),
+        child: CareerMatchApp(router: appRouter),
       ),
     );
     appRouter.go('/student-profile-setup-1');

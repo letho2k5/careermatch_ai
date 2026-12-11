@@ -138,7 +138,9 @@ class EducationRecord {
     required this.school,
     required this.degree,
     required this.period,
+    this.id,
   });
+  final String? id;
   final String school, degree, period;
 }
 

@@ -10,7 +10,9 @@ void main() {
     tester,
   ) async {
     appRouter.go('/student-home');
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lộ trình'));
     await tester.pumpAndSettle();
@@ -25,7 +27,9 @@ void main() {
     tester,
   ) async {
     appRouter.go('/student-home');
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     await tester.pumpAndSettle();
     final link = find.widgetWithText(
       OutlinedButton,

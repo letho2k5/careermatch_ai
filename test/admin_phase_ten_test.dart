@@ -1,10 +1,15 @@
 import 'package:careermatch_ai/app/app_router.dart';
 import 'package:careermatch_ai/app/career_match_app.dart';
+import 'package:careermatch_ai/core/network/api_client.dart';
+import 'package:careermatch_ai/features/auth/data/auth_repository.dart';
 import 'package:careermatch_ai/features/admin/state/admin_operations_state.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import 'api_client_test.dart' show MemoryStore, FakeAdapter, jsonResponse;
 
 void main() {
   test('Phase 10 adds ten unique routes and brings total to 100', () {
@@ -265,7 +270,25 @@ void main() {
   testWidgets(
     'settings switches update local state and logout returns to login',
     (tester) async {
-      final container = await _pump(tester);
+      final store = MemoryStore();
+      var revoked = false;
+      final dio = Dio()
+        ..httpClientAdapter = FakeAdapter((request) async {
+          expect(request.path, 'auth/logout');
+          expect(request.headers['Authorization'], 'Bearer access');
+          revoked = true;
+          return jsonResponse(200, {'status': 'logged_out'});
+        });
+      final client = ApiClient(
+        baseUrl: Uri.parse('https://example.invalid/api/v1'),
+        tokenStore: store,
+        dio: dio,
+      );
+      await client.setSession({
+        'accessToken': 'access',
+        'refreshToken': 'refresh',
+      });
+      final container = await _pump(tester, client: client);
       appRouter.go('/admin/settings');
       await tester.pumpAndSettle();
       final scan = find.byKey(const ValueKey('admin-setting-auto_scan'));
@@ -276,7 +299,7 @@ void main() {
         container.read(adminOperationsProvider).settings['auto_scan'],
         isFalse,
       );
-      final logout = find.text('Đăng xuất demo');
+      final logout = find.text('Đăng xuất');
       await tester.scrollUntilVisible(
         logout,
         240,
@@ -285,6 +308,8 @@ void main() {
       await tester.tap(logout);
       await tester.pumpAndSettle();
       expect(find.text('Đăng nhập quản trị'), findsOneWidget);
+      expect(revoked, isTrue);
+      expect(store.value, isNull);
     },
   );
 
@@ -350,13 +375,20 @@ Finder _mainScrollable() => find
     )
     .first;
 
-Future<ProviderContainer> _pump(WidgetTester tester) async {
-  final container = ProviderContainer();
+Future<ProviderContainer> _pump(
+  WidgetTester tester, {
+  ApiClient? client,
+}) async {
+  final container = ProviderContainer(
+    overrides: [
+      if (client != null) apiClientProvider.overrideWithValue(client),
+    ],
+  );
   addTearDown(container.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const CareerMatchApp(),
+      child: CareerMatchApp(router: appRouter),
     ),
   );
   return container;

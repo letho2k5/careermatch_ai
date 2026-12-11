@@ -4,8 +4,17 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_session.dart';
 import '../state/employer_demo_state.dart';
+import 'employer_api_profile_screen.dart';
 import 'employer_widgets.dart';
+
+bool _hasSession(BuildContext context, WidgetRef ref) =>
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).exists(authSessionProvider) &&
+    ref.read(authSessionProvider).phase == SessionPhase.signedIn;
 
 class CompanySetupScreen extends ConsumerStatefulWidget {
   const CompanySetupScreen({super.key});
@@ -17,6 +26,7 @@ class _CompanySetupScreenState extends ConsumerState<CompanySetupScreen> {
   final _form = GlobalKey<FormState>();
   @override
   Widget build(BuildContext context) {
+    if (_hasSession(context, ref)) return const EmployerApiProfileScreen();
     final company = ref.watch(employerDemoProvider).company;
     final set = ref.read(employerDemoProvider.notifier).setCompanyField;
     return EmployerPage(
@@ -183,6 +193,7 @@ class CompanyProfileScreen extends ConsumerWidget {
   const CompanyProfileScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (_hasSession(context, ref)) return const EmployerApiProfileScreen();
     final company = ref.watch(employerDemoProvider).company;
     return EmployerPage(
       title: 'Hồ sơ công ty',
@@ -373,73 +384,79 @@ class CompanyProfileScreen extends ConsumerWidget {
   }
 }
 
-class CompanyVerificationScreen extends StatelessWidget {
+class CompanyVerificationScreen extends ConsumerWidget {
   const CompanyVerificationScreen({super.key});
   @override
-  Widget build(BuildContext context) => EmployerPage(
-    title: 'Trạng thái xác minh',
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Icon(Icons.pending_actions, size: 56, color: AppColors.blue),
-          employerSectionTitle('Đang chờ hồ sơ xác minh'),
-          const Text(
-            'Minh họa tiến trình xét duyệt tích hợp SDG 8. Đây không phải trạng thái xét duyệt thật.',
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: const [
-                  _TimelineItem(
-                    title: 'Tạo hồ sơ công ty',
-                    detail: 'Thông tin được lưu trong phiên demo',
-                    done: true,
+  Widget build(BuildContext context, WidgetRef ref) => _hasSession(context, ref)
+      ? const EmployerApiProfileScreen(verificationOnly: true)
+      : EmployerPage(
+          title: 'Trạng thái xác minh',
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Icon(
+                  Icons.pending_actions,
+                  size: 56,
+                  color: AppColors.blue,
+                ),
+                employerSectionTitle('Đang chờ hồ sơ xác minh'),
+                const Text(
+                  'Minh họa tiến trình xét duyệt tích hợp SDG 8. Đây không phải trạng thái xét duyệt thật.',
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: const [
+                        _TimelineItem(
+                          title: 'Tạo hồ sơ công ty',
+                          detail: 'Thông tin được lưu trong phiên demo',
+                          done: true,
+                        ),
+                        _TimelineItem(
+                          title: 'Gửi tài liệu',
+                          detail: 'Chưa gửi tới máy chủ',
+                          done: false,
+                        ),
+                        _TimelineItem(
+                          title: 'Kiểm tra thông tin',
+                          detail: 'Chưa thực hiện',
+                          done: false,
+                        ),
+                        _TimelineItem(
+                          title: 'Xác minh hoàn tất',
+                          detail: 'Chưa được xác minh',
+                          done: false,
+                        ),
+                      ],
+                    ),
                   ),
-                  _TimelineItem(
-                    title: 'Gửi tài liệu',
-                    detail: 'Chưa gửi tới máy chủ',
-                    done: false,
+                ),
+                const SizedBox(height: 12),
+                const Card(
+                  child: ListTile(
+                    leading: Icon(Icons.description_outlined),
+                    title: Text('Tài liệu doanh nghiệp'),
+                    subtitle: Text('Chưa có tài liệu đính kèm trong bản demo'),
                   ),
-                  _TimelineItem(
-                    title: 'Kiểm tra thông tin',
-                    detail: 'Chưa thực hiện',
-                    done: false,
-                  ),
-                  _TimelineItem(
-                    title: 'Xác minh hoàn tất',
-                    detail: 'Chưa được xác minh',
-                    done: false,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 20),
+                AppSecondaryButton(
+                  label: 'Cập nhật hồ sơ công ty',
+                  onPressed: () => context.go('/employer/company/setup'),
+                ),
+                const SizedBox(height: 8),
+                AppPrimaryButton(
+                  label: 'Về bảng điều khiển',
+                  onPressed: () => context.go('/employer/dashboard'),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          const Card(
-            child: ListTile(
-              leading: Icon(Icons.description_outlined),
-              title: Text('Tài liệu doanh nghiệp'),
-              subtitle: Text('Chưa có tài liệu đính kèm trong bản demo'),
-            ),
-          ),
-          const SizedBox(height: 20),
-          AppSecondaryButton(
-            label: 'Cập nhật hồ sơ công ty',
-            onPressed: () => context.go('/employer/company/setup'),
-          ),
-          const SizedBox(height: 8),
-          AppPrimaryButton(
-            label: 'Về bảng điều khiển',
-            onPressed: () => context.go('/employer/dashboard'),
-          ),
-        ],
-      ),
-    ),
-  );
+        );
 }
 
 class _TimelineItem extends StatelessWidget {

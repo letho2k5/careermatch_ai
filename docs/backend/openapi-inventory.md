@@ -1,18 +1,18 @@
 # OpenAPI route inventory
 
-Generated from the runtime NestJS OpenAPI document. 120 operations on 100 paths.
+Generated from the runtime NestJS OpenAPI document. 125 operations on 103 paths.
 
-- Summary: 120/120
-- Description: 120/120
-- Success description: 120/120
-- Success schema or 204: 120/120
-- Request schema where a request body is declared: 37/37
-- Bearer authentication declared: 102/120
-- Required roles declared: 100/120
+- Summary: 125/125
+- Description: 125/125
+- Success description: 125/125
+- Success schema or 204: 125/125
+- Request schema where a request body is declared: 39/39
+- Bearer authentication declared: 106/125
+- Required roles declared: 104/125
 - Binary success response: 2
-- HTTP 204 success response: 3
-- Operations with blocking documentation findings: 0/120
-- Operations with example advisories: 108/120
+- HTTP 204 success response: 4
+- Operations with blocking documentation findings: 0/125
+- Operations with example advisories: 112/125
 
 Examples are advisory; required metadata and valid local references remain blocking. A property-level example is counted as partial example coverage, not proof of a complete request or response example. Contract verification is reported separately in the integration guide.
 
@@ -166,6 +166,7 @@ This inventory reproduces metadata actually present in OpenAPI. “Not declared�
 
 | Method | Path | OpenAPI security | Required roles | Parameters | Request body | Documented responses | Blocking findings | Example advisories |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| GET | `/api/v1/health` | not declared | — | — | — | 200 | — | 200 response example |
 | GET | `/api/v1/health/database` | not declared | — | — | — | 200 | — | 200 response example |
 
 ## job-matching
@@ -274,6 +275,10 @@ This inventory reproduces metadata actually present in OpenAPI. “Not declared�
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | GET | `/api/v1/students/me` | Bearer | STUDENT | — | — | 200, 401, 403, 404 | — | — |
 | PATCH | `/api/v1/students/me` | Bearer | STUDENT | — | application/json: UpdateStudentDto | 200, 401, 403, 404 | — | request example |
+| GET | `/api/v1/students/me/education` | Bearer | STUDENT | — | — | 200, 401, 403 | — | 200 response example |
+| POST | `/api/v1/students/me/education` | Bearer | STUDENT | — | application/json: CreateStudentEducationDto | 201, 400, 401, 403, 409 | — | 201 response example |
+| DELETE | `/api/v1/students/me/education/{id}` | Bearer | STUDENT | id (path, required) | — | 204, 401, 403, 404 | — | — |
+| PATCH | `/api/v1/students/me/education/{id}` | Bearer | STUDENT | id (path, required) | application/json: UpdateStudentEducationDto | 200, 400, 401, 403, 404, 409 | — | 200 response example |
 | GET | `/api/v1/students/me/interests` | Bearer | STUDENT | — | — | 200, 401, 403, 404 | — | 200 response example |
 | PUT | `/api/v1/students/me/interests` | Bearer | STUDENT | — | application/json: InterestsDto | 200, 400, 401, 403, 404 | — | request example, 200 response example |
 | GET | `/api/v1/students/me/profile-completion` | Bearer | STUDENT | — | — | 200, 401, 403, 404 | — | 200 response example |

@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../student_home/student_app_shell.dart';
+import '../../auth/data/auth_session.dart';
 import '../student_draft.dart';
+import 'student_api_skills_screen.dart';
 
 class SkillsScreen extends ConsumerStatefulWidget {
   const SkillsScreen({super.key});
@@ -30,6 +32,11 @@ class _SkillsScreenState extends ConsumerState<SkillsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    if (container.exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const StudentApiSkillsScreen();
+    }
     final d = ref.watch(careerDraftProvider);
     final ctrl = ref.read(careerDraftProvider.notifier);
     final hard = d.hardSkills.entries

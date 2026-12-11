@@ -14,6 +14,8 @@ import { SavedJobController } from './saved-job.controller.js';
 import { SavedJobService } from './saved-job.service.js';
 import { ApplicationController } from './application.controller.js';
 import { ApplicationService } from './application.service.js';
+import { StudentEducationController } from './student-education.controller.js';
+import { StudentEducationService } from './student-education.service.js';
 
 @Module({
   imports: [AuthModule],
@@ -24,6 +26,7 @@ import { ApplicationService } from './application.service.js';
     CvController,
     SavedJobController,
     ApplicationController,
+    StudentEducationController,
   ],
   providers: [
     StudentService,
@@ -32,6 +35,7 @@ import { ApplicationService } from './application.service.js';
     CvStorageService,
     SavedJobService,
     ApplicationService,
+    StudentEducationService,
   ],
   exports: [CvStorageService],
 })

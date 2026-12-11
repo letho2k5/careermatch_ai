@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/logout_action.dart';
 import '../state/admin_operations_state.dart';
 import '../widgets/admin_widgets.dart';
 
@@ -528,9 +529,9 @@ class AdminSettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           AppSecondaryButton(
-            label: 'Đăng xuất demo',
+            label: 'Đăng xuất',
             icon: Icons.logout,
-            onPressed: () => context.go('/admin/login'),
+            onPressed: () => logoutToLogin(context, ref, '/admin/login'),
           ),
           const SizedBox(height: 8),
           const Text(

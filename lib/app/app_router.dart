@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/auth/data/auth_session.dart';
+import '../features/auth/data/auth_repository.dart';
+
 import '../features/auth/screens/auth_screens.dart';
 import '../features/cv/screens/cv_progress_screen.dart';
 import '../features/cv/screens/cv_result_screen.dart';
@@ -44,8 +47,22 @@ import '../features/admin/screens/admin_report_screens.dart';
 import '../features/admin/screens/admin_operations_screens.dart';
 import '../features/admin/screens/admin_state_template_screens.dart';
 
-final GoRouter appRouter = GoRouter(
+/// Unrestricted router for isolated screen previews and widget tests.
+/// The application itself uses [createProtectedAppRouter].
+final GoRouter appRouter = _createRouter();
+
+GoRouter createProtectedAppRouter(AuthSession? session) =>
+    _createRouter(session: session, protectRoutes: true);
+
+GoRouter _createRouter({
+  AuthSession? session,
+  bool protectRoutes = false,
+}) => GoRouter(
   initialLocation: '/splash',
+  refreshListenable: session,
+  redirect: protectRoutes
+      ? (_, state) => routeAccessRedirect(session, state.uri.path)
+      : null,
   routes: [
     GoRoute(path: '/', redirect: (_, _) => '/splash'),
     GoRoute(
@@ -598,3 +615,44 @@ final GoRouter appRouter = GoRouter(
     body: Center(child: Text('Không tìm thấy trang: ${state.uri.path}')),
   ),
 );
+
+/// UI route gating supplements, but does not replace, backend authorization.
+String? routeAccessRedirect(AuthSession? session, String path) {
+  const publicPaths = {
+    '/',
+    '/splash',
+    '/welcome',
+    '/onboarding-one',
+    '/onboarding-two',
+    '/choose-role',
+    '/student-signup',
+    '/student-login',
+    '/email-verification',
+    '/forgot-password',
+    '/reset-password',
+    '/employer/login',
+    '/employer/signup',
+    '/admin/login',
+  };
+  if (publicPaths.contains(path)) return null;
+  final role = path.startsWith('/admin/')
+      ? AccountRole.admin
+      : path.startsWith('/employer/')
+      ? AccountRole.employer
+      : AccountRole.student;
+  if (session == null ||
+      session.phase == SessionPhase.initializing ||
+      session.phase == SessionPhase.unavailable) {
+    return '/splash';
+  }
+  if (session.phase != SessionPhase.signedIn || session.account == null) {
+    return switch (role) {
+      AccountRole.admin => '/admin/login',
+      AccountRole.employer => '/employer/login',
+      AccountRole.student => '/student-login',
+    };
+  }
+  return session.account!.role == role
+      ? null
+      : accountHome(session.account!.role);
+}

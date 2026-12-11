@@ -51,7 +51,9 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+      await tester.pumpWidget(
+        ProviderScope(child: CareerMatchApp(router: appRouter)),
+      );
       const routes = [
         '/jobs/home',
         '/jobs/search',
@@ -87,7 +89,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     appRouter.go('/jobs/suggestions?q=Back');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Backend Developer Intern'));
@@ -101,7 +105,9 @@ void main() {
   testWidgets('unknown job and company IDs show not found states', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
 
     for (final route in [
       '/jobs/missing-job',

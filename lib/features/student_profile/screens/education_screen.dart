@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../student_home/student_app_shell.dart';
+import '../../auth/data/auth_session.dart';
 import '../student_draft.dart';
+import '../student_education_repository.dart';
 
 class EducationScreen extends ConsumerStatefulWidget {
   const EducationScreen({super.key});
@@ -23,6 +25,12 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
       _gpa,
       _thesis;
   bool _showPrevious = false;
+  AuthSession? _session;
+  bool _loading = false, _failed = false, _busy = false;
+  String? _primaryId;
+  bool get _api => _session?.phase == SessionPhase.signedIn;
+  StudentEducationRepository get _repository =>
+      ref.read(studentEducationRepositoryProvider);
   @override
   void initState() {
     super.initState();
@@ -34,6 +42,130 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
     _to = TextEditingController(text: d.educationTo);
     _gpa = TextEditingController(text: d.gpa);
     _thesis = TextEditingController(text: d.thesis);
+    if (ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).exists(authSessionProvider)) {
+      _session = ref.read(authSessionProvider);
+      if (_api) {
+        _gpa.clear();
+        _from.clear();
+        _to.clear();
+        _loading = true;
+        _loadEducation();
+      }
+    }
+  }
+
+  Future<void> _loadEducation({bool refreshPrimary = true}) async {
+    final accountId = _session?.account?.id;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final records = await _repository.list();
+      if (!mounted || accountId != _session?.account?.id) return;
+      final primary = records.where((e) => e['isPrimary'] == true).toList();
+      _primaryId = primary.isEmpty ? null : primary.first['id'] as String;
+      if (refreshPrimary && primary.isNotEmpty) {
+        final p = primary.first;
+        _school.text = p['institution'] as String;
+        _degree.text = p['degree'] as String? ?? '';
+        _major.text = p['major'] as String? ?? '';
+        _from.text = p['startMonth'] as String? ?? '';
+        _to.text = p['endMonth'] as String? ?? '';
+        _gpa.text = p['gpa']?.toString() ?? '';
+        _thesis.text = p['thesis'] as String? ?? '';
+      }
+      final current = ref.read(careerDraftProvider);
+      ref
+          .read(careerDraftProvider.notifier)
+          .update(
+            current.copyWith(
+              showGpa: !refreshPrimary || primary.isEmpty
+                  ? current.showGpa
+                  : primary.first['showGpa'] as bool,
+              educationHistory: records
+                  .where((e) => e['isPrimary'] != true)
+                  .map(
+                    (e) => EducationRecord(
+                      id: e['id'] as String,
+                      school: e['institution'] as String,
+                      degree: e['degree'] as String? ?? '',
+                      period: e['period'] as String? ?? '',
+                    ),
+                  )
+                  .toList(),
+            ),
+          );
+      _save();
+    } catch (_) {
+      if (mounted && accountId == _session?.account?.id) {
+        setState(() => _failed = true);
+      }
+    } finally {
+      if (mounted && accountId == _session?.account?.id) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<bool> _perform(
+    Future<void> Function() action, {
+    bool refreshPrimary = false,
+  }) async {
+    if (_busy || _loading || _failed) return false;
+    final accountId = _session?.account?.id;
+    setState(() => _busy = true);
+    try {
+      await action();
+      if (!mounted || accountId != _session?.account?.id) return false;
+      await _loadEducation(refreshPrimary: refreshPrimary);
+      return mounted && !_failed;
+    } catch (_) {
+      if (mounted && accountId == _session?.account?.id) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Không thể lưu học vấn. Kiểm tra dữ liệu và thử lại.',
+            ),
+          ),
+        );
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _saveMain() async {
+    if (!_form.currentState!.validate()) return;
+    if (!_api) {
+      _save();
+      context.go('/student-skills');
+      return;
+    }
+    final data = <String, dynamic>{
+      'institution': _school.text.trim(),
+      'degree': _degree.text.trim(),
+      'major': _major.text.trim(),
+      'startMonth': _from.text.trim().isEmpty ? null : _from.text.trim(),
+      'endMonth': _to.text.trim().isEmpty ? null : _to.text.trim(),
+      'gpa': _gpa.text.trim().isEmpty
+          ? null
+          : double.tryParse(_gpa.text.trim().replaceAll(',', '.')),
+      'thesis': _thesis.text.trim().isEmpty ? null : _thesis.text.trim(),
+      'showGpa': ref.read(careerDraftProvider).showGpa,
+      'isPrimary': true,
+    };
+    final saved = await _perform(
+      () => _primaryId == null
+          ? _repository.create(data)
+          : _repository.update(_primaryId!, data),
+      refreshPrimary: true,
+    );
+    if (saved && mounted) context.go('/student-skills');
   }
 
   @override
@@ -77,52 +209,69 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
             StudentBackRow(
               title: 'Học vấn & Bằng cấp',
               trailing: TextButton.icon(
-                onPressed: () => _addEducation(context),
+                onPressed: _loading || _busy || _failed
+                    ? null
+                    : () => _addEducation(context),
                 icon: const Icon(Icons.add, size: 18),
                 label: const Text('Thêm mới'),
               ),
             ),
+            if (!_api)
+              const Text(
+                'Lịch sử học vấn chi tiết hiện chỉ được giữ trong phiên này.',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+              ),
+            if (_loading) const LinearProgressIndicator(),
+            if (_failed)
+              TextButton(
+                onPressed: _loadEducation,
+                child: const Text('Không thể tải học vấn. Thử lại'),
+              ),
             const Text(
               'Hồ sơ ứng viên SDG 8 • Việc làm bền vững',
               style: TextStyle(color: AppColors.textMuted, fontSize: 11),
             ),
             const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.navyLight, AppColors.blue],
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.school, color: Colors.white),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'AI MATCH SIGNAL   +18% tỷ lệ mời phỏng vấn',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                          ),
-                        ),
-                        SizedBox(height: 5),
-                        Text(
-                          'Thông tin học vấn chuẩn xác giúp đối sánh đúng bậc kỹ sư.',
-                          style: TextStyle(color: Colors.white70, fontSize: 11),
-                        ),
-                      ],
-                    ),
+            if (!_api)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.navyLight, AppColors.blue],
                   ),
-                ],
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.school, color: Colors.white),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'AI MATCH SIGNAL   +18% tỷ lệ mời phỏng vấn',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                          SizedBox(height: 5),
+                          Text(
+                            'Thông tin học vấn chuẩn xác giúp đối sánh đúng bậc kỹ sư.',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
             const SizedBox(height: 12),
             SectionCard(
               title: 'Thông tin học vấn chính',
@@ -130,38 +279,39 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.blueTint.withValues(alpha: .5),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.account_balance, color: AppColors.navy),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'ĐHQG TP.HCM',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              Text(
-                                'Đang chỉnh sửa • Bậc chính quy',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppColors.textSecondary,
+                  if (!_api)
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.blueTint.withValues(alpha: .5),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.account_balance, color: AppColors.navy),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'ĐHQG TP.HCM',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
                                 ),
-                              ),
-                            ],
+                                Text(
+                                  'Đang chỉnh sửa • Bậc chính quy',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        DemoPill(label: 'VNU'),
-                      ],
+                          DemoPill(label: 'VNU'),
+                        ],
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _school,
@@ -308,23 +458,31 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
                       children: [
                         IconButton(
                           tooltip: 'Sửa học vấn',
-                          onPressed: () => _editEducation(context, e),
+                          onPressed: _busy || _loading || _failed
+                              ? null
+                              : () => _editEducation(context, e),
                           icon: const Icon(Icons.edit_outlined),
                         ),
                         IconButton(
                           tooltip: 'Xóa học vấn',
-                          onPressed: () {
-                            final current = ref.read(careerDraftProvider);
-                            ref
-                                .read(careerDraftProvider.notifier)
-                                .update(
-                                  current.copyWith(
-                                    educationHistory: [
-                                      ...current.educationHistory,
-                                    ]..remove(e),
-                                  ),
-                                );
-                          },
+                          onPressed: _busy || _loading || _failed
+                              ? null
+                              : () {
+                                  if (_api && e.id != null) {
+                                    _perform(() => _repository.remove(e.id!));
+                                    return;
+                                  }
+                                  final current = ref.read(careerDraftProvider);
+                                  ref
+                                      .read(careerDraftProvider.notifier)
+                                      .update(
+                                        current.copyWith(
+                                          educationHistory: [
+                                            ...current.educationHistory,
+                                          ]..remove(e),
+                                        ),
+                                      );
+                                },
                           icon: const Icon(
                             Icons.delete_outline,
                             color: AppColors.error,
@@ -335,7 +493,7 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
                   ),
                 ),
               ),
-            if (d.educationHistory.isEmpty)
+            if (!_api && d.educationHistory.isEmpty)
               InkWell(
                 onTap: () => setState(() => _showPrevious = !_showPrevious),
                 child: Container(
@@ -387,12 +545,7 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
             AppPrimaryButton(
               label: 'Lưu thông tin học vấn',
               icon: Icons.save_outlined,
-              onPressed: () {
-                if (_form.currentState!.validate()) {
-                  _save();
-                  context.go('/student-skills');
-                }
-              },
+              onPressed: _busy || _loading || _failed ? null : _saveMain,
             ),
             const SizedBox(height: 8),
             AppSecondaryButton(
@@ -436,6 +589,16 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
   Future<void> _addEducation(BuildContext context) async {
     final record = await _showEducationDialog(context);
     if (record == null) return;
+    if (_api) {
+      await _perform(
+        () => _repository.create({
+          'institution': record.school,
+          'degree': record.degree,
+          'period': record.period,
+        }),
+      );
+      return;
+    }
     final current = ref.read(careerDraftProvider);
     ref
         .read(careerDraftProvider.notifier)
@@ -452,6 +615,16 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
   ) async {
     final updatedRecord = await _showEducationDialog(context, initial: record);
     if (updatedRecord == null) return;
+    if (_api && record.id != null) {
+      await _perform(
+        () => _repository.update(record.id!, {
+          'institution': updatedRecord.school,
+          'degree': updatedRecord.degree,
+          'period': updatedRecord.period,
+        }),
+      );
+      return;
+    }
     final current = ref.read(careerDraftProvider);
     final updated = [...current.educationHistory];
     final index = updated.indexOf(record);
@@ -503,28 +676,28 @@ class _EducationEditorDialogState extends State<_EducationEditorDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.initial == null ? 'Th?m h?c v?n' : 'S?a h?c v?n'),
+    title: Text(widget.initial == null ? 'Thêm học vấn' : 'Sửa học vấn'),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         TextField(
           controller: _school,
-          decoration: const InputDecoration(labelText: 'Tr??ng'),
+          decoration: const InputDecoration(labelText: 'Trường'),
         ),
         TextField(
           controller: _degree,
-          decoration: const InputDecoration(labelText: 'B?ng c?p'),
+          decoration: const InputDecoration(labelText: 'Bằng cấp'),
         ),
         TextField(
           controller: _period,
-          decoration: const InputDecoration(labelText: 'Ni?n kh?a'),
+          decoration: const InputDecoration(labelText: 'Niên khóa'),
         ),
       ],
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('H?y'),
+        child: const Text('Hủy'),
       ),
       FilledButton(
         onPressed: () {
@@ -538,7 +711,7 @@ class _EducationEditorDialogState extends State<_EducationEditorDialog> {
             ),
           );
         },
-        child: Text(widget.initial == null ? 'Th?m' : 'L?u'),
+        child: Text(widget.initial == null ? 'Thêm' : 'Lưu'),
       ),
     ],
   );

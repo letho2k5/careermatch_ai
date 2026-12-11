@@ -91,7 +91,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const CareerMatchApp(),
+          child: CareerMatchApp(router: appRouter),
         ),
       );
       appRouter.go('/employer/candidates/filters');
@@ -120,7 +120,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const CareerMatchApp(),
+          child: CareerMatchApp(router: appRouter),
         ),
       );
       appRouter.go('/employer/candidates/candidate-an/invite');
@@ -144,7 +144,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const CareerMatchApp(),
+        child: CareerMatchApp(router: appRouter),
       ),
     );
     final paths = [

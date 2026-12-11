@@ -3,20 +3,52 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_repository.dart';
+import '../../auth/data/auth_session.dart';
 import '../state/employer_demo_state.dart';
 import 'employer_widgets.dart';
 
-class EmployerSignupScreen extends StatefulWidget {
+class EmployerSignupScreen extends ConsumerStatefulWidget {
   const EmployerSignupScreen({super.key});
   @override
-  State<EmployerSignupScreen> createState() => _EmployerSignupScreenState();
+  ConsumerState<EmployerSignupScreen> createState() =>
+      _EmployerSignupScreenState();
 }
 
-class _EmployerSignupScreenState extends State<EmployerSignupScreen> {
+class _EmployerSignupScreenState extends ConsumerState<EmployerSignupScreen> {
   final _form = GlobalKey<FormState>();
   String _password = '';
+  String _email = '';
   bool _accepted = false;
+  bool _busy = false;
+
+  Future<void> _register() async {
+    if (_busy || !_form.currentState!.validate()) return;
+    if (!_accepted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vui lòng đồng ý với điều khoản.')),
+      );
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .register(_email, _password, AccountRole.employer);
+      _password = '';
+      if (mounted) context.go('/email-verification', extra: _email.trim());
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ApiError.fromException(error).message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => EmployerPage(
@@ -45,11 +77,12 @@ class _EmployerSignupScreenState extends State<EmployerSignupScreen> {
             requiredField: true,
             companyKey: 'representative',
           ),
-          const _AuthField(
+          _AuthField(
             label: 'Email công việc',
             requiredField: true,
             email: true,
             companyKey: 'email',
+            onChanged: (value) => _email = value,
           ),
           const _AuthField(
             label: 'Tên miền công ty',
@@ -78,6 +111,17 @@ class _EmployerSignupScreenState extends State<EmployerSignupScreen> {
             requiredField: true,
             obscure: true,
             onChanged: (v) => _password = v,
+            validator: (value) {
+              final v = value ?? '';
+              return v.length < 12 ||
+                      v.length > 128 ||
+                      !RegExp(r'[A-Z]').hasMatch(v) ||
+                      !RegExp(r'[a-z]').hasMatch(v) ||
+                      !RegExp(r'\d').hasMatch(v) ||
+                      !RegExp(r'[^A-Za-z0-9]').hasMatch(v)
+                  ? 'Cần 12–128 ký tự, chữ hoa, chữ thường, số và ký tự đặc biệt'
+                  : null;
+            },
           ),
           _AuthField(
             label: 'Xác nhận mật khẩu',
@@ -100,23 +144,12 @@ class _EmployerSignupScreenState extends State<EmployerSignupScreen> {
             controlAffinity: ListTileControlAffinity.leading,
           ),
           employerDemoNotice(
-            'Đăng ký chỉ là minh họa trên thiết bị; chưa tạo tài khoản thật.',
+            'Thông tin doanh nghiệp được bổ sung sau khi xác minh email và đăng nhập.',
           ),
           const SizedBox(height: 16),
           AppPrimaryButton(
-            label: 'Tạo tài khoản',
-            onPressed: () {
-              if (!_form.currentState!.validate()) return;
-              if (!_accepted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Vui lòng đồng ý với điều khoản.'),
-                  ),
-                );
-                return;
-              }
-              context.go('/employer/company/setup');
-            },
+            label: _busy ? 'Đang tạo tài khoản...' : 'Tạo tài khoản',
+            onPressed: _busy ? null : _register,
           ),
           Center(
             child: TextButton(
@@ -130,14 +163,39 @@ class _EmployerSignupScreenState extends State<EmployerSignupScreen> {
   );
 }
 
-class EmployerLoginScreen extends StatefulWidget {
+class EmployerLoginScreen extends ConsumerStatefulWidget {
   const EmployerLoginScreen({super.key});
   @override
-  State<EmployerLoginScreen> createState() => _EmployerLoginScreenState();
+  ConsumerState<EmployerLoginScreen> createState() =>
+      _EmployerLoginScreenState();
 }
 
-class _EmployerLoginScreenState extends State<EmployerLoginScreen> {
+class _EmployerLoginScreenState extends ConsumerState<EmployerLoginScreen> {
   final _form = GlobalKey<FormState>();
+  String _email = '', _password = '';
+  bool _busy = false;
+
+  Future<void> _submit() async {
+    if (_busy || !_form.currentState!.validate()) return;
+    setState(() => _busy = true);
+    try {
+      final account = await ref
+          .read(authSessionProvider)
+          .login(_email, _password);
+      _password = '';
+      if (!mounted) return;
+      context.go(accountHome(account.role));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ApiError.fromException(error).message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => EmployerPage(
     title: 'Đăng nhập nhà tuyển dụng',
@@ -157,38 +215,31 @@ class _EmployerLoginScreenState extends State<EmployerLoginScreen> {
             style: TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 24),
-          const _AuthField(
+          _AuthField(
             label: 'Email công việc',
             requiredField: true,
             email: true,
+            onChanged: (value) => _email = value,
           ),
-          const _AuthField(
+          _AuthField(
             label: 'Mật khẩu',
             requiredField: true,
             obscure: true,
+            onChanged: (value) => _password = value,
+            validator: (value) =>
+                (value?.isEmpty ?? true) ? 'Vui lòng nhập Mật khẩu' : null,
           ),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Khôi phục mật khẩu chưa có trong demo.'),
-                ),
-              ),
+              onPressed: () => context.go('/forgot-password'),
               child: const Text('Quên mật khẩu?'),
             ),
           ),
-          employerDemoNotice(
-            'Đăng nhập demo không xác thực tài khoản với máy chủ.',
-          ),
           const SizedBox(height: 16),
           AppPrimaryButton(
-            label: 'Đăng nhập',
-            onPressed: () {
-              if (_form.currentState!.validate()) {
-                context.go('/employer/dashboard');
-              }
-            },
+            label: _busy ? 'Đang đăng nhập...' : 'Đăng nhập',
+            onPressed: _busy ? null : _submit,
           ),
           const SizedBox(height: 16),
           const Row(

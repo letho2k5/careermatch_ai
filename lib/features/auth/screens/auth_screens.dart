@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../data/auth_repository.dart';
+import '../data/auth_session.dart';
 
 class _AuthPage extends StatelessWidget {
   const _AuthPage({
@@ -239,19 +243,45 @@ Widget _sdgFooter() => const Padding(
   ),
 );
 
-class StudentSignupScreen extends StatefulWidget {
+class StudentSignupScreen extends ConsumerStatefulWidget {
   const StudentSignupScreen({super.key});
   @override
-  State<StudentSignupScreen> createState() => _StudentSignupScreenState();
+  ConsumerState<StudentSignupScreen> createState() =>
+      _StudentSignupScreenState();
 }
 
-class _StudentSignupScreenState extends State<StudentSignupScreen> {
+class _StudentSignupScreenState extends ConsumerState<StudentSignupScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController(),
       _email = TextEditingController(),
       _password = TextEditingController(),
       _confirm = TextEditingController();
   bool _terms = false, _obscure = true;
+  bool _submitting = false;
+
+  Future<void> _register() async {
+    if (_submitting || !_form.currentState!.validate()) return;
+    if (!_terms) {
+      _message(context, 'Vui lòng đồng ý với điều khoản.');
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      final email = _email.text.trim();
+      await ref
+          .read(authRepositoryProvider)
+          .register(email, _password.text, AccountRole.student);
+      if (!mounted) return;
+      _password.clear();
+      _confirm.clear();
+      context.go('/email-verification', extra: email);
+    } catch (error) {
+      if (mounted) _message(context, ApiError.fromException(error).message);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -265,9 +295,6 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
     final v = value?.trim() ?? '';
     if (v.isEmpty || !v.contains('@') || !v.contains('.')) {
       return 'Nhập email hợp lệ';
-    }
-    if (!v.toLowerCase().endsWith('.edu.vn')) {
-      return 'Vui lòng dùng email trường (.edu.vn)';
     }
     return null;
   }
@@ -325,7 +352,7 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
           _heading(
             context,
             'Tạo tài khoản sinh viên',
-            'Dùng email trường để trải nghiệm luồng đăng ký sinh viên demo.',
+            'Tạo tài khoản bằng email. Họ tên được cập nhật trong hồ sơ sau khi đăng nhập.',
           ),
           _label('Họ và tên'),
           TextFormField(
@@ -338,7 +365,7 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
             validator: (v) =>
                 (v?.trim().isEmpty ?? true) ? 'Nhập họ và tên' : null,
           ),
-          _label('Email trường (.edu.vn)'),
+          _label('Email'),
           TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
@@ -385,10 +412,13 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
             ),
             validator: (v) =>
                 (v == null ||
-                    v.length < 8 ||
+                    v.length < 12 ||
+                    v.length > 128 ||
                     !RegExp(r'[A-Z]').hasMatch(v) ||
-                    !RegExp(r'\d').hasMatch(v))
-                ? 'Cần 8 ký tự, chữ hoa và chữ số'
+                    !RegExp(r'[a-z]').hasMatch(v) ||
+                    !RegExp(r'\d').hasMatch(v) ||
+                    !RegExp(r'[^A-Za-z0-9]').hasMatch(v))
+                ? 'Cần 12–128 ký tự, chữ hoa, chữ thường, số và ký tự đặc biệt'
                 : null,
           ),
           _label('Xác nhận mật khẩu'),
@@ -413,14 +443,8 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
             controlAffinity: ListTileControlAffinity.leading,
           ),
           AppPrimaryButton(
-            label: 'Tạo tài khoản',
-            onPressed: () {
-              if (_form.currentState!.validate() && _terms) {
-                context.go('/email-verification', extra: _email.text.trim());
-              } else if (!_terms) {
-                _message(context, 'Vui lòng đồng ý với điều khoản.');
-              }
-            },
+            label: _submitting ? 'Đang tạo tài khoản...' : 'Tạo tài khoản',
+            onPressed: _submitting ? null : _register,
           ),
           _social(context),
           const SizedBox(height: 10),
@@ -471,16 +495,18 @@ class _StudentSignupScreenState extends State<StudentSignupScreen> {
   );
 }
 
-class EmailVerificationScreen extends StatefulWidget {
+class EmailVerificationScreen extends ConsumerStatefulWidget {
   const EmailVerificationScreen({super.key});
   @override
-  State<EmailVerificationScreen> createState() =>
+  ConsumerState<EmailVerificationScreen> createState() =>
       _EmailVerificationScreenState();
 }
 
-class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
+class _EmailVerificationScreenState
+    extends ConsumerState<EmailVerificationScreen> {
   final _code = TextEditingController();
   final _focus = FocusNode();
+  bool _busy = false;
   @override
   void dispose() {
     _code.dispose();
@@ -490,8 +516,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final email =
-        GoRouterState.of(context).extra as String? ?? 'an.nguyen@hcmut.edu.vn';
+    final email = GoRouterState.of(context).extra as String? ?? '';
     return _AuthPage(
       title: 'SDG 8 · BẢO MẬT TÀI KHOẢN',
       child: Column(
@@ -524,7 +549,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
           ),
           const SizedBox(height: 5),
           const Text(
-            'Nhập mã xác minh 6 chữ số đã được gửi đến email trường của bạn.',
+            'Nhập token xác minh từ liên kết trong email của bạn.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, height: 1.4),
           ),
@@ -539,94 +564,40 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          SizedBox(
-            height: 52,
-            child: Stack(
-              children: [
-                IgnorePointer(
-                  child: Row(
-                    children: List.generate(6, (index) {
-                      final value = _code.text;
-                      final digit = index < value.length ? value[index] : '';
-                      return Expanded(
-                        child: Container(
-                          height: 48,
-                          margin: EdgeInsets.only(right: index == 5 ? 0 : 5),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppColors.outline),
-                          ),
-                          child: Text(
-                            digit,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-                Positioned.fill(
-                  child: TextField(
-                    controller: _code,
-                    focusNode: _focus,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    onChanged: (_) => setState(() {}),
-                    style: const TextStyle(color: Colors.transparent),
-                    cursorColor: Colors.transparent,
-                    decoration: const InputDecoration(
-                      counterText: '',
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+
+          TextField(
+            controller: _code,
+            focusNode: _focus,
+            maxLength: 43,
+            decoration: const InputDecoration(labelText: 'Token xác minh'),
           ),
-          const SizedBox(height: 8),
-          Center(
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                const Text.rich(
-                  TextSpan(
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 11),
-                    children: [
-                      TextSpan(text: 'Gửi lại mã sau '),
-                      TextSpan(
-                        text: '00:45',
-                        style: TextStyle(
-                          color: AppColors.blue,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      TextSpan(text: ' ·'),
-                    ],
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => _message(
-                    context,
-                    'Mã xác minh chỉ là minh họa; hệ thống chưa gửi email.',
-                  ),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: const Text('Gửi lại', style: TextStyle(fontSize: 11)),
-                ),
-              ],
-            ),
+          TextButton(
+            onPressed: _busy || email.isEmpty
+                ? null
+                : () async {
+                    setState(() => _busy = true);
+                    try {
+                      await ref
+                          .read(authRepositoryProvider)
+                          .resendVerification(email);
+                      if (context.mounted) {
+                        _message(
+                          context,
+                          'Nếu tài khoản đủ điều kiện, hướng dẫn có thể được gửi qua email.',
+                        );
+                      }
+                    } catch (error) {
+                      if (context.mounted) {
+                        _message(
+                          context,
+                          ApiError.fromException(error).message,
+                        );
+                      }
+                    } finally {
+                      if (mounted) setState(() => _busy = false);
+                    }
+                  },
+            child: const Text('Gửi lại email xác minh'),
           ),
           const SizedBox(height: 12),
           Container(
@@ -657,7 +628,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                       ),
                       SizedBox(height: 3),
                       Text(
-                        'Nếu chưa thấy mã, hãy kiểm tra mục Spam hoặc thử gửi lại. Nội dung email chỉ là minh họa trong bản demo.',
+                        'Nếu chưa thấy email, hãy kiểm tra mục Spam hoặc thử gửi lại.',
                         style: TextStyle(fontSize: 10, height: 1.35),
                       ),
                     ],
@@ -669,17 +640,34 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
           const SizedBox(height: 14),
           AppPrimaryButton(
             label: 'Xác thực & Tiếp tục',
-            onPressed: () {
-              if (_code.text.length == 6) {
-                _message(
-                  context,
-                  'Mã demo được chấp nhận. Chưa có xác thực email thật.',
-                );
-                context.go('/student-login');
-              } else {
-                _message(context, 'Nhập đủ 6 chữ số để tiếp tục.');
-              }
-            },
+            onPressed: _busy
+                ? null
+                : () async {
+                    final token = _code.text.trim();
+                    if (!RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(token)) {
+                      _message(context, 'Token xác minh không hợp lệ.');
+                      return;
+                    }
+                    setState(() => _busy = true);
+                    try {
+                      await ref.read(authRepositoryProvider).verifyEmail(token);
+                      if (!context.mounted) return;
+                      _message(
+                        context,
+                        'Xác minh email thành công. Bạn có thể đăng nhập.',
+                      );
+                      context.go('/student-login');
+                    } catch (error) {
+                      if (context.mounted) {
+                        _message(
+                          context,
+                          ApiError.fromException(error).message,
+                        );
+                      }
+                    } finally {
+                      if (mounted) setState(() => _busy = false);
+                    }
+                  },
           ),
           const SizedBox(height: 8),
           AppSecondaryButton(
@@ -692,16 +680,35 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   }
 }
 
-class StudentLoginScreen extends StatefulWidget {
+class StudentLoginScreen extends ConsumerStatefulWidget {
   const StudentLoginScreen({super.key});
   @override
-  State<StudentLoginScreen> createState() => _StudentLoginScreenState();
+  ConsumerState<StudentLoginScreen> createState() => _StudentLoginScreenState();
 }
 
-class _StudentLoginScreenState extends State<StudentLoginScreen> {
+class _StudentLoginScreenState extends ConsumerState<StudentLoginScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController(), _password = TextEditingController();
   bool _remember = false, _obscure = true;
+  bool _loading = false;
+
+  Future<void> _submitLogin() async {
+    if (_loading || !_form.currentState!.validate()) return;
+    setState(() => _loading = true);
+    try {
+      final account = await ref
+          .read(authSessionProvider)
+          .login(_email.text, _password.text);
+      if (!mounted) return;
+      _password.clear();
+      context.go(accountHome(account.role));
+    } catch (error) {
+      if (mounted) _message(context, ApiError.fromException(error).message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
   void dispose() {
     _email.dispose();
@@ -823,16 +830,8 @@ class _StudentLoginScreenState extends State<StudentLoginScreen> {
                   ],
                 ),
                 AppPrimaryButton(
-                  label: 'Đăng nhập',
-                  onPressed: () {
-                    if (_form.currentState!.validate()) {
-                      _message(
-                        context,
-                        'Đăng nhập chỉ là UI demo, chưa kết nối tài khoản.',
-                      );
-                      context.go('/student-home');
-                    }
-                  },
+                  label: _loading ? 'Đang đăng nhập...' : 'Đăng nhập',
+                  onPressed: _loading ? null : _submitLogin,
                 ),
                 _social(context),
                 const SizedBox(height: 6),
@@ -852,15 +851,17 @@ class _StudentLoginScreenState extends State<StudentLoginScreen> {
   );
 }
 
-class ForgotPasswordScreen extends StatefulWidget {
+class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
   @override
-  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
+  bool _busy = false;
   @override
   void dispose() {
     _email.dispose();
@@ -951,7 +952,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Liên kết khôi phục có thời hạn 15 phút; bản hiện tại chỉ minh họa giao diện, không gửi email thật.',
+                          'Nếu tài khoản đủ điều kiện, hướng dẫn có thể được gửi qua email.',
                           style: TextStyle(fontSize: 11),
                         ),
                       ),
@@ -961,15 +962,36 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: 24),
                 AppPrimaryButton(
                   label: 'Gửi liên kết khôi phục',
-                  onPressed: () {
-                    if (_form.currentState!.validate()) {
-                      _message(
-                        context,
-                        'Demo: không gửi email thật. Mở bước đặt mật khẩu mới.',
-                      );
-                      context.go('/reset-password');
-                    }
-                  },
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          if (!_form.currentState!.validate()) return;
+                          setState(() => _busy = true);
+                          try {
+                            await ref
+                                .read(authRepositoryProvider)
+                                .forgotPassword(_email.text);
+                            if (context.mounted) {
+                              _message(
+                                context,
+                                'Nếu tài khoản đủ điều kiện, hướng dẫn có thể được gửi qua email.',
+                              );
+                            }
+                          } catch (error) {
+                            if (context.mounted) {
+                              _message(
+                                context,
+                                ApiError.fromException(error).message,
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => _busy = false);
+                          }
+                        },
+                ),
+                TextButton(
+                  onPressed: () => context.go('/reset-password'),
+                  child: const Text('Tôi đã có token khôi phục'),
                 ),
               ],
             ),
@@ -988,16 +1010,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   );
 }
 
-class ResetPasswordScreen extends StatefulWidget {
+class ResetPasswordScreen extends ConsumerStatefulWidget {
   const ResetPasswordScreen({super.key});
   @override
-  State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
+  ConsumerState<ResetPasswordScreen> createState() =>
+      _ResetPasswordScreenState();
 }
 
-class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
+class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   final _form = GlobalKey<FormState>();
   final _password = TextEditingController(), _confirm = TextEditingController();
+  final _token = TextEditingController();
   bool _obscure = true;
+  bool _busy = false;
   @override
   void initState() {
     super.initState();
@@ -1010,6 +1035,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     _password.removeListener(_refresh);
     _password.dispose();
     _confirm.dispose();
+    _token.dispose();
     super.dispose();
   }
 
@@ -1017,9 +1043,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   Widget build(BuildContext context) {
     final p = _password.text;
     final strong =
-        p.length >= 8 &&
+        p.length >= 12 &&
+        p.length <= 128 &&
         RegExp(r'[A-Z]').hasMatch(p) &&
-        RegExp(r'\d').hasMatch(p);
+        RegExp(r'[a-z]').hasMatch(p) &&
+        RegExp(r'\d').hasMatch(p) &&
+        RegExp(r'[^A-Za-z0-9]').hasMatch(p);
     return _AuthPage(
       title: 'BẢO MẬT CHUẨN SDG 8',
       child: Form(
@@ -1092,6 +1121,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _label('Token khôi phục'),
+                  TextFormField(
+                    controller: _token,
+                    decoration: const InputDecoration(
+                      hintText: 'Token từ email',
+                    ),
+                    validator: (v) =>
+                        RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(v?.trim() ?? '')
+                        ? null
+                        : 'Token không hợp lệ',
+                  ),
                   _label('Mật khẩu mới'),
                   TextFormField(
                     controller: _password,
@@ -1109,10 +1149,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     ),
                     validator: (v) =>
                         (v == null ||
-                            v.length < 8 ||
+                            v.length < 12 ||
+                            v.length > 128 ||
                             !RegExp(r'[A-Z]').hasMatch(v) ||
-                            !RegExp(r'\d').hasMatch(v))
-                        ? 'Cần 8 ký tự, chữ hoa và chữ số'
+                            !RegExp(r'[a-z]').hasMatch(v) ||
+                            !RegExp(r'\d').hasMatch(v) ||
+                            !RegExp(r'[^A-Za-z0-9]').hasMatch(v))
+                        ? 'Cần 12–128 ký tự, chữ hoa, chữ thường, số và ký tự đặc biệt'
                         : null,
                   ),
                   const SizedBox(height: 12),
@@ -1127,7 +1170,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   const SizedBox(height: 8),
                   Column(
                     children: [
-                      _passwordRule(p.length >= 8, 'Tối thiểu 8 ký tự'),
+                      _passwordRule(
+                        p.length >= 12 && p.length <= 128,
+                        'Từ 12 đến 128 ký tự',
+                      ),
                       _passwordRule(
                         RegExp(r'[A-Z]').hasMatch(p),
                         'Chứa ít nhất một chữ hoa',
@@ -1135,6 +1181,14 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       _passwordRule(
                         RegExp(r'\d').hasMatch(p),
                         'Chứa ít nhất một chữ số',
+                      ),
+                      _passwordRule(
+                        RegExp(r'[a-z]').hasMatch(p),
+                        'Chứa chữ thường',
+                      ),
+                      _passwordRule(
+                        RegExp(r'[^A-Za-z0-9]').hasMatch(p),
+                        'Chứa ký tự đặc biệt',
                       ),
                     ],
                   ),
@@ -1151,15 +1205,35 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   const SizedBox(height: 22),
                   AppPrimaryButton(
                     label: 'Cập nhật mật khẩu',
-                    onPressed: () {
-                      if (_form.currentState!.validate()) {
-                        _message(
-                          context,
-                          'Đã hoàn tất demo. Mật khẩu không được lưu.',
-                        );
-                        context.go('/student-login');
-                      }
-                    },
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            if (!_form.currentState!.validate()) return;
+                            setState(() => _busy = true);
+                            try {
+                              await ref
+                                  .read(authRepositoryProvider)
+                                  .resetPassword(
+                                    _token.text.trim(),
+                                    _password.text,
+                                  );
+                              if (!context.mounted) return;
+                              _message(
+                                context,
+                                'Đã cập nhật mật khẩu. Vui lòng đăng nhập.',
+                              );
+                              context.go('/student-login');
+                            } catch (error) {
+                              if (context.mounted) {
+                                _message(
+                                  context,
+                                  ApiError.fromException(error).message,
+                                );
+                              }
+                            } finally {
+                              if (mounted) setState(() => _busy = false);
+                            }
+                          },
                   ),
                 ],
               ),

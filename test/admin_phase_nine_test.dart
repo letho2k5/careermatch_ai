@@ -1,10 +1,15 @@
 import 'package:careermatch_ai/app/app_router.dart';
 import 'package:careermatch_ai/app/career_match_app.dart';
+import 'package:careermatch_ai/core/network/api_client.dart';
+import 'package:careermatch_ai/features/auth/data/auth_repository.dart';
 import 'package:careermatch_ai/features/employer/state/employer_demo_state.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import 'api_client_test.dart' show MemoryStore, FakeAdapter, jsonResponse;
 
 void main() {
   test(
@@ -20,29 +25,55 @@ void main() {
     },
   );
 
-  testWidgets('admin login validates fields and opens demo dashboard', (
-    tester,
-  ) async {
-    await _openApp(tester);
-    appRouter.go('/admin/login');
-    await tester.pumpAndSettle();
+  testWidgets(
+    'admin login validates fields and opens dashboard after API login',
+    (tester) async {
+      final dio = Dio()
+        ..httpClientAdapter = FakeAdapter((request) async {
+          if (request.path == 'auth/login') {
+            return jsonResponse(200, {
+              'accessToken': 'test-access',
+              'refreshToken': 'test-refresh',
+            });
+          }
+          expect(request.path, 'auth/me');
+          return jsonResponse(200, {
+            'id': 'test-id',
+            'email': 'moderator@example.edu',
+            'role': 'ADMIN',
+          });
+        });
+      final client = ApiClient(
+        baseUrl: Uri.parse('https://example.invalid/api/v1'),
+        tokenStore: MemoryStore(),
+        dio: dio,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [apiClientProvider.overrideWithValue(client)],
+          child: CareerMatchApp(router: appRouter),
+        ),
+      );
+      appRouter.go('/admin/login');
+      await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Đăng nhập'));
-    await tester.tap(find.text('Đăng nhập'));
-    await tester.pumpAndSettle();
-    expect(find.text('Vui lòng nhập email'), findsOneWidget);
-    expect(find.text('Mật khẩu demo cần ít nhất 6 ký tự'), findsOneWidget);
+      await tester.ensureVisible(find.text('Đăng nhập'));
+      await tester.tap(find.text('Đăng nhập'));
+      await tester.pumpAndSettle();
+      expect(find.text('Vui lòng nhập email'), findsOneWidget);
+      expect(find.text('Vui lòng nhập mật khẩu'), findsOneWidget);
 
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'moderator@example.edu',
-    );
-    await tester.enterText(find.byType(TextFormField).last, 'local-demo');
-    await tester.ensureVisible(find.text('Đăng nhập'));
-    await tester.tap(find.text('Đăng nhập'));
-    await tester.pumpAndSettle();
-    expect(find.text('Xin chào, Quản trị viên'), findsOneWidget);
-  });
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'moderator@example.edu',
+      );
+      await tester.enterText(find.byType(TextFormField).last, 'local-demo');
+      await tester.ensureVisible(find.text('Đăng nhập'));
+      await tester.tap(find.text('Đăng nhập'));
+      await tester.pumpAndSettle();
+      expect(find.text('Xin chào, Quản trị viên'), findsOneWidget);
+    },
+  );
 
   testWidgets('dashboard counts equal pending company and job queues', (
     tester,
@@ -256,7 +287,7 @@ Future<ProviderContainer> _openApp(WidgetTester tester) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const CareerMatchApp(),
+      child: CareerMatchApp(router: appRouter),
     ),
   );
   return container;
