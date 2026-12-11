@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../student_home/student_app_shell.dart';
+import '../../auth/data/auth_session.dart';
 import '../student_draft.dart';
+import '../student_profile_repository.dart';
+import 'career_interests_card.dart';
 
 class ProfileSetupOneScreen extends ConsumerStatefulWidget {
   const ProfileSetupOneScreen({super.key});
@@ -17,6 +20,11 @@ class ProfileSetupOneScreen extends ConsumerStatefulWidget {
 class _ProfileSetupOneScreenState extends ConsumerState<ProfileSetupOneScreen> {
   final _form = GlobalKey<FormState>();
   late final TextEditingController _name, _phone, _university, _major;
+  AuthSession? _session;
+  bool _loading = false;
+  bool _saving = false;
+  bool _loadFailed = false;
+  int? _completion;
   @override
   void initState() {
     super.initState();
@@ -25,6 +33,109 @@ class _ProfileSetupOneScreenState extends ConsumerState<ProfileSetupOneScreen> {
     _phone = TextEditingController(text: d.phone);
     _university = TextEditingController(text: d.university);
     _major = TextEditingController(text: d.major);
+    if (ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).exists(authSessionProvider)) {
+      _session = ref.read(authSessionProvider);
+      if (_session?.phase == SessionPhase.signedIn) {
+        _loading = true;
+        _loadProfile();
+      }
+    }
+  }
+
+  Future<void> _loadProfile() async {
+    final accountId = _session?.account?.id;
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _loadFailed = false;
+      });
+    }
+    try {
+      final profile = await ref
+          .read(studentProfileRepositoryProvider)
+          .getProfile();
+      if (!mounted || accountId != _session?.account?.id) return;
+      final user = profile['user'];
+      if (user is! Map) throw const FormatException('Invalid profile');
+      _name.text = [
+        user['lastName'],
+        user['firstName'],
+      ].whereType<String>().where((value) => value.trim().isNotEmpty).join(' ');
+      _phone.text = profile['phone'] as String? ?? '';
+      _university.text = profile['university'] as String? ?? '';
+      _major.text = profile['major'] as String? ?? '';
+      final current = ref.read(careerDraftProvider);
+      ref
+          .read(careerDraftProvider.notifier)
+          .update(
+            current.copyWith(
+              schoolYear: profile['graduationYear']?.toString() ?? '',
+            ),
+          );
+      _save();
+      try {
+        final percentage = await ref
+            .read(studentProfileRepositoryProvider)
+            .completion();
+        if (mounted && accountId == _session?.account?.id) {
+          setState(() => _completion = percentage);
+        }
+      } catch (_) {
+        if (mounted) setState(() => _completion = null);
+      }
+    } catch (_) {
+      if (mounted && accountId == _session?.account?.id) {
+        setState(() => _loadFailed = true);
+      }
+    } finally {
+      if (mounted && accountId == _session?.account?.id) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<void> _continue() async {
+    if (!_form.currentState!.validate()) return;
+    if (_session?.phase != SessionPhase.signedIn) {
+      _save();
+      context.go('/student-profile-setup-2');
+      return;
+    }
+    final accountId = _session?.account?.id;
+    final parts = _name.text.trim().split(RegExp(r'\s+'));
+    setState(() => _saving = true);
+    try {
+      await ref
+          .read(studentProfileRepositoryProvider)
+          .updateProfile(
+            firstName: parts.last,
+            lastName: parts.length > 1
+                ? parts.sublist(0, parts.length - 1).join(' ')
+                : '',
+            phone: _phone.text.trim(),
+            university: _university.text.trim(),
+            major: _major.text.trim(),
+            graduationYear: int.tryParse(
+              ref.read(careerDraftProvider).schoolYear,
+            ),
+          );
+      if (!mounted || accountId != _session?.account?.id) return;
+      _save();
+      context.go('/student-profile-setup-2');
+    } catch (_) {
+      if (mounted && accountId == _session?.account?.id) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không thể lưu hồ sơ. Vui lòng thử lại.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -57,18 +168,20 @@ class _ProfileSetupOneScreenState extends ConsumerState<ProfileSetupOneScreen> {
       bottomAction: AppPrimaryButton(
         label: 'Tiếp tục bước 2: Kỹ năng & Mục tiêu',
         icon: Icons.arrow_forward,
-        onPressed: () {
-          if (_form.currentState!.validate()) {
-            _save();
-            context.go('/student-profile-setup-2');
-          }
-        },
+        onPressed: _loading || _saving || _loadFailed ? null : _continue,
       ),
       child: Form(
         key: _form,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (_loading) const LinearProgressIndicator(),
+            if (_completion != null) Text('Hoàn thiện hồ sơ: $_completion%'),
+            if (_loadFailed)
+              TextButton(
+                onPressed: _loadProfile,
+                child: const Text('Không thể tải hồ sơ. Thử lại'),
+              ),
             StudentBackRow(
               title: 'Thiết lập hồ sơ',
               trailing: TextButton(
@@ -150,9 +263,19 @@ class _ProfileSetupOneScreenState extends ConsumerState<ProfileSetupOneScreen> {
                         ? null
                         : draft.schoolYear,
                     decoration: profileInput('Niên khóa dự kiến tốt nghiệp *'),
-                    items: const ['2024', '2025', '2026', '2027', '2028']
-                        .map((y) => DropdownMenuItem(value: y, child: Text(y)))
-                        .toList(),
+                    items:
+                        <String>{
+                              '2024',
+                              '2025',
+                              '2026',
+                              '2027',
+                              '2028',
+                              if (draft.schoolYear.isNotEmpty) draft.schoolYear,
+                            }
+                            .map(
+                              (y) => DropdownMenuItem(value: y, child: Text(y)),
+                            )
+                            .toList(),
                     onChanged: (v) => ref
                         .read(careerDraftProvider.notifier)
                         .update(
@@ -394,6 +517,14 @@ class _ProfileSetupTwoScreenState extends ConsumerState<ProfileSetupTwoScreen> {
           ),
           const ProfileStepIndicator(step: 2, label: 'Định hướng'),
           const SizedBox(height: 14),
+          if (ProviderScope.containerOf(
+                context,
+                listen: false,
+              ).exists(authSessionProvider) &&
+              ref.read(authSessionProvider).phase == SessionPhase.signedIn) ...[
+            const CareerInterestsCard(),
+            const SizedBox(height: 12),
+          ],
           SectionCard(
             title: 'Định hướng & Mục tiêu nghề nghiệp',
             trailing: const DemoPill(label: 'AI Match'),

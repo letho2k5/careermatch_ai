@@ -15,7 +15,9 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+      await tester.pumpWidget(
+        ProviderScope(child: CareerMatchApp(router: appRouter)),
+      );
       final routes = [
         '/jobs/fpt-backend/compare-skills',
         '/jobs/saved',
@@ -63,7 +65,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const CareerMatchApp(),
+        child: CareerMatchApp(router: appRouter),
       ),
     );
     appRouter.go('/jobs/fpt-backend/apply');
@@ -105,7 +107,9 @@ void main() {
   testWidgets('application record and timeline reject unknown IDs', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     for (final route in [
       '/applications/unknown',
       '/applications/unknown/timeline',
@@ -126,7 +130,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const CareerMatchApp(),
+          child: CareerMatchApp(router: appRouter),
         ),
       );
       container.read(jobDiscoveryProvider.notifier).toggleSaved('fpt-backend');

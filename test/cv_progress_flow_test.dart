@@ -9,7 +9,9 @@ void main() {
     tester,
   ) async {
     appRouter.go('/cv-progress');
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     await tester.pump();
     expect(find.text('Tiến trình minh họa (Demo)'), findsOneWidget);
     expect(find.text('Không tải lên hoặc phân tích tệp'), findsOneWidget);
@@ -20,7 +22,9 @@ void main() {
 
   testWidgets('cancel stops the demo and returns to CV upload', (tester) async {
     appRouter.go('/cv-progress');
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     await tester.pump();
     final cancel = find.widgetWithText(OutlinedButton, 'Hủy mô phỏng');
     await tester.ensureVisible(cancel);

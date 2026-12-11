@@ -203,4 +203,104 @@ describe('student profile (e2e)', () => {
       expect.arrayContaining([expect.objectContaining({ id: category.id })]),
     );
   });
+
+  it('persists education, validates ownership, dates and primary uniqueness', async () => {
+    const url = '/api/v1/students/me/education';
+    const otherEmail = `education-${randomUUID()}@example.invalid`;
+    await db.user.create({
+      data: {
+        email: otherEmail,
+        passwordHash: await hashPassword(password),
+        role: 'STUDENT',
+        status: 'ACTIVE',
+        emailVerifiedAt: new Date(),
+        studentProfile: { create: {} },
+      },
+    });
+    const other = (
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: otherEmail, password })
+        .expect(200)
+    ).body.accessToken as string;
+    await request(app.getHttpServer()).get(url).expect(401);
+    await request(app.getHttpServer())
+      .get(url)
+      .auth(employerToken, { type: 'bearer' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(url)
+      .auth(studentToken, { type: 'bearer' })
+      .send({ institution: ' ', isPrimary: true })
+      .expect(400);
+    await request(app.getHttpServer())
+      .post(url)
+      .auth(studentToken, { type: 'bearer' })
+      .send({
+        institution: 'University',
+        startMonth: '06/2028',
+        endMonth: '01/2026',
+      })
+      .expect(400);
+    const created = await request(app.getHttpServer())
+      .post(url)
+      .auth(studentToken, { type: 'bearer' })
+      .send({
+        institution: 'University',
+        degree: 'Bachelor',
+        major: 'Computing',
+        startMonth: '09/2024',
+        endMonth: '06/2028',
+        gpa: 3.5,
+        isPrimary: true,
+      })
+      .expect(201);
+    const id = created.body.id as string;
+    await request(app.getHttpServer())
+      .post(url)
+      .auth(studentToken, { type: 'bearer' })
+      .send({ institution: 'Other', isPrimary: true })
+      .expect(409);
+    await request(app.getHttpServer())
+      .patch(`${url}/${id}`)
+      .auth(other, { type: 'bearer' })
+      .send({ institution: 'Other' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .delete(`${url}/${id}`)
+      .auth(other, { type: 'bearer' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .patch(`${url}/${id}`)
+      .auth(studentToken, { type: 'bearer' })
+      .send({ institution: null })
+      .expect(400);
+    await request(app.getHttpServer())
+      .patch(`${url}/${id}`)
+      .auth(studentToken, { type: 'bearer' })
+      .send({ degree: 'Master' })
+      .expect(200);
+    const list = await request(app.getHttpServer())
+      .get(url)
+      .auth(studentToken, { type: 'bearer' })
+      .expect(200);
+    expect(list.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id,
+          degree: 'Master',
+          institution: 'University',
+          gpa: '3.5',
+        }),
+      ]),
+    );
+    await request(app.getHttpServer())
+      .delete(`${url}/${id}`)
+      .auth(studentToken, { type: 'bearer' })
+      .expect(204);
+    await request(app.getHttpServer())
+      .delete(`${url}/${id}`)
+      .auth(studentToken, { type: 'bearer' })
+      .expect(404);
+  });
 });

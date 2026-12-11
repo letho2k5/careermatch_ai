@@ -3,22 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/network/api_error.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_session.dart';
+import '../../auth/data/logout_action.dart';
 import '../../employer/state/employer_demo_state.dart';
 import '../widgets/admin_widgets.dart';
 
-class AdminLoginScreen extends StatefulWidget {
+class AdminLoginScreen extends ConsumerStatefulWidget {
   const AdminLoginScreen({super.key});
 
   @override
-  State<AdminLoginScreen> createState() => _AdminLoginScreenState();
+  ConsumerState<AdminLoginScreen> createState() => _AdminLoginScreenState();
 }
 
-class _AdminLoginScreenState extends State<AdminLoginScreen> {
+class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _remember = false;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -27,10 +31,25 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    _password.clear();
-    context.go('/admin/dashboard');
+  Future<void> _submit() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
+    setState(() => _busy = true);
+    try {
+      final account = await ref
+          .read(authSessionProvider)
+          .login(_email.text, _password.text);
+      if (!mounted) return;
+      _password.clear();
+      context.go(accountHome(account.role));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ApiError.fromException(error).message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -68,8 +87,6 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               style: TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 20),
-            const AdminDemoNotice(),
-            const SizedBox(height: 20),
             AdminCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,8 +109,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     controller: _password,
                     label: 'Mật khẩu',
                     obscureText: true,
-                    validator: (value) => (value?.trim().length ?? 0) < 6
-                        ? 'Mật khẩu demo cần ít nhất 6 ký tự'
+                    validator: (value) => (value?.isEmpty ?? true)
+                        ? 'Vui lòng nhập mật khẩu'
                         : null,
                   ),
                   Row(
@@ -107,38 +124,21 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         child: Text('Ghi nhớ email trên màn hình này'),
                       ),
                       TextButton(
-                        onPressed: () => ScaffoldMessenger.of(context)
-                            .showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Khôi phục tài khoản chưa có trong bản demo.',
-                                ),
-                              ),
-                            ),
+                        onPressed: () => context.go('/forgot-password'),
                         child: const Text('Quên mật khẩu?'),
                       ),
                     ],
                   ),
                   AppPrimaryButton(
-                    label: 'Đăng nhập',
+                    label: _busy ? 'Đang đăng nhập...' : 'Đăng nhập',
                     icon: Icons.login,
-                    onPressed: _submit,
+                    onPressed: _busy ? null : _submit,
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Đăng nhập chỉ mô phỏng điều hướng. Mật khẩu không được lưu hoặc gửi đi.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                  ),
                 ],
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
-              'Trạng thái máy chủ: bản demo cục bộ',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
           ],
         ),
       ),
@@ -250,8 +250,8 @@ class AdminDashboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           AppSecondaryButton(
-            label: 'Đăng xuất demo',
-            onPressed: () => context.go('/admin/login'),
+            label: 'Đăng xuất',
+            onPressed: () => logoutToLogin(context, ref, '/admin/login'),
           ),
         ],
       ),

@@ -10,7 +10,9 @@ void main() {
     tester,
   ) async {
     appRouter.go('/student-skills');
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(
       tester.element(find.byType(CareerMatchApp)),

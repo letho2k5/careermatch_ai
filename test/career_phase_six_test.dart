@@ -29,7 +29,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+      await tester.pumpWidget(
+        ProviderScope(child: CareerMatchApp(router: appRouter)),
+      );
       for (final route in phaseSixRoutes) {
         appRouter.go(route);
         await tester.pumpAndSettle();
@@ -42,7 +44,9 @@ void main() {
   testWidgets('assessment retains answers and calculates result from choices', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     appRouter.go('/career/assessment');
     await tester.pumpAndSettle();
     final consent = find.byType(CheckboxListTile).first;
@@ -108,7 +112,9 @@ void main() {
   testWidgets('interview response is preserved in local session feedback', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     appRouter.go('/career/interview-practice/question');
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -130,7 +136,9 @@ void main() {
   testWidgets('milestone task state is shared with progress tracking', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     const milestoneId =
         'backend-developer-docker-containerization-cicd-pipeline';
     appRouter.go('/career/roadmap/milestones/$milestoneId');

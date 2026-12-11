@@ -5,6 +5,7 @@ import { UpdateEmployerDto } from './employer.dto.js';
 const select = {
   id: true,
   userId: true,
+  verificationStatus: true,
   jobTitle: true,
   department: true,
   phone: true,

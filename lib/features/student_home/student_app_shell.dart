@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../auth/data/auth_session.dart';
+import '../auth/data/logout_action.dart';
 
-class StudentAppShell extends StatelessWidget {
+class StudentAppShell extends ConsumerWidget {
   const StudentAppShell({
     required this.child,
     this.bottomAction,
@@ -15,7 +18,7 @@ class StudentAppShell extends StatelessWidget {
   final int selectedTab;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     backgroundColor: AppColors.canvas,
     appBar: AppBar(
       automaticallyImplyLeading: false,
@@ -54,11 +57,33 @@ class StudentAppShell extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.only(right: 14),
-          child: CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColors.blueTint,
-            child: const Icon(Icons.person, size: 19, color: AppColors.navy),
-          ),
+          child:
+              ProviderScope.containerOf(
+                    context,
+                    listen: false,
+                  ).exists(authSessionProvider) &&
+                  ref.read(authSessionProvider).phase == SessionPhase.signedIn
+              ? PopupMenuButton<String>(
+                  tooltip: 'Tài khoản',
+                  onSelected: (_) =>
+                      logoutToLogin(context, ref, '/student-login'),
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: 'logout',
+                      child: Text('Đăng xuất'),
+                    ),
+                  ],
+                  child: const CircleAvatar(
+                    radius: 16,
+                    backgroundColor: AppColors.blueTint,
+                    child: Icon(Icons.person, size: 19, color: AppColors.navy),
+                  ),
+                )
+              : const CircleAvatar(
+                  radius: 16,
+                  backgroundColor: AppColors.blueTint,
+                  child: Icon(Icons.person, size: 19, color: AppColors.navy),
+                ),
         ),
       ],
     ),

@@ -174,6 +174,11 @@ describe('admin account management (e2e)', () => {
       .post('/api/v1/employers/me/verification-request')
       .auth(employer, { type: 'bearer' })
       .expect(201);
+    const pendingProfile = await request(app.getHttpServer())
+      .get('/api/v1/employers/me')
+      .auth(employer, { type: 'bearer' })
+      .expect(200);
+    expect(pendingProfile.body.verificationStatus).toBe('PENDING');
     await request(app.getHttpServer())
       .post(`/api/v1/admin/employers/${profile.id}/verify`)
       .auth(admin, { type: 'bearer' })
@@ -186,6 +191,11 @@ describe('admin account management (e2e)', () => {
         })
       ).verificationStatus,
     ).toBe('VERIFIED');
+    const verifiedProfile = await request(app.getHttpServer())
+      .get('/api/v1/employers/me')
+      .auth(employer, { type: 'bearer' })
+      .expect(200);
+    expect(verifiedProfile.body.verificationStatus).toBe('VERIFIED');
     await request(app.getHttpServer())
       .patch('/api/v1/employers/me/company')
       .auth(employer, { type: 'bearer' })

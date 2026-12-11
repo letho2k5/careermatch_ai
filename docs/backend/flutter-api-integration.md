@@ -2,7 +2,7 @@
 
 This describes the existing backend contract. The Flutter screens are not yet
 connected merely because these endpoints exist. The generated
-[route inventory](openapi-inventory.md) records all 120 operations in the
+[route inventory](openapi-inventory.md) records all 125 operations in the
 runtime OpenAPI document. Inspect the relevant DTO and controller before
 relying on an operation whose response has not been exercised in contract tests.
 
@@ -68,6 +68,12 @@ controller and DTO rather than assuming one pagination format everywhere.
 
 ## Test and generation
 
+The `20261211010000_student_education` migration has been exercised against
+the isolated test database. It has not yet been applied to the development
+database because environment authorization restricts access to its migration
+configuration. Education API deployment on development remains pending until
+the migration is applied and its status is verified.
+
 Run backend E2E tests only against the guarded `careermatch_flutter_test`
 database. To regenerate the inventory, export the runtime OpenAPI JSON to a
 local file and run `node scripts/openapi-inventory.mjs <openapi.json>
@@ -85,4 +91,4 @@ necessarily a complete request or response example. Binary downloads and HTTP
 17 distinct operations against real responses from the isolated test database,
 including Student, Employer and Admin endpoints. It checks nested shapes,
 required fields, nullability, enums where declared, UUIDs and date-time values;
-it does not establish contract coverage for all 120 operations.
+it does not establish contract coverage for all 125 operations.

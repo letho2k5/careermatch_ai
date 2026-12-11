@@ -97,6 +97,7 @@ export const employerProfileSchema = {
     avatarUrl: null,
     contactEmail: null,
     bio: null,
+    verificationStatus: 'UNVERIFIED',
     user: {
       firstName: 'Example',
       lastName: 'Employer',
@@ -113,6 +114,7 @@ export const employerProfileSchema = {
     'avatarUrl',
     'contactEmail',
     'bio',
+    'verificationStatus',
     'user',
     'company',
   ],
@@ -125,6 +127,7 @@ export const employerProfileSchema = {
     avatarUrl: nullableString,
     contactEmail: nullableString,
     bio: nullableString,
+    verificationStatus: { type: 'string' as const },
     user: profileUserSchema,
     company: {
       type: 'object' as const,

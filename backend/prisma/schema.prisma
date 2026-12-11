@@ -258,9 +258,31 @@ model StudentProfile {
   careerGoals        CareerGoal[]
   assessmentAttempts AssessmentAttempt[]
   roadmaps           SkillRoadmap[]
+  education          StudentEducation[]
 
   @@index([university, major])
   @@map("student_profiles")
+}
+
+model StudentEducation {
+  id               String         @id @default(uuid()) @db.Uuid
+  studentProfileId String         @db.Uuid
+  institution      String         @db.VarChar(180)
+  degree           String?        @db.VarChar(180)
+  major            String?        @db.VarChar(180)
+  period           String?        @db.VarChar(120)
+  startMonth       String?        @db.VarChar(7)
+  endMonth         String?        @db.VarChar(7)
+  gpa              Decimal?       @db.Decimal(3, 2)
+  thesis           String?        @db.VarChar(2000)
+  showGpa          Boolean        @default(true)
+  isPrimary        Boolean        @default(false)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(3)
+  student          StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+
+  @@index([studentProfileId, createdAt])
+  @@map("student_education")
 }
 
 model Skill {

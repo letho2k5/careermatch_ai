@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_session.dart';
 
 class _OnboardingPage extends StatelessWidget {
   const _OnboardingPage({required this.child});
@@ -37,20 +39,38 @@ Widget _image(String asset, {double height = 210}) => ClipRRect(
   ),
 );
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends ConsumerState<SplashScreen> {
   Timer? _timer;
+  bool _unavailable = false;
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(seconds: 2), () {
-      if (mounted) context.go('/welcome');
-    });
+    _timer = Timer(const Duration(seconds: 2), _restore);
+  }
+
+  Future<void> _restore() async {
+    setState(() => _unavailable = false);
+    try {
+      final session = ref.read(authSessionProvider);
+      await session.restore();
+      if (!mounted) return;
+      if (session.phase == SessionPhase.signedIn && session.account != null) {
+        context.go(accountHome(session.account!.role));
+      } else if (session.phase == SessionPhase.signedOut ||
+          session.phase == SessionPhase.expired) {
+        context.go('/welcome');
+      } else {
+        setState(() => _unavailable = true);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _unavailable = true);
+    }
   }
 
   @override
@@ -167,34 +187,52 @@ class _SplashScreenState extends State<SplashScreen> {
                               ),
                             ),
                             const SizedBox(height: 30),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 8,
-                              children: [
-                                Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.blueTint.withValues(
-                                      alpha: .65,
+                            if (_unavailable)
+                              Column(
+                                children: [
+                                  const Text(
+                                    'Không thể khôi phục phiên. Kiểm tra kết nối và cấu hình API.',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  TextButton(
+                                    onPressed: _restore,
+                                    child: const Text('Thử lại'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => context.go('/welcome'),
+                                    child: const Text('Tiếp tục đến đăng nhập'),
+                                  ),
+                                ],
+                              )
+                            else
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                children: [
+                                  Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.blueTint.withValues(
+                                        alpha: .65,
+                                      ),
+                                      shape: BoxShape.circle,
                                     ),
-                                    shape: BoxShape.circle,
+                                    padding: const EdgeInsets.all(7),
+                                    child: const CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
                                   ),
-                                  padding: const EdgeInsets.all(7),
-                                  child: const CircularProgressIndicator(
-                                    strokeWidth: 2,
+                                  const Text(
+                                    'Đang chuẩn bị hồ sơ...',
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 12,
+                                    ),
                                   ),
-                                ),
-                                const Text(
-                                  'Đang chuẩn bị hồ sơ...',
-                                  style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
+                                ],
+                              ),
                           ],
                         ),
                         Column(

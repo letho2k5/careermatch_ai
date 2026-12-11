@@ -1,9 +1,14 @@
 import 'package:careermatch_ai/app/app_router.dart';
 import 'package:careermatch_ai/app/career_match_app.dart';
+import 'package:careermatch_ai/core/network/api_client.dart';
+import 'package:careermatch_ai/features/auth/data/auth_repository.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import 'api_client_test.dart' show MemoryStore, FakeAdapter, jsonResponse;
 
 void main() {
   test('employer routes have distinct paths and names', () {
@@ -19,7 +24,9 @@ void main() {
   testWidgets('employer signup validates required fields and email', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     appRouter.go('/employer/signup');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Tạo tài khoản'));
@@ -36,10 +43,35 @@ void main() {
     expect(find.text('Email chưa hợp lệ'), findsOneWidget);
   });
 
-  testWidgets('employer login validates and opens demo dashboard', (
+  testWidgets('employer login validates and opens dashboard after API login', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    final dio = Dio()
+      ..httpClientAdapter = FakeAdapter((request) async {
+        if (request.path == 'auth/login') {
+          return jsonResponse(200, {
+            'accessToken': 'test-access',
+            'refreshToken': 'test-refresh',
+          });
+        }
+        expect(request.path, 'auth/me');
+        return jsonResponse(200, {
+          'id': 'test-id',
+          'email': 'recruiter@example.com',
+          'role': 'EMPLOYER',
+        });
+      });
+    final client = ApiClient(
+      baseUrl: Uri.parse('https://example.invalid/api/v1'),
+      tokenStore: MemoryStore(),
+      dio: dio,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [apiClientProvider.overrideWithValue(client)],
+        child: CareerMatchApp(router: appRouter),
+      ),
+    );
     appRouter.go('/employer/login');
     await tester.pumpAndSettle();
     final submitButton = find.widgetWithText(FilledButton, 'Đăng nhập');
@@ -65,7 +97,9 @@ void main() {
   testWidgets(
     'employer dashboard renders and job search filters demo listings',
     (tester) async {
-      await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+      await tester.pumpWidget(
+        ProviderScope(child: CareerMatchApp(router: appRouter)),
+      );
       appRouter.go('/employer/dashboard');
       await tester.pumpAndSettle();
       expect(find.text('Quản trị cơ hội nghề nghiệp'), findsOneWidget);
@@ -109,7 +143,9 @@ void main() {
   testWidgets('company setup requires fields and shows saved demo profile', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     appRouter.go('/employer/company/setup');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lưu hồ sơ công ty'));
@@ -140,7 +176,9 @@ void main() {
   testWidgets('job creation retains entered fields and preview reflects them', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: CareerMatchApp()));
+    await tester.pumpWidget(
+      ProviderScope(child: CareerMatchApp(router: appRouter)),
+    );
     appRouter.go('/employer/jobs/create/step-1');
     await tester.pumpAndSettle();
     await _enterJobField(tester, 0, 'Backend Developer Intern');

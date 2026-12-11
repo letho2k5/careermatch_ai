@@ -7,6 +7,23 @@ import { PrismaService } from './prisma.service.js';
 export class PrismaHealthController {
   constructor(private readonly prisma: PrismaService) {}
 
+  @Get()
+  @ApiOperation({
+    summary: 'Check API availability',
+    description: 'Reports whether the API process is responding.',
+  })
+  @ApiOkResponse({
+    description: 'API is responding.',
+    schema: {
+      type: 'object',
+      required: ['status'],
+      properties: { status: { type: 'string', enum: ['ok'] } },
+    },
+  })
+  check(): { status: 'ok' } {
+    return { status: 'ok' };
+  }
+
   @Get('database')
   @ApiOperation({
     summary: 'Check database connectivity',

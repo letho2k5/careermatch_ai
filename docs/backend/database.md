@@ -11,6 +11,7 @@ isolated from the web project's database. The initial migration is
 | --- | --- |
 | Authentication | `users` stores accounts and roles; `account_tokens` stores verification/reset token hashes; `auth_sessions` and `refresh_tokens` describe sessions and hashed refresh tokens. These models do not by themselves implement authentication. |
 | Students | `student_profiles` stores a student's profile, `skills` is the shared catalog, and `student_skills` joins profiles to skills. |
+| Education | `student_education` stores owned education records. A foreign key cascades deletion with its student profile, and a partial unique index permits at most one primary record per student. |
 | Employers | `companies` stores employer organizations and their verification status; `employer_profiles` associates employer accounts with companies. |
 | Recruitment | `jobs` describes opportunities, `job_skills` describes required skills, `saved_jobs` stores bookmarks, `applications` stores applications, and `application_status_history` stores status changes. |
 | Career orientation | `career_categories` is a hierarchical catalog; `career_goals` stores student goals. `assessments`, `assessment_questions`, `assessment_options`, `assessment_attempts`, and `assessment_responses` describe assessments and answers. |
@@ -27,6 +28,7 @@ is maintained by Prisma rather than represented as an application model.
 ```mermaid
 erDiagram
     users ||--o| student_profiles : owns
+    student_profiles ||--o{ student_education : has
     users ||--o| employer_profiles : owns
     users ||--o{ account_tokens : has
     users ||--o{ auth_sessions : opens
