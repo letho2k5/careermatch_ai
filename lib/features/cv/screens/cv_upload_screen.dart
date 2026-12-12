@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_session.dart';
 import '../../student_home/student_app_shell.dart';
 import '../../student_profile/student_draft.dart';
 import '../cv_file_validation.dart';
+import 'api_cv_screen.dart';
 
 typedef CvFilePicker = Future<PlatformFile?> Function();
 
@@ -71,6 +73,13 @@ class _CvUploadScreenState extends ConsumerState<CvUploadScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiCvScreen();
+    }
     final d = ref.watch(careerDraftProvider);
     return StudentPage(
       child: Column(

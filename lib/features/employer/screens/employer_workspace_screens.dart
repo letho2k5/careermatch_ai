@@ -4,13 +4,22 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_session.dart';
 import '../state/employer_demo_state.dart';
 import 'employer_widgets.dart';
+import 'api_recruitment_screens.dart';
 
 class EmployerDashboardScreen extends ConsumerWidget {
   const EmployerDashboardScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiEmployerDashboardScreen();
+    }
     final company = ref.watch(employerDemoProvider).company;
     return EmployerPage(
       title: 'Employer Dashboard',
@@ -252,6 +261,13 @@ class _EmployerJobListingsScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiEmployerJobsScreen();
+    }
     final state = ref.watch(employerDemoProvider);
     final query = _query.trim().toLowerCase();
     final draftMatches =

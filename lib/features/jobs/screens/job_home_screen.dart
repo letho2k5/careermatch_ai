@@ -3,15 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_session.dart';
 import '../../student_home/student_app_shell.dart';
 import '../models/job.dart';
 import '../widgets/job_widgets.dart';
+import 'api_job_screens.dart';
 
 class JobHomeScreen extends ConsumerWidget {
   const JobHomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiJobResultsScreen(query: '');
+    }
     final jobs = demoJobs.take(3).toList();
     return StudentAppShell(
       selectedTab: 1,

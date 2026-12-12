@@ -1,113 +1,126 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_buttons.dart';
+import '../auth/data/auth_session.dart';
+import '../jobs/application_repository.dart';
+import '../jobs/jobs_repository.dart';
 import 'student_app_shell.dart';
 
-class StudentHomeScreen extends StatelessWidget {
+class StudentHomeScreen extends ConsumerWidget {
   const StudentHomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => StudentPage(
-    selectedTab: 0,
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _welcomeCard(context),
-        const SizedBox(height: 16),
-        _uploadBanner(context),
-        const SizedBox(height: 16),
-        _profileChecklist(context),
-        const SizedBox(height: 18),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/career'),
-          icon: const Icon(Icons.route_outlined),
-          label: const Text('Khám phá lộ trình nghề nghiệp'),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Khám phá việc làm nổi bật tuần này',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.navy,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () => _message(
-                context,
-                'Danh sách việc làm chưa thuộc phạm vi hiện tại.',
-              ),
-              child: const Text('2 vị trí hot'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        _jobCard(
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
           context,
-          company: 'FPT',
-          title: 'Junior AI & Data Engineer',
-          subtitle: 'FPT Software • Quận 9, TP.HCM',
-          salary: '12 - 18 triệu VNĐ',
-          color: AppColors.blueTint,
-          badge: 'Việc làm minh họa',
-          matchNote: 'Điểm phù hợp chưa được kết nối trong ứng dụng demo.',
-        ),
-        const SizedBox(height: 10),
-        _jobCard(
-          context,
-          company: 'VNG',
-          title: 'Product Analyst Intern (Paid)',
-          subtitle: 'VNG Campus • Quận 7, TP.HCM',
-          salary: '8 - 10 triệu VNĐ',
-          color: AppColors.successTint,
-          badge: 'Thông tin minh họa',
-          matchNote: 'Thông tin và mức lương chỉ là dữ liệu demo.',
-        ),
-        const SizedBox(height: 16),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE2F7EA),
-            borderRadius: BorderRadius.circular(14),
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.watch(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const _ConnectedStudentHome();
+    }
+    return StudentPage(
+      selectedTab: 0,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _welcomeCard(context),
+          const SizedBox(height: 16),
+          _uploadBanner(context),
+          const SizedBox(height: 16),
+          _profileChecklist(context),
+          const SizedBox(height: 18),
+          OutlinedButton.icon(
+            onPressed: () => context.push('/career'),
+            icon: const Icon(Icons.route_outlined),
+            label: const Text('Khám phá lộ trình nghề nghiệp'),
           ),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 12),
+          Row(
             children: [
-              Icon(Icons.public, color: AppColors.success),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Cam kết Việc làm Bền vững (SDG 8)',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.success,
-                      ),
-                    ),
-                    SizedBox(height: 5),
-                    Text(
-                      'Các vị trí và thông tin thù lao hiện là dữ liệu minh họa.',
-                      style: TextStyle(fontSize: 12, height: 1.4),
-                    ),
-                  ],
+              const Expanded(
+                child: Text(
+                  'Khám phá việc làm nổi bật tuần này',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy,
+                  ),
                 ),
+              ),
+              TextButton(
+                onPressed: () => _message(
+                  context,
+                  'Danh sách việc làm chưa thuộc phạm vi hiện tại.',
+                ),
+                child: const Text('2 vị trí hot'),
               ),
             ],
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 4),
+          _jobCard(
+            context,
+            company: 'FPT',
+            title: 'Junior AI & Data Engineer',
+            subtitle: 'FPT Software • Quận 9, TP.HCM',
+            salary: '12 - 18 triệu VNĐ',
+            color: AppColors.blueTint,
+            badge: 'Việc làm minh họa',
+            matchNote: 'Điểm phù hợp chưa được kết nối trong ứng dụng demo.',
+          ),
+          const SizedBox(height: 10),
+          _jobCard(
+            context,
+            company: 'VNG',
+            title: 'Product Analyst Intern (Paid)',
+            subtitle: 'VNG Campus • Quận 7, TP.HCM',
+            salary: '8 - 10 triệu VNĐ',
+            color: AppColors.successTint,
+            badge: 'Thông tin minh họa',
+            matchNote: 'Thông tin và mức lương chỉ là dữ liệu demo.',
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE2F7EA),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.public, color: AppColors.success),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Cam kết Việc làm Bền vững (SDG 8)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.success,
+                        ),
+                      ),
+                      SizedBox(height: 5),
+                      Text(
+                        'Các vị trí và thông tin thù lao hiện là dữ liệu minh họa.',
+                        style: TextStyle(fontSize: 12, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _welcomeCard(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
@@ -550,4 +563,69 @@ class StudentHomeScreen extends StatelessWidget {
   static void _message(BuildContext context, String message) =>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
+}
+
+final _studentHomeCounts =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+      (ref) => Future.wait([
+        ref.watch(jobsRepositoryProvider).saved(limit: 1),
+        ref.watch(applicationRepositoryProvider).list(limit: 1),
+      ]),
+    );
+
+class _ConnectedStudentHome extends ConsumerWidget {
+  const _ConnectedStudentHome();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => StudentPage(
+    selectedTab: 0,
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Trang chủ sinh viên',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 16),
+        ref
+            .watch(_studentHomeCounts)
+            .when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) => TextButton(
+                onPressed: () => ref.invalidate(_studentHomeCounts),
+                child: const Text('Không tải được thông tin. Thử lại'),
+              ),
+              data: (counts) => Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.bookmark_outline),
+                      title: const Text('Việc làm đã lưu'),
+                      trailing: Text('${counts[0]['total']}'),
+                      onTap: () => context.push('/jobs/saved'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.description_outlined),
+                      title: const Text('Hồ sơ ứng tuyển'),
+                      trailing: Text('${counts[1]['total']}'),
+                      onTap: () => context.push('/applications'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        const SizedBox(height: 16),
+        AppPrimaryButton(
+          label: 'Khám phá việc làm',
+          onPressed: () => context.go('/jobs/home'),
+        ),
+        const SizedBox(height: 8),
+        AppSecondaryButton(
+          label: 'Quản lý CV',
+          onPressed: () => context.go('/cv-upload'),
+        ),
+      ],
+    ),
+  );
 }

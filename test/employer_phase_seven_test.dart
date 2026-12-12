@@ -54,6 +54,16 @@ void main() {
             'refreshToken': 'test-refresh',
           });
         }
+        if (request.path == 'employers/me/jobs' ||
+            request.path == 'employers/me/applications') {
+          return jsonResponse(200, {
+            'data': [],
+            'total': 3,
+            'page': 1,
+            'limit': 1,
+            'totalPages': 3,
+          });
+        }
         expect(request.path, 'auth/me');
         return jsonResponse(200, {
           'id': 'test-id',
@@ -88,10 +98,8 @@ void main() {
     await tester.tap(submitButton);
     await tester.pumpAndSettle();
     expect(find.text('Quản trị cơ hội nghề nghiệp'), findsOneWidget);
-    expect(
-      find.textContaining('chưa kết nối hệ thống tuyển dụng'),
-      findsOneWidget,
-    );
+    expect(find.text('Tổng tin tuyển dụng'), findsOneWidget);
+    expect(find.text('3'), findsWidgets);
   });
 
   testWidgets(

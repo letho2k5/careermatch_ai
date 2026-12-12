@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_session.dart';
 import '../models/job.dart';
 import '../state/job_discovery_state.dart';
 import '../widgets/job_widgets.dart';
+import 'api_job_screens.dart';
 
 class JobDetailScreen extends ConsumerStatefulWidget {
   const JobDetailScreen({required this.jobId, super.key});
@@ -20,6 +22,13 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiJobDetailScreen(id: widget.jobId);
+    }
     final jobs = demoJobs.where((item) => item.id == widget.jobId);
     if (jobs.isEmpty) {
       return const JobScreenScaffold(

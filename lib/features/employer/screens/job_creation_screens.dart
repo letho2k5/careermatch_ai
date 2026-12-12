@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_session.dart';
 import '../state/employer_demo_state.dart';
 import 'employer_widgets.dart';
+import 'api_job_form_screen.dart';
 
 class CreateJobStepOneScreen extends ConsumerStatefulWidget {
   const CreateJobStepOneScreen({super.key});
@@ -19,6 +21,13 @@ class _CreateJobStepOneScreenState
   final _form = GlobalKey<FormState>();
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiEmployerJobFormScreen();
+    }
     final job = ref.watch(employerDemoProvider).job;
     final set = ref.read(employerDemoProvider.notifier).setJobField;
     return EmployerPage(

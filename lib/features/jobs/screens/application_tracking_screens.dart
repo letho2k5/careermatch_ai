@@ -3,18 +3,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_session.dart';
 import '../../student_home/student_app_shell.dart';
 import '../models/job.dart';
 import '../models/job_application.dart';
 import '../state/job_application_state.dart';
 import '../widgets/application_widgets.dart';
 import '../widgets/job_widgets.dart';
+import 'api_application_screens.dart';
 
 class MyApplicationsScreen extends ConsumerWidget {
   const MyApplicationsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiApplicationsScreen();
+    }
     final applications = ref.watch(jobApplicationProvider).applications;
     return StudentAppShell(
       selectedTab: 3,
@@ -165,6 +174,13 @@ class ApplicationDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiApplicationDetailScreen(id: applicationId);
+    }
     final application = ref
         .watch(jobApplicationProvider)
         .applications
@@ -370,6 +386,13 @@ class ApplicationTimelineScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiApplicationTimelineScreen(id: applicationId);
+    }
     final application = ref
         .watch(jobApplicationProvider)
         .applications

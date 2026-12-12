@@ -13,6 +13,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'api_client_test.dart' show MemoryStore, FakeAdapter, jsonResponse;
 
 void main() {
+  test(
+    'authenticated student legacy application routes use server flow',
+    () async {
+      final store = MemoryStore()
+        ..value = const SessionTokens('access', 'refresh');
+      final dio = Dio()
+        ..httpClientAdapter = FakeAdapter(
+          (request) async => jsonResponse(200, {
+            'id': 'student',
+            'email': 'student@example.invalid',
+            'role': 'STUDENT',
+          }),
+        );
+      final client = ApiClient(
+        baseUrl: Uri.parse('https://example.invalid/api/v1'),
+        tokenStore: store,
+        dio: dio,
+      );
+      final session = AuthSession(client, AuthRepository(client));
+      await session.restore();
+      expect(
+        routeAccessRedirect(session, '/jobs/job-id/select-cv'),
+        '/jobs/job-id/apply',
+      );
+      expect(
+        routeAccessRedirect(session, '/applications/application-id/success'),
+        '/applications/application-id',
+      );
+      expect(routeAccessRedirect(session, '/jobs/suggestions'), '/jobs/search');
+      session.dispose();
+    },
+  );
   testWidgets('protected router redirects a deep link after logout', (
     tester,
   ) async {
@@ -80,6 +112,18 @@ void main() {
     expect(routeAccessRedirect(session, '/admin/users'), '/splash');
     await session.restore();
     expect(routeAccessRedirect(session, '/employer/dashboard'), isNull);
+    expect(
+      routeAccessRedirect(session, '/employer/jobs/create/preview'),
+      '/employer/jobs/create/step-1',
+    );
+    expect(
+      routeAccessRedirect(session, '/employer/jobs/submit'),
+      '/employer/jobs',
+    );
+    expect(
+      routeAccessRedirect(session, '/employer/candidates/filters'),
+      '/employer/candidates',
+    );
     expect(routeAccessRedirect(session, '/admin/users'), '/employer/dashboard');
     expect(
       routeAccessRedirect(session, '/student-home'),
@@ -101,6 +145,16 @@ void main() {
       ..value = const SessionTokens('access', 'refresh');
     final dio = Dio()
       ..httpClientAdapter = FakeAdapter((request) async {
+        if (request.path == 'employers/me/jobs' ||
+            request.path == 'employers/me/applications') {
+          return jsonResponse(200, {
+            'data': [],
+            'total': 0,
+            'page': 1,
+            'limit': 1,
+            'totalPages': 0,
+          });
+        }
         expect(request.path, 'auth/me');
         return jsonResponse(200, {
           'id': 'id',
