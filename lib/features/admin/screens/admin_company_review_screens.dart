@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_session.dart';
 import '../../employer/models/employer_demo_models.dart';
 import '../../employer/state/employer_demo_state.dart';
 import '../widgets/admin_widgets.dart';
+import 'api_verification_screens.dart';
 
 class AdminCompaniesPendingScreen extends ConsumerStatefulWidget {
   const AdminCompaniesPendingScreen({super.key});
@@ -29,6 +31,13 @@ class _AdminCompaniesPendingScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiVerificationHub();
+    }
     final pending = ref
         .watch(employerDemoProvider)
         .companyApplications
@@ -177,6 +186,13 @@ class AdminCompanyReviewDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiVerificationDetail(id: companyId);
+    }
     final company = ref
         .watch(employerDemoProvider)
         .companyApplications

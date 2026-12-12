@@ -93,6 +93,26 @@ describe('admin moderation (e2e)', () => {
   });
   it('enforces moderation and withdraws a published job from public access', async () => {
     await request(app.getHttpServer())
+      .get(`/api/v1/admin/jobs/${jobId}`)
+      .expect(401);
+    await request(app.getHttpServer())
+      .get(`/api/v1/admin/jobs/${jobId}`)
+      .auth(employer, { type: 'bearer' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .get(`/api/v1/admin/jobs/${jobId}`)
+      .auth(student, { type: 'bearer' })
+      .expect(403);
+    const detail = await request(app.getHttpServer())
+      .get(`/api/v1/admin/jobs/${jobId}`)
+      .auth(admin, { type: 'bearer' })
+      .expect(200);
+    expect(detail.body.description).toBe('Description');
+    await request(app.getHttpServer())
+      .get(`/api/v1/admin/jobs/${randomUUID()}`)
+      .auth(admin, { type: 'bearer' })
+      .expect(404);
+    await request(app.getHttpServer())
       .post(`/api/v1/admin/jobs/${jobId}/approve`)
       .auth(employer, { type: 'bearer' })
       .send({ reason: 'approved' })

@@ -258,6 +258,7 @@ class ApiClient {
     ResponseType? responseType,
     bool authenticated = true,
     CancelToken? cancelToken,
+    ProgressCallback? onSendProgress,
   }) async {
     if (path.startsWith('/') ||
         Uri.parse(path).hasScheme ||
@@ -268,9 +269,10 @@ class ApiClient {
     final sentTokens = _tokens;
     Future<Response<T>> send(SessionTokens? tokens) => _dio.request<T>(
       path,
-      data: data,
+      data: data is FormData ? data.clone() : data,
       queryParameters: query,
       cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
       options: Options(
         method: method,
         responseType: responseType,

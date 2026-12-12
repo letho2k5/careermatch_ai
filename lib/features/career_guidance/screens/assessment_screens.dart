@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_session.dart';
 import '../data/career_guidance_demo_data.dart';
 import '../state/career_guidance_state.dart';
 import '../widgets/career_widgets.dart';
+import 'api_assessment_screen.dart';
 
 class SkillAssessmentIntroScreen extends ConsumerStatefulWidget {
   const SkillAssessmentIntroScreen({super.key});
@@ -18,80 +20,91 @@ class _SkillAssessmentIntroScreenState
     extends ConsumerState<SkillAssessmentIntroScreen> {
   bool accepted = false;
   @override
-  Widget build(BuildContext context) => CareerPage(
-    useStudentShell: false,
-    bottomAction: CareerPrimaryButton(
-      label: 'Bắt đầu tự đánh giá',
-      icon: Icons.play_arrow,
-      onPressed: accepted
-          ? () {
-              ref.read(careerGuidanceProvider.notifier).startAssessment();
-              context.push('/career/assessment/question');
-            }
-          : null,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const CareerBackHeader(title: 'Tự đánh giá kỹ năng'),
-        const CareerDemoNote(
-          text: 'Bài tự đánh giá minh họa · không phải chứng chỉ',
-        ),
-        const SizedBox(height: 14),
-        const CareerCard(
-          color: AppColors.navy,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Docker & DevOps',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
+  Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiAssessmentScreen();
+    }
+    return CareerPage(
+      useStudentShell: false,
+      bottomAction: CareerPrimaryButton(
+        label: 'Bắt đầu tự đánh giá',
+        icon: Icons.play_arrow,
+        onPressed: accepted
+            ? () {
+                ref.read(careerGuidanceProvider.notifier).startAssessment();
+                context.push('/career/assessment/question');
+              }
+            : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CareerBackHeader(title: 'Tự đánh giá kỹ năng'),
+          const CareerDemoNote(
+            text: 'Bài tự đánh giá minh họa · không phải chứng chỉ',
+          ),
+          const SizedBox(height: 14),
+          const CareerCard(
+            color: AppColors.navy,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Docker & DevOps',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                '10 câu hỏi · khoảng 15 phút',
-                style: TextStyle(color: Colors.white70),
-              ),
-              SizedBox(height: 12),
-              Text(
-                'Câu trả lời chỉ được dùng để tạo kết quả minh họa trong phiên này.',
-                style: TextStyle(color: Colors.white, height: 1.4),
-              ),
-            ],
+                SizedBox(height: 8),
+                Text(
+                  '10 câu hỏi · khoảng 15 phút',
+                  style: TextStyle(color: Colors.white70),
+                ),
+                SizedBox(height: 12),
+                Text(
+                  'Câu trả lời chỉ được dùng để tạo kết quả minh họa trong phiên này.',
+                  style: TextStyle(color: Colors.white, height: 1.4),
+                ),
+              ],
+            ),
           ),
-        ),
-        const CareerSectionTitle('Trước khi bắt đầu'),
-        const CareerCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Bullet('Chọn câu trả lời phù hợp nhất với hiểu biết hiện tại.'),
-              _Bullet(
-                'Có thể quay lại câu trước; đáp án đã chọn vẫn được giữ trong phiên.',
-              ),
-              _Bullet(
-                'Điểm số không xác minh năng lực và không được gửi tới nhà tuyển dụng.',
-              ),
-            ],
+          const CareerSectionTitle('Trước khi bắt đầu'),
+          const CareerCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Bullet(
+                  'Chọn câu trả lời phù hợp nhất với hiểu biết hiện tại.',
+                ),
+                _Bullet(
+                  'Có thể quay lại câu trước; đáp án đã chọn vẫn được giữ trong phiên.',
+                ),
+                _Bullet(
+                  'Điểm số không xác minh năng lực và không được gửi tới nhà tuyển dụng.',
+                ),
+              ],
+            ),
           ),
-        ),
-        CheckboxListTile(
-          value: accepted,
-          onChanged: (value) => setState(() => accepted = value ?? false),
-          contentPadding: EdgeInsets.zero,
-          title: const Text(
-            'Tôi hiểu đây là bài tự đánh giá demo, không phải đánh giá AI hay chứng nhận.',
-            style: TextStyle(fontSize: 12),
+          CheckboxListTile(
+            value: accepted,
+            onChanged: (value) => setState(() => accepted = value ?? false),
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Tôi hiểu đây là bài tự đánh giá demo, không phải đánh giá AI hay chứng nhận.',
+              style: TextStyle(fontSize: 12),
+            ),
           ),
-        ),
-        const SizedBox(height: 80),
-      ],
-    ),
-  );
+          const SizedBox(height: 80),
+        ],
+      ),
+    );
+  }
 }
 
 class SkillAssessmentQuestionScreen extends ConsumerWidget {

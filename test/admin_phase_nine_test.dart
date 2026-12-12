@@ -36,6 +36,28 @@ void main() {
               'refreshToken': 'test-refresh',
             });
           }
+          if (request.path == 'admin/dashboard') {
+            return jsonResponse(200, {
+              'range': {
+                'from': '2026-01-01',
+                'to': '2026-01-31',
+                'timezone': 'UTC',
+              },
+              'overview': {
+                'users': 42,
+                'companies': 3,
+                'jobs': 5,
+                'applications': 7,
+              },
+              'userRoles': [],
+              'companyStatuses': [],
+              'employerStatuses': [],
+              'jobStatuses': [],
+              'reportStatuses': [],
+              'applicationStatuses': [],
+              'trends': [],
+            });
+          }
           expect(request.path, 'auth/me');
           return jsonResponse(200, {
             'id': 'test-id',
@@ -71,7 +93,8 @@ void main() {
       await tester.ensureVisible(find.text('Đăng nhập'));
       await tester.tap(find.text('Đăng nhập'));
       await tester.pumpAndSettle();
-      expect(find.text('Xin chào, Quản trị viên'), findsOneWidget);
+      expect(find.text('Tổng quan hệ thống'), findsOneWidget);
+      expect(find.text('42'), findsOneWidget);
     },
   );
 

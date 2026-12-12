@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_session.dart';
 import '../../student_home/student_app_shell.dart';
 import '../models/job.dart';
 import '../state/job_discovery_state.dart';
 import '../widgets/job_widgets.dart';
+import 'api_job_screens.dart';
 
 class JobSearchScreen extends ConsumerStatefulWidget {
   const JobSearchScreen({this.initialQuery, super.key});
@@ -40,6 +42,13 @@ class _JobSearchScreenState extends ConsumerState<JobSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiJobSearchScreen(initialQuery: widget.initialQuery);
+    }
     return JobScreenScaffold(
       title: 'Job Filters',
       actions: [
@@ -611,6 +620,13 @@ class JobSearchResultsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(jobDiscoveryProvider);
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiJobResultsScreen(query: state.query);
+    }
     final controller = ref.read(jobDiscoveryProvider.notifier);
     final jobs = controller.results();
     return StudentAppShell(

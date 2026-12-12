@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_session.dart';
+import 'api_admin_jobs_screen.dart';
 import '../../employer/models/employer_demo_models.dart';
 import '../../employer/state/employer_demo_state.dart';
 import '../widgets/admin_widgets.dart';
@@ -26,6 +28,13 @@ class _AdminJobsPendingScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiAdminJobsScreen();
+    }
     final pending =
         [
               ...ref.watch(employerDemoProvider).adminListings,
@@ -167,6 +176,13 @@ class AdminJobReviewDetailScreen extends ConsumerWidget {
   final String jobId;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiAdminJobsScreen(initialId: jobId);
+    }
     final job = ref.read(employerDemoProvider.notifier).listing(jobId);
     if (job == null) return _JobNotFound();
     final fields = job.fields;

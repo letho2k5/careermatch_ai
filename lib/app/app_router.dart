@@ -652,7 +652,66 @@ String? routeAccessRedirect(AuthSession? session, String path) {
       AccountRole.student => '/student-login',
     };
   }
-  return session.account!.role == role
-      ? null
-      : accountHome(session.account!.role);
+  if (session.account!.role != role) return accountHome(session.account!.role);
+
+  // Legacy screens below operate on local demo state. Keep them available to
+  // isolated previews, but send authenticated users to server-backed flows.
+  if (role == AccountRole.student) {
+    if (path == '/career/skills') return '/student-skills';
+    if (path == '/career/skill-gap' ||
+        path == '/career/skill-priority' ||
+        path.startsWith('/career/missing-skill/')) {
+      return '/career/goals';
+    }
+    if (path == '/career/resources' || path.startsWith('/career/resource/')) {
+      return '/career/roadmap';
+    }
+    if (path == '/career/progress' ||
+        path.startsWith('/career/roadmap/milestones')) {
+      return '/career/roadmap';
+    }
+    if (path == '/career/assessment/question' ||
+        path == '/career/assessment/result') {
+      return '/career/assessment';
+    }
+    final applicationStep = RegExp(
+      r'^/jobs/([^/]+)/(select-cv|application-review)$',
+    ).firstMatch(path);
+    if (applicationStep != null) return '/jobs/${applicationStep[1]}/apply';
+    final success = RegExp(r'^/applications/([^/]+)/success$').firstMatch(path);
+    if (success != null) return '/applications/${success[1]}';
+    final savedConfirmation = RegExp(r'^/jobs/([^/]+)/save-confirmation$')
+        .firstMatch(path);
+    if (savedConfirmation != null) return '/jobs/${savedConfirmation[1]}';
+    if (path == '/jobs/filters' || path == '/jobs/sort') return '/jobs/results';
+    if (path == '/jobs/suggestions') return '/jobs/search';
+  }
+  if (role == AccountRole.employer) {
+    if (path == '/employer/jobs/create/step-2' ||
+        path == '/employer/jobs/create/preview') {
+      return '/employer/jobs/create/step-1';
+    }
+    if (path == '/employer/jobs/submit' || path == '/employer/jobs/pending') {
+      return '/employer/jobs';
+    }
+    if (path == '/employer/candidates/filters') return '/employer/candidates';
+    if (path == '/employer/shortlist' || path == '/employer/interviews') {
+      return '/employer/candidates';
+    }
+    final invite = RegExp(r'^/employer/candidates/([^/]+)/invite$')
+        .firstMatch(path);
+    if (invite != null) return '/employer/candidates/${invite[1]}';
+  }
+  if (role == AccountRole.admin) {
+    final legacyJob = RegExp(r'^/admin/jobs/([^/]+)/(approve|reject)$')
+        .firstMatch(path);
+    if (legacyJob != null) return '/admin/jobs/${legacyJob[1]}/review';
+    final legacyDecision = RegExp(
+      r'^/admin/companies/([^/]+)/(approve|reject)$',
+    ).firstMatch(path);
+    if (legacyDecision != null) {
+      return '/admin/companies/${legacyDecision[1]}/review';
+    }
+  }
+  return null;
 }

@@ -4,9 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_session.dart';
 import '../models/employer_demo_models.dart';
 import '../state/employer_demo_state.dart';
 import 'employer_widgets.dart';
+import 'api_recruitment_screens.dart';
+import 'api_job_form_screen.dart';
 
 class SubmitEmployerJobScreen extends ConsumerWidget {
   const SubmitEmployerJobScreen({super.key});
@@ -143,6 +146,13 @@ class EmployerJobDetailScreen extends ConsumerWidget {
   final String jobId;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiEmployerJobDetailScreen(id: jobId);
+    }
     final item = ref
         .watch(employerDemoProvider)
         .listings
@@ -228,6 +238,13 @@ class _EditEmployerJobScreenState extends ConsumerState<EditEmployerJobScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiEmployerJobFormScreen(id: widget.jobId);
+    }
     if (_item == null) return const _NotFoundPage(title: 'Job not found');
     return EmployerPage(
       title: 'Edit job',
@@ -284,6 +301,13 @@ class EmployerCandidateListScreen extends ConsumerWidget {
   const EmployerCandidateListScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiEmployerCandidatesScreen();
+    }
     final state = ref.watch(employerDemoProvider);
     final candidates = employerDemoCandidates
         .where(
@@ -417,6 +441,13 @@ class EmployerCandidateDetailScreen extends ConsumerWidget {
   final String candidateId;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiEmployerCandidateDetailScreen(id: candidateId);
+    }
     final c = employerDemoCandidates
         .where((item) => item.id == candidateId)
         .firstOrNull;

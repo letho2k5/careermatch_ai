@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_session.dart';
+import '../../career_guidance/screens/api_skill_gap_screen.dart';
 import '../../student_profile/student_draft.dart';
 import '../models/job.dart';
 import '../widgets/job_widgets.dart';
@@ -13,6 +15,13 @@ class CompareSkillsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiJobSkillGapScreen(jobId: jobId);
+    }
     final job = demoJobs.where((item) => item.id == jobId);
     if (job.isEmpty) {
       return const JobScreenScaffold(

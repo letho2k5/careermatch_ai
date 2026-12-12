@@ -78,6 +78,58 @@ export class AdminJobsController {
   list() {
     return this.jobs.list();
   }
+  @Get(':id')
+  @ApiOperation({ summary: 'Get job for moderation' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({
+    description: 'Job details for admin review.',
+    schema: {
+      type: 'object',
+      required: ['id', 'title', 'description', 'status', 'company', 'requiredSkills'],
+      properties: {
+        id: { type: 'string', format: 'uuid' },
+        title: { type: 'string' },
+        description: { type: 'string' },
+        responsibilities: { type: 'string', nullable: true },
+        qualifications: { type: 'string', nullable: true },
+        location: { type: 'string', nullable: true },
+        employmentType: { type: 'string' },
+        workMode: { type: 'string' },
+        salaryMin: { type: 'string', nullable: true },
+        salaryMax: { type: 'string', nullable: true },
+        salaryCurrency: { type: 'string' },
+        status: { type: 'string' },
+        publishedAt: { type: 'string', format: 'date-time', nullable: true },
+        expiresAt: { type: 'string', format: 'date-time', nullable: true },
+        createdAt: { type: 'string', format: 'date-time' },
+        updatedAt: { type: 'string', format: 'date-time' },
+        company: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            displayName: { type: 'string' },
+            verificationStatus: { type: 'string' },
+          },
+        },
+        requiredSkills: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              skillId: { type: 'string', format: 'uuid' },
+              isRequired: { type: 'boolean' },
+              importance: { type: 'integer' },
+              skill: { type: 'object', properties: { id: { type: 'string', format: 'uuid' }, name: { type: 'string' } } },
+            },
+          },
+        },
+      },
+    },
+  })
+  @ApiNotFoundResponse({ description: 'Job unavailable.' })
+  detail(@Param('id', ParseUUIDPipe) id: string) {
+    return this.jobs.detail(id);
+  }
   @Post(':id/approve')
   @ApiOperation({
     summary: 'Approve a job',

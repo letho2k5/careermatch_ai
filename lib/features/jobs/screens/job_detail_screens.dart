@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_session.dart';
 import '../models/job.dart';
 import '../state/job_discovery_state.dart';
 import '../widgets/job_widgets.dart';
+import 'api_job_screens.dart';
+import 'api_matching_screens.dart';
 
 class JobDetailScreen extends ConsumerStatefulWidget {
   const JobDetailScreen({required this.jobId, super.key});
@@ -20,6 +23,13 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiJobDetailScreen(id: widget.jobId);
+    }
     final jobs = demoJobs.where((item) => item.id == widget.jobId);
     if (jobs.isEmpty) {
       return const JobScreenScaffold(
@@ -829,6 +839,13 @@ class RecommendedJobsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiRecommendedJobsScreen();
+    }
     final jobs = [demoJobs[1], demoJobs[5], demoJobs[0]];
     return JobScreenScaffold(
       title: 'Việc làm AI gợi ý cho bạn',
@@ -1047,6 +1064,13 @@ class MatchExplanationScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiMatchExplanationScreen(jobId: jobId);
+    }
     final jobs = demoJobs.where((item) => item.id == jobId);
     if (jobs.isEmpty) {
       return const JobScreenScaffold(

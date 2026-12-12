@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_session.dart';
 import '../../student_home/student_app_shell.dart';
 import '../models/job.dart';
 import '../state/job_discovery_state.dart';
 import '../widgets/job_widgets.dart';
+import 'api_job_screens.dart';
 
 enum _SavedJobFilter { all, open, closingSoon }
 
@@ -22,6 +24,13 @@ class _SavedJobsScreenState extends ConsumerState<SavedJobsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiSavedJobsScreen();
+    }
     final savedIds = ref.watch(
       jobDiscoveryProvider.select((state) => state.savedIds),
     );

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../auth/data/auth_session.dart';
 import '../auth/data/logout_action.dart';
+import '../notifications/notification_bell.dart';
 
 class StudentAppShell extends ConsumerWidget {
   const StudentAppShell({
@@ -51,10 +52,7 @@ class StudentAppShell extends ConsumerWidget {
             onPressed: () => context.push('/jobs/search'),
             icon: const Icon(Icons.search),
           ),
-        IconButton(
-          onPressed: () => _notAvailable(context),
-          icon: const Icon(Icons.notifications_none),
-        ),
+        NotificationBell(onUnavailable: () => _notAvailable(context)),
         Padding(
           padding: const EdgeInsets.only(right: 14),
           child:

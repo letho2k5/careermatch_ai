@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_session.dart';
 import '../../student_profile/student_draft.dart';
 import '../models/job.dart';
 import '../models/job_application.dart';
 import '../state/job_application_state.dart';
 import '../widgets/application_widgets.dart';
 import '../widgets/job_widgets.dart';
+import 'api_application_screens.dart';
 
 class ApplyStepOneScreen extends ConsumerStatefulWidget {
   const ApplyStepOneScreen({required this.jobId, super.key});
@@ -70,6 +72,13 @@ class _ApplyStepOneScreenState extends ConsumerState<ApplyStepOneScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiApplyScreen(jobId: widget.jobId);
+    }
     final jobs = demoJobs.where((job) => job.id == widget.jobId);
     if (jobs.isEmpty) {
       return const JobScreenScaffold(

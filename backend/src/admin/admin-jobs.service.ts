@@ -26,6 +26,22 @@ export class AdminJobsService {
       take: 100,
     });
   }
+  async detail(id: string) {
+    const job = await this.db.job.findUnique({
+      where: { id },
+      select: {
+        id: true, title: true, description: true, responsibilities: true,
+        qualifications: true, location: true, employmentType: true,
+        workMode: true, salaryMin: true, salaryMax: true, salaryCurrency: true,
+        status: true, publishedAt: true, expiresAt: true, createdAt: true,
+        updatedAt: true,
+        company: { select: { id: true, displayName: true, verificationStatus: true } },
+        requiredSkills: { select: { skillId: true, isRequired: true, importance: true, skill: { select: { id: true, name: true } } } },
+      },
+    });
+    if (!job) throw new NotFoundException('Job unavailable.');
+    return job;
+  }
   async decide(
     actorId: string,
     id: string,

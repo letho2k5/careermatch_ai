@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../auth/data/auth_session.dart';
 import '../../student_profile/student_draft.dart';
 import '../data/career_guidance_demo_data.dart';
 import '../models/career_guidance_models.dart';
 import '../state/career_guidance_state.dart';
 import '../widgets/career_widgets.dart';
+import 'api_career_goals_screen.dart';
+import 'api_roadmap_screen.dart';
 
 class CareerGoalSelectScreen extends ConsumerStatefulWidget {
   const CareerGoalSelectScreen({super.key});
@@ -29,6 +32,13 @@ class _CareerGoalSelectScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiCareerGoalsScreen();
+    }
     final filtered = careerGoals
         .where(
           (goal) => '${goal.title} ${goal.subtitle}'.toLowerCase().contains(
@@ -190,6 +200,13 @@ class CareerGoalDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiCareerGoalDetailScreen(id: goalId);
+    }
     final goal = careerGoals.where((item) => item.id == goalId).firstOrNull;
     if (goal == null) {
       return CareerPage(
@@ -392,6 +409,15 @@ class RoadmapOverviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiRoadmapScreen(
+        initialId: GoRouterState.of(context).uri.queryParameters['roadmapId'],
+      );
+    }
     final state = ref.watch(careerGuidanceProvider);
     final goal = selectedCareerGoal(state);
     if (goal == null) {
