@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../student_profile/student_draft.dart';
+import '../../auth/data/auth_session.dart';
 import '../data/career_guidance_demo_data.dart';
 import '../state/career_guidance_state.dart';
 import '../widgets/career_widgets.dart';
@@ -13,6 +14,36 @@ class CareerDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return CareerPage(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Định hướng nghề nghiệp',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 16),
+            for (final item in const [
+              ('Mục tiêu và khoảng cách kỹ năng', '/career/goals'),
+              ('Lộ trình và tài nguyên học tập', '/career/roadmap'),
+              ('Bài đánh giá năng lực', '/career/assessment'),
+              ('Kỹ năng của tôi', '/student-skills'),
+              ('Việc làm đề xuất', '/jobs/recommended'),
+            ])
+              ListTile(
+                title: Text(item.$1),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(item.$2),
+              ),
+          ],
+        ),
+      );
+    }
     final state = ref.watch(careerGuidanceProvider);
     final goal = selectedCareerGoal(state);
     final draft = ref.watch(careerDraftProvider);

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
 import '../../auth/data/logout_action.dart';
+import '../../auth/data/auth_session.dart';
+import '../../notifications/admin_api_notifications_screen.dart';
 import '../state/admin_operations_state.dart';
 import '../widgets/admin_widgets.dart';
 
@@ -294,6 +296,13 @@ class AdminNotificationsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const AdminApiNotificationsScreen();
+    }
     final state = ref.watch(adminOperationsProvider);
     final unread = state.notifications.where((item) => !item.read).length;
     return AdminPage(

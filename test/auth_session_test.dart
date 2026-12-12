@@ -42,6 +42,19 @@ void main() {
         '/applications/application-id',
       );
       expect(routeAccessRedirect(session, '/jobs/suggestions'), '/jobs/search');
+      expect(routeAccessRedirect(session, '/career/skills'), '/student-skills');
+      expect(
+        routeAccessRedirect(session, '/career/skill-gap'),
+        '/career/goals',
+      );
+      expect(
+        routeAccessRedirect(session, '/career/missing-skill/id'),
+        '/career/goals',
+      );
+      expect(
+        routeAccessRedirect(session, '/career/resources'),
+        '/career/roadmap',
+      );
       session.dispose();
     },
   );

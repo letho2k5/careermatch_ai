@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../reports/my_reports_screen.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../student_home/student_app_shell.dart';
+import '../../career_guidance/screens/api_roadmap_screen.dart';
 import '../jobs_repository.dart';
 import '../state/job_discovery_state.dart';
 import '../widgets/job_widgets.dart';
@@ -310,6 +314,17 @@ class ApiJobDetailScreen extends ConsumerWidget {
         child: const Text('Ứng tuyển'),
       ),
       actions: [
+        IconButton(
+          tooltip: 'Báo cáo việc làm',
+          onPressed: data.hasValue
+              ? () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ReportJobScreen(jobId: id),
+                  ),
+                )
+              : null,
+          icon: const Icon(Icons.outlined_flag),
+        ),
         saved.when(
           loading: () => const SizedBox(width: 48),
           error: (_, _) => IconButton(
@@ -355,6 +370,15 @@ class ApiJobDetailScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(company['displayName'] as String),
               Text(job['location'] as String? ?? 'Chưa có địa điểm'),
+              TextButton(
+                onPressed: () => context.push('/jobs/$id/match'),
+                child: const Text('Xem giải thích mức phù hợp'),
+              ),
+              TextButton(
+                onPressed: () => context.push('/jobs/$id/compare-skills'),
+                child: const Text('Đối chiếu kỹ năng'),
+              ),
+              CreateRoadmapButton(jobId: id),
               const SizedBox(height: 20),
               Text(
                 'Mô tả công việc',

@@ -9,6 +9,7 @@ import '../../auth/data/auth_session.dart';
 import '../../auth/data/logout_action.dart';
 import '../../employer/state/employer_demo_state.dart';
 import '../widgets/admin_widgets.dart';
+import 'api_admin_dashboard_screen.dart';
 
 class AdminLoginScreen extends ConsumerStatefulWidget {
   const AdminLoginScreen({super.key});
@@ -151,6 +152,13 @@ class AdminDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiAdminDashboardScreen();
+    }
     final state = ref.watch(employerDemoProvider);
     final companies = state.companyApplications
         .where((item) => item.status == 'Chờ duyệt')

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_session.dart';
+import 'api_admin_reports_screen.dart';
 import '../state/admin_operations_state.dart';
 import '../widgets/admin_widgets.dart';
 
@@ -26,6 +28,13 @@ class _AdminReportsScreenState extends ConsumerState<AdminReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiAdminReportsScreen();
+    }
     final all = ref.watch(adminOperationsProvider).reports;
     final reports = all.where((report) {
       final statusMatches = _filter == 'Tất cả' || report.status == _filter;
@@ -211,6 +220,13 @@ class _AdminReportDetailScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiAdminReportDetailScreen(id: widget.reportId);
+    }
     final matches = ref
         .watch(adminOperationsProvider)
         .reports

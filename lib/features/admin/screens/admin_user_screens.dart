@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_buttons.dart';
+import '../../auth/data/auth_session.dart';
 import '../state/admin_operations_state.dart';
 import '../widgets/admin_widgets.dart';
+import 'api_admin_users_screen.dart';
 
 class AdminUsersScreen extends ConsumerStatefulWidget {
   const AdminUsersScreen({super.key});
@@ -26,6 +28,13 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return const ApiAdminUsersScreen();
+    }
     final users = ref.watch(adminOperationsProvider).users.where((user) {
       final query = _search.text.trim().toLowerCase();
       return (_role == 'Tất cả' || user.role == _role) &&
@@ -195,6 +204,13 @@ class AdminUserDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).exists(authSessionProvider) &&
+        ref.read(authSessionProvider).phase == SessionPhase.signedIn) {
+      return ApiAdminUserDetailScreen(id: userId);
+    }
     final controller = ref.read(adminOperationsProvider.notifier);
     final matches = ref
         .watch(adminOperationsProvider)

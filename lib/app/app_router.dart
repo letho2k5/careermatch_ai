@@ -657,6 +657,23 @@ String? routeAccessRedirect(AuthSession? session, String path) {
   // Legacy screens below operate on local demo state. Keep them available to
   // isolated previews, but send authenticated users to server-backed flows.
   if (role == AccountRole.student) {
+    if (path == '/career/skills') return '/student-skills';
+    if (path == '/career/skill-gap' ||
+        path == '/career/skill-priority' ||
+        path.startsWith('/career/missing-skill/')) {
+      return '/career/goals';
+    }
+    if (path == '/career/resources' || path.startsWith('/career/resource/')) {
+      return '/career/roadmap';
+    }
+    if (path == '/career/progress' ||
+        path.startsWith('/career/roadmap/milestones')) {
+      return '/career/roadmap';
+    }
+    if (path == '/career/assessment/question' ||
+        path == '/career/assessment/result') {
+      return '/career/assessment';
+    }
     final applicationStep = RegExp(
       r'^/jobs/([^/]+)/(select-cv|application-review)$',
     ).firstMatch(path);
@@ -684,6 +701,17 @@ String? routeAccessRedirect(AuthSession? session, String path) {
     final invite = RegExp(r'^/employer/candidates/([^/]+)/invite$')
         .firstMatch(path);
     if (invite != null) return '/employer/candidates/${invite[1]}';
+  }
+  if (role == AccountRole.admin) {
+    final legacyJob = RegExp(r'^/admin/jobs/([^/]+)/(approve|reject)$')
+        .firstMatch(path);
+    if (legacyJob != null) return '/admin/jobs/${legacyJob[1]}/review';
+    final legacyDecision = RegExp(
+      r'^/admin/companies/([^/]+)/(approve|reject)$',
+    ).firstMatch(path);
+    if (legacyDecision != null) {
+      return '/admin/companies/${legacyDecision[1]}/review';
+    }
   }
   return null;
 }

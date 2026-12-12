@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/data/auth_session.dart';
 import '../../auth/data/logout_action.dart';
+import '../../notifications/notification_bell.dart';
 
 class EmployerPage extends ConsumerWidget {
   const EmployerPage({
@@ -70,16 +71,14 @@ class EmployerPage extends ConsumerWidget {
         ),
         actions: [
           if (showNavigation)
-            IconButton(
-              tooltip: 'Thông báo',
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+            NotificationBell(
+              onUnavailable: () => ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text(
                     'Thông báo nhà tuyển dụng chưa có trong bản demo.',
                   ),
                 ),
               ),
-              icon: const Icon(Icons.notifications_none, size: 21),
             ),
           if (showNavigation)
             Padding(
