@@ -17,6 +17,7 @@ itself. For an Android device connected over USB, configure `adb reverse` for
 port 3001, or build with an API base URL reachable from the device. No physical
 device or matched-size Figma screenshot comparison is asserted here.
 
-Career guidance, matching, notifications and admin screens require their own
-integration and must not be treated as verified backend workflows based on this
-document.
+Career guidance, matching, notifications and admin integrations were extended
+in Commit 49. See [the current integration matrix](integration-matrix.md) and
+[Phase 49 limitations](phase-49-limitations.md). Their live backend workflows
+remain unverified; the mock tests described there are not live evidence.
