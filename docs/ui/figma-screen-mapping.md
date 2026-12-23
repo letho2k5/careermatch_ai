@@ -16,36 +16,36 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | Page 1 | ST-08 - Student Login | `12:636` | `mobile-expo/Auth.tsx` | `login` | IN PROGRESS | Expo Web 390×844 | Frame Figma cao 988; trạng thái dữ liệu khác, còn sai vị trí, biểu tượng và nội dung demo; chưa kiểm tra iPhone |
 | Page 1 | ST-09 - Forgot Password | `12:818` | `mobile-expo/Auth.tsx` | `forgot` | IN PROGRESS | Chưa chụp | Cần so sánh runtime và hoàn thiện chi tiết |
 | Page 1 | ST-10 - Reset Password | `12:887` | `mobile-expo/Auth.tsx` | `reset` | IN PROGRESS | Chưa chụp | Cần so sánh runtime và hoàn thiện chi tiết |
-| Page 1 | ST-11 - Student Home First Visit | `12:997` | `mobile-expo/Student.tsx` | `student-home` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-12 - Profile Setup 1 | `12:1465` | `mobile-expo/Student.tsx` | `profile-one` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-13 - Profile Setup 2 | `12:1201` | `mobile-expo/Student.tsx` | `profile-two` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-14 - Education Form | `12:1673` | `mobile-expo/Student.tsx` | `education` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-15 - Skills Form | `12:1877` | `mobile-expo/Student.tsx` | `skills` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-16 - Experience Form | `12:2087` | `mobile-expo/Student.tsx` | `experience` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-11 - Student Home First Visit | `12:997` | `mobile-expo/Student.tsx` | `student-home` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
+| Page 1 | ST-12 - Profile Setup 1 | `12:1465` | `mobile-expo/Student.tsx` | `profile-one` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
+| Page 1 | ST-13 - Profile Setup 2 | `12:1201` | `mobile-expo/Student.tsx` | `profile-two` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
+| Page 1 | ST-14 - Education Form | `12:1673` | `mobile-expo/Student.tsx` | `education` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
+| Page 1 | ST-15 - Skills Form | `12:1877` | `mobile-expo/Student.tsx` | `skills` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
+| Page 1 | ST-16 - Experience Form | `12:2087` | `mobile-expo/Student.tsx` | `experience` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
 | Page 1 | ST-17 - Upload CV | `12:2294` | `mobile-expo/Cv.tsx` | `cv-upload` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | ST-18 - CV Upload Progress | `12:2483` | `mobile-expo/Cv.tsx` | `cv-progress` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | ST-19 - CV Analysis Result | `12:2706` | `mobile-expo/Cv.tsx` | `cv-result` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | ST-20 - Edit Extracted Skills | `12:2933` | `mobile-expo/Cv.tsx` | `cv-skills` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-01 - Job Home | `13:3180` | `mobile-expo/Jobs.tsx` | `jobs-home` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-02 - Job Search | `13:3522` | `mobile-expo/Jobs.tsx` | `jobs-search` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-03 - Search Suggestions | `13:4349` | `mobile-expo/Jobs.tsx` | `jobs-suggestions` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-04 - Search Results | `13:3759` | `mobile-expo/Jobs.tsx` | `jobs-results` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-05 - Filter Jobs | `13:4079` | `mobile-expo/Jobs.tsx` | `jobs-filters` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-06 - Sort Jobs | `13:4759` | `mobile-expo/Jobs.tsx` | `jobs-sort` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-07 - Job Detail | `13:4537` | `mobile-expo/Jobs.tsx` | `job-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-08 - Company Detail | `13:4911` | `mobile-expo/Jobs.tsx` | `company-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-09 - Recommended Jobs | `13:5130` | `mobile-expo/Jobs.tsx` | `jobs-recommended` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-10 - Match Explanation | `13:5401` | `mobile-expo/Jobs.tsx` | `job-match` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-11 - Compare Skills | `13:5600` | `mobile-expo/Jobs.tsx` | `compare-skills` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-12 - Saved Jobs | `13:5829` | `mobile-expo/Jobs.tsx` | `jobs-saved` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-13 - Save Confirmation | `13:6075` | `mobile-expo/Jobs.tsx` | `save-confirmation` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-14 - Apply Step 1 | `13:6195` | `mobile-expo/Apply.tsx` | `apply-step` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-15 - Select CV | `13:6342` | `mobile-expo/Apply.tsx` | `apply-cv` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-16 - Application Review | `13:6502` | `mobile-expo/Apply.tsx` | `apply-review` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-17 - Apply Success | `13:6714` | `mobile-expo/Apply.tsx` | `apply-success` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-18 - My Applications | `13:6812` | `mobile-expo/Apply.tsx` | `applications` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-19 - Application Detail | `13:7058` | `mobile-expo/Apply.tsx` | `application-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | JB-20 - Application Status Timeline | `13:7253` | `mobile-expo/Apply.tsx` | `application-timeline` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-01 - Job Home | `13:3180` | `mobile-expo/Jobs.tsx` | `jobs-home` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-02 - Job Search | `13:3522` | `mobile-expo/Jobs.tsx` | `jobs-search` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-03 - Search Suggestions | `13:4349` | `mobile-expo/Jobs.tsx` | `jobs-suggestions` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-04 - Search Results | `13:3759` | `mobile-expo/Jobs.tsx` | `jobs-results` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-05 - Filter Jobs | `13:4079` | `mobile-expo/Jobs.tsx` | `jobs-filters` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-06 - Sort Jobs | `13:4759` | `mobile-expo/Jobs.tsx` | `jobs-sort` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-07 - Job Detail | `13:4537` | `mobile-expo/Jobs.tsx` | `job-detail` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-08 - Company Detail | `13:4911` | `mobile-expo/Jobs.tsx` | `company-detail` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-09 - Recommended Jobs | `13:5130` | `mobile-expo/Jobs.tsx` | `jobs-recommended` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-10 - Match Explanation | `13:5401` | `mobile-expo/Jobs.tsx` | `job-match` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-11 - Compare Skills | `13:5600` | `mobile-expo/Jobs.tsx` | `compare-skills` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-12 - Saved Jobs | `13:5829` | `mobile-expo/Jobs.tsx` | `jobs-saved` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-13 - Save Confirmation | `13:6075` | `mobile-expo/Jobs.tsx` | `save-confirmation` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-14 - Apply Step 1 | `13:6195` | `mobile-expo/Apply.tsx` | `apply-step` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-15 - Select CV | `13:6342` | `mobile-expo/Apply.tsx` | `apply-cv` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-16 - Application Review | `13:6502` | `mobile-expo/Apply.tsx` | `apply-review` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-17 - Apply Success | `13:6714` | `mobile-expo/Apply.tsx` | `apply-success` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-18 - My Applications | `13:6812` | `mobile-expo/Apply.tsx` | `applications` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-19 - Application Detail | `13:7058` | `mobile-expo/Apply.tsx` | `application-detail` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-20 - Application Status Timeline | `13:7253` | `mobile-expo/Apply.tsx` | `application-timeline` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
 | Page 1 | CG-01 - Career Dashboard | `202:2` | `mobile-expo/Career.tsx` | `career-home` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | CG-02 - Skill Overview | `85:5289` | `mobile-expo/Career.tsx` | `career-skills` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | CG-03 - Skill Gap Summary | `85:6726` | `mobile-expo/Career.tsx` | `career-gap` | Bản đầu | Chưa chụp | Chưa so sánh runtime |

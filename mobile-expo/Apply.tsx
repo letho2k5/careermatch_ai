@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import Text from './theme/FigmaText';
 
 export type ApplyPage = 'apply-step' | 'apply-cv' | 'apply-review' | 'apply-success' | 'applications' | 'application-detail' | 'application-timeline';
 export type DemoApplication = { id: string; jobId: string; title: string; company: string; name: string; email: string; phone: string; university: string; availability: string; cvName: string; cvSize: number; cover: string; createdAt: string };
