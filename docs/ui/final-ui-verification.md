@@ -13,6 +13,7 @@ Ngày 2026-12-24. Đây không phải báo cáo hoàn thành pixel-perfect.
 | Metro | `expo start --offline --port 8091` khởi động; yêu cầu bundle Android và iOS lần lượt trả HTTP 200. Điều này không chứng minh chạy trên thiết bị. |
 | Thiết bị / responsive | Android: không có thiết bị ADB; iOS: chưa có ảnh runtime. Chưa xác minh bảy viewport, bàn phím hoặc font scaling. |
 | Font | Roboto Flex variable và giấy phép OFL đã được thêm; ST-01 và ST-02 dùng font qua `expo-font`. Chưa xác minh font được tải và hiển thị trên thiết bị. |
+| Asset ST-02 | Tám icon SVG xuất từ Figma được đưa vào `assets/figma-icons` và dùng qua `expo-image`. Chưa xác minh SVG được vẽ đúng trên iOS. |
 | Lint / test | `mobile-expo/package.json` chưa khai báo script lint hoặc test. Chưa có kết quả unit, component, navigation hay API integration test. |
 | Backend | Không thấy API client, secure storage hoặc authentication thật trong mã Expo được kiểm tra. Chưa chạy backend regression; dữ liệu Expo hiện là demo. |
 
