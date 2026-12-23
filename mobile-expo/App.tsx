@@ -6,8 +6,9 @@ import Auth, { AuthPage } from './Auth';
 import Student, { StudentPage } from './Student';
 import Employer, { EmployerPage } from './Employer';
 import Admin, { AdminPage } from './Admin';
+import { figmaCanvas, figmaColors } from './theme/figmaTokens';
 
-const colors = { background: '#f7f9fb', navy: '#002549', blue: '#0051d5', text: '#43474f', muted: '#73777f' };
+const colors = { background: figmaCanvas, navy: figmaColors.primary, blue: figmaColors.secondary, text: figmaColors.onSurfaceVariant, muted: figmaColors.outline };
 
 function Splash() {
   return <SafeAreaView style={styles.page}>
