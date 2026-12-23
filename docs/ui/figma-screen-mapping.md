@@ -1,6 +1,6 @@
 # Đối chiếu màn hình Figma và Expo
 
-Kiểm kê từ metadata Figma page `0:1` trong phiên này: 100 frame tên ST/JB/CG/EM/AD, mỗi nhóm 20. Metadata còn chứa các layer con; số lượng ở đây không phải tổng số layer hoặc tất cả frame có thể có trên mọi page.
+Kiểm kê từ metadata Figma page `0:1` trong phiên này: 100 frame tên ST/JB/CG/EM/AD, mỗi nhóm 20, cùng một frame design system `451:64`. Page `low-fi` có 202 frame trực tiếp khác, gồm bản sao, biến thể và một container không có mã; xem [kiểm kê low-fi](figma-lowfi-inventory.md). Metadata còn chứa nhiều layer con; số lượng frame trực tiếp không phải tổng số layer.
 
 Các route dưới đây là giá trị state nội bộ, không phải URL hoặc Expo Router. Mapping được đối chiếu tên và code hiện có; không xác nhận độ đúng của toàn bộ tương tác hoặc giao diện. Splash là trạng thái khởi động, không phải route riêng. Tất cả các hàng chưa có so sánh screenshot Android/iOS trong phiên này.
 
