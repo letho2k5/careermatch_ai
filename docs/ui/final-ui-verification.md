@@ -9,9 +9,10 @@ Ngày 2026-12-24. Đây không phải báo cáo hoàn thành pixel-perfect.
 | Screenshot runtime | 0 ảnh iOS / Android trong phiên; 0 so sánh pixel. |
 | TypeScript | `npx.cmd tsc --noEmit`: exit 0 sau sửa Splash. |
 | Expo Doctor | `npx.cmd --yes expo-doctor`: 20/20 checks passed, exit 0, khi chạy với quyền phù hợp để ghi cache. |
-| Dependency | `npx.cmd expo install --check`: Dependencies are up to date, exit 0 khi chạy với quyền phù hợp để ghi cache. |
+| Dependency | `npx.cmd expo install --check`: Dependencies are up to date, exit 0 sau khi thêm `expo-font`. `npm audit --omit=dev`: exit 1, 3 moderate trong chuỗi `expo` → `@expo/fingerprint` → `minimatch`; chưa áp dụng `--force`. |
 | Metro | `expo start --offline --port 8091` khởi động; yêu cầu bundle Android và iOS lần lượt trả HTTP 200. Điều này không chứng minh chạy trên thiết bị. |
 | Thiết bị / responsive | Android: không có thiết bị ADB; iOS: chưa có ảnh runtime. Chưa xác minh bảy viewport, bàn phím hoặc font scaling. |
+| Font | Roboto Flex variable và giấy phép OFL đã được thêm; ST-01 và ST-02 dùng font qua `expo-font`. Chưa xác minh font được tải và hiển thị trên thiết bị. |
 | Lint / test | `mobile-expo/package.json` chưa khai báo script lint hoặc test. Chưa có kết quả unit, component, navigation hay API integration test. |
 | Backend | Không thấy API client, secure storage hoặc authentication thật trong mã Expo được kiểm tra. Chưa chạy backend regression; dữ liệu Expo hiện là demo. |
 

@@ -23,4 +23,4 @@ Nhóm quản trị có bản đầu AD-01 đến AD-20, truy cập bằng liên 
 
 3. Kết nối máy tính và điện thoại vào cùng mạng và mở dự án từ mã QR bằng Expo Go. Nếu mạng LAN không kết nối được, xem hướng dẫn kết nối của Expo CLI.
 
-Ảnh logo, Welcome và ảnh hồ sơ trong onboarding là asset tải từ frame Figma. Biểu tượng, hiệu ứng nền và font Roboto Flex vẫn cần đối chiếu và hoàn thiện. Chưa có so sánh ảnh chụp runtime với Figma nên chưa xác nhận độ giống pixel.
+Ảnh logo, Welcome và ảnh hồ sơ trong onboarding là asset tải từ frame Figma. Roboto Flex được tải từ Google Fonts theo giấy phép OFL và hiện áp dụng cho Splash và Welcome. Các màn còn lại, biểu tượng và hiệu ứng nền vẫn cần đối chiếu và hoàn thiện. Chưa có so sánh ảnh chụp runtime với Figma nên chưa xác nhận độ giống pixel.

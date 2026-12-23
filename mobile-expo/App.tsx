@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text as NativeText, TextProps, View } from 'react-native';
 import Onboarding, { OnboardingPage } from './Onboarding';
 import Auth, { AuthPage } from './Auth';
 import Student, { StudentPage } from './Student';
@@ -9,6 +10,10 @@ import Admin, { AdminPage } from './Admin';
 import { figmaCanvas, figmaColors } from './theme/figmaTokens';
 
 const colors = { background: figmaCanvas, navy: figmaColors.primary, blue: figmaColors.secondary, text: figmaColors.onSurfaceVariant, muted: figmaColors.outline };
+
+function Text({ style, ...props }: TextProps) {
+  return <NativeText {...props} style={[{ fontFamily: 'RobotoFlex' }, style]} />;
+}
 
 function Splash() {
   return <SafeAreaView style={styles.page}>
@@ -49,13 +54,15 @@ function Welcome({ onStart, onLogin, onAdmin }: { onStart: () => void; onLogin: 
 }
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({ RobotoFlex: require('./assets/fonts/RobotoFlex.ttf') });
   const [ready, setReady] = useState(false);
   const [page, setPage] = useState<'welcome' | OnboardingPage | AuthPage | StudentPage | EmployerPage | AdminPage>('welcome');
-  useEffect(() => { const timer = setTimeout(() => setReady(true), 2000); return () => clearTimeout(timer); }, []);
+  useEffect(() => { if (!fontsLoaded && !fontError) return; const timer = setTimeout(() => setReady(true), 2000); return () => clearTimeout(timer); }, [fontsLoaded, fontError]);
   const isOnboarding = page === 'onboarding-one' || page === 'onboarding-two' || page === 'choose-role';
   const isAdmin = page === 'admin-login' || page === 'admin-dashboard' || page === 'admin-companies' || page === 'admin-company-review' || page === 'admin-company-approve' || page === 'admin-company-reject' || page === 'admin-jobs' || page === 'admin-job-review' || page === 'admin-job-approve' || page === 'admin-job-reject' || page === 'admin-users' || page === 'admin-user-detail' || page === 'admin-reports' || page === 'admin-report-detail' || page === 'admin-skills' || page === 'admin-notifications' || page === 'admin-settings' || page === 'admin-empty' || page === 'admin-error' || page === 'admin-success';
   const isEmployer = page === 'employer-login' || page === 'employer-signup' || page === 'employer-setup' || page === 'employer-company' || page === 'employer-verification' || page === 'employer-dashboard' || page === 'employer-jobs' || page === 'employer-create-one' || page === 'employer-create-two' || page === 'employer-job-preview' || page === 'employer-job-submit' || page === 'employer-job-pending' || page === 'employer-job-detail' || page === 'employer-job-edit' || page === 'employer-candidates' || page === 'employer-candidate-filters' || page === 'employer-candidate-detail' || page === 'employer-shortlist' || page === 'employer-interview-invite' || page === 'employer-interviews';
   const isStudent = page === 'student-home' || page === 'profile-one' || page === 'profile-two' || page === 'education' || page === 'skills' || page === 'experience' || page === 'cv-upload' || page === 'cv-progress' || page === 'cv-result' || page === 'cv-skills' || page === 'jobs-home' || page === 'jobs-search' || page === 'jobs-suggestions' || page === 'jobs-results' || page === 'jobs-filters' || page === 'jobs-sort' || page === 'job-detail' || page === 'company-detail' || page === 'jobs-recommended' || page === 'job-match' || page === 'compare-skills' || page === 'jobs-saved' || page === 'save-confirmation' || page === 'apply-step' || page === 'apply-cv' || page === 'apply-review' || page === 'apply-success' || page === 'applications' || page === 'application-detail' || page === 'application-timeline' || page === 'career-home' || page === 'career-skills' || page === 'career-gap' || page === 'career-missing' || page === 'career-priority' || page === 'career-resources' || page === 'career-resource' || page === 'career-goals' || page === 'career-goal-detail' || page === 'career-roadmap' || page === 'career-milestones' || page === 'career-milestone-detail' || page === 'career-progress' || page === 'assessment-intro' || page === 'assessment-question' || page === 'assessment-result' || page === 'career-interview' || page === 'interview-question' || page === 'interview-feedback' || page === 'career-privacy';
+  if (!fontsLoaded && !fontError) return null;
   return <><StatusBar style="dark" />{!ready ? <Splash /> : page === 'welcome' ? <Welcome onStart={() => setPage('onboarding-one')} onLogin={() => setPage('login')} onAdmin={() => setPage('admin-login')} /> : isOnboarding ? <Onboarding page={page} navigate={setPage} onStudent={() => setPage('signup')} onEmployer={() => setPage('employer-login')} /> : isStudent ? <Student page={page} navigate={setPage} onExit={() => setPage('welcome')} /> : isEmployer ? <Employer page={page} navigate={setPage} onExit={() => setPage('choose-role')} /> : isAdmin ? <Admin page={page} navigate={setPage} onExit={() => setPage('welcome')} /> : <Auth page={page} navigate={setPage} onDemo={() => setPage('student-home')} />}</>;
 }
 
