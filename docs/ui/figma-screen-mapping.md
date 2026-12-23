@@ -7,15 +7,15 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | Page Figma | Frame | Node ID | Màn Expo / file | State điều hướng | UI | Screenshot | Sai lệch còn lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Page 1 | ST-01 - Splash | `12:93` | `mobile-expo/App.tsx` | `splash (startup)` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-02 - Welcome | `12:2` | `mobile-expo/App.tsx` | `welcome` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-02 - Welcome | `12:2` | `mobile-expo/App.tsx` | `welcome` | IN PROGRESS | Expo Web 390×844 | Chưa so sánh cùng chiều cao frame và trạng thái; chưa kiểm tra iPhone |
 | Page 1 | ST-03 - Onboarding 1 | `12:285` | `mobile-expo/Onboarding.tsx` | `onboarding-one` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | ST-04 - Onboarding 2 | `12:142` | `mobile-expo/Onboarding.tsx` | `onboarding-two` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | ST-05 - Choose Role | `12:388` | `mobile-expo/Onboarding.tsx` | `choose-role` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-06 - Student Sign Up | `12:495` | `mobile-expo/Auth.tsx` | `signup` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-07 - Email Verification | `12:727` | `mobile-expo/Auth.tsx` | `verify` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-08 - Student Login | `12:636` | `mobile-expo/Auth.tsx` | `login` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-09 - Forgot Password | `12:818` | `mobile-expo/Auth.tsx` | `forgot` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-10 - Reset Password | `12:887` | `mobile-expo/Auth.tsx` | `reset` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-06 - Student Sign Up | `12:495` | `mobile-expo/Auth.tsx` | `signup` | IN PROGRESS | Chưa chụp | Cần so sánh runtime và hoàn thiện chi tiết |
+| Page 1 | ST-07 - Email Verification | `12:727` | `mobile-expo/Auth.tsx` | `verify` | IN PROGRESS | Chưa chụp | Cần so sánh runtime; xác minh là UI demo |
+| Page 1 | ST-08 - Student Login | `12:636` | `mobile-expo/Auth.tsx` | `login` | IN PROGRESS | Expo Web 390×844 | Frame Figma cao 988; trạng thái dữ liệu khác, còn sai vị trí, biểu tượng và nội dung demo; chưa kiểm tra iPhone |
+| Page 1 | ST-09 - Forgot Password | `12:818` | `mobile-expo/Auth.tsx` | `forgot` | IN PROGRESS | Chưa chụp | Cần so sánh runtime và hoàn thiện chi tiết |
+| Page 1 | ST-10 - Reset Password | `12:887` | `mobile-expo/Auth.tsx` | `reset` | IN PROGRESS | Chưa chụp | Cần so sánh runtime và hoàn thiện chi tiết |
 | Page 1 | ST-11 - Student Home First Visit | `12:997` | `mobile-expo/Student.tsx` | `student-home` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | ST-12 - Profile Setup 1 | `12:1465` | `mobile-expo/Student.tsx` | `profile-one` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | ST-13 - Profile Setup 2 | `12:1201` | `mobile-expo/Student.tsx` | `profile-two` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
