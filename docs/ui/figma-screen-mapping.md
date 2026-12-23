@@ -20,12 +20,12 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | Page 1 | ST-12 - Profile Setup 1 | `12:1465` | `mobile-expo/Student.tsx` | `profile-one` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
 | Page 1 | ST-13 - Profile Setup 2 | `12:1201` | `mobile-expo/Student.tsx` | `profile-two` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
 | Page 1 | ST-14 - Education Form | `12:1673` | `mobile-expo/Student.tsx` | `education` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
-| Page 1 | ST-15 - Skills Form | `12:1877` | `mobile-expo/Student.tsx` | `skills` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
+| Page 1 | ST-15 - Skills Form | `12:1877` | `mobile-expo/Student.tsx` | `skills` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout updated from Figma; demo data and runtime visual verification remain |
 | Page 1 | ST-16 - Experience Form | `12:2087` | `mobile-expo/Student.tsx` | `experience` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
-| Page 1 | ST-17 - Upload CV | `12:2294` | `mobile-expo/Cv.tsx` | `cv-upload` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-18 - CV Upload Progress | `12:2483` | `mobile-expo/Cv.tsx` | `cv-progress` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-19 - CV Analysis Result | `12:2706` | `mobile-expo/Cv.tsx` | `cv-result` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-20 - Edit Extracted Skills | `12:2933` | `mobile-expo/Cv.tsx` | `cv-skills` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-17 - Upload CV | `12:2294` | `mobile-expo/Cv.tsx` | `cv-upload` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout updated from Figma; demo data and runtime visual verification remain |
+| Page 1 | ST-18 - CV Upload Progress | `12:2483` | `mobile-expo/Cv.tsx` | `cv-progress` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout updated from Figma; demo data and runtime visual verification remain |
+| Page 1 | ST-19 - CV Analysis Result | `12:2706` | `mobile-expo/Cv.tsx` | `cv-result` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout updated from Figma; demo data and runtime visual verification remain |
+| Page 1 | ST-20 - Edit Extracted Skills | `12:2933` | `mobile-expo/Cv.tsx` | `cv-skills` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout updated from Figma; demo data and runtime visual verification remain |
 | Page 1 | JB-01 - Job Home | `13:3180` | `mobile-expo/Jobs.tsx` | `jobs-home` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
 | Page 1 | JB-02 - Job Search | `13:3522` | `mobile-expo/Jobs.tsx` | `jobs-search` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
 | Page 1 | JB-03 - Search Suggestions | `13:4349` | `mobile-expo/Jobs.tsx` | `jobs-suggestions` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
