@@ -1,0 +1,108 @@
+# Đối chiếu màn hình Figma và Expo
+
+Kiểm kê từ metadata Figma page `0:1` trong phiên này: 100 frame tên ST/JB/CG/EM/AD, mỗi nhóm 20. Metadata còn chứa các layer con; số lượng ở đây không phải tổng số layer hoặc tất cả frame có thể có trên mọi page.
+
+Các route dưới đây là giá trị state nội bộ, không phải URL hoặc Expo Router. Mapping được đối chiếu tên và code hiện có; không xác nhận độ đúng của toàn bộ tương tác hoặc giao diện. Splash là trạng thái khởi động, không phải route riêng. Tất cả các hàng chưa có so sánh screenshot Android/iOS trong phiên này.
+
+| Page Figma | Frame | Node ID | Màn Expo / file | State điều hướng | UI | Screenshot | Sai lệch còn lại |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Page 1 | ST-01 - Splash | `12:93` | `mobile-expo/App.tsx` | `splash (startup)` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-02 - Welcome | `12:2` | `mobile-expo/App.tsx` | `welcome` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-03 - Onboarding 1 | `12:285` | `mobile-expo/Onboarding.tsx` | `onboarding-one` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-04 - Onboarding 2 | `12:142` | `mobile-expo/Onboarding.tsx` | `onboarding-two` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-05 - Choose Role | `12:388` | `mobile-expo/Onboarding.tsx` | `choose-role` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-06 - Student Sign Up | `12:495` | `mobile-expo/Auth.tsx` | `signup` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-07 - Email Verification | `12:727` | `mobile-expo/Auth.tsx` | `verify` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-08 - Student Login | `12:636` | `mobile-expo/Auth.tsx` | `login` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-09 - Forgot Password | `12:818` | `mobile-expo/Auth.tsx` | `forgot` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-10 - Reset Password | `12:887` | `mobile-expo/Auth.tsx` | `reset` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-11 - Student Home First Visit | `12:997` | `mobile-expo/Student.tsx` | `student-home` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-12 - Profile Setup 1 | `12:1465` | `mobile-expo/Student.tsx` | `profile-one` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-13 - Profile Setup 2 | `12:1201` | `mobile-expo/Student.tsx` | `profile-two` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-14 - Education Form | `12:1673` | `mobile-expo/Student.tsx` | `education` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-15 - Skills Form | `12:1877` | `mobile-expo/Student.tsx` | `skills` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-16 - Experience Form | `12:2087` | `mobile-expo/Student.tsx` | `experience` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-17 - Upload CV | `12:2294` | `mobile-expo/Cv.tsx` | `cv-upload` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-18 - CV Upload Progress | `12:2483` | `mobile-expo/Cv.tsx` | `cv-progress` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-19 - CV Analysis Result | `12:2706` | `mobile-expo/Cv.tsx` | `cv-result` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-20 - Edit Extracted Skills | `12:2933` | `mobile-expo/Cv.tsx` | `cv-skills` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-01 - Job Home | `13:3180` | `mobile-expo/Jobs.tsx` | `jobs-home` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-02 - Job Search | `13:3522` | `mobile-expo/Jobs.tsx` | `jobs-search` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-03 - Search Suggestions | `13:4349` | `mobile-expo/Jobs.tsx` | `jobs-suggestions` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-04 - Search Results | `13:3759` | `mobile-expo/Jobs.tsx` | `jobs-results` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-05 - Filter Jobs | `13:4079` | `mobile-expo/Jobs.tsx` | `jobs-filters` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-06 - Sort Jobs | `13:4759` | `mobile-expo/Jobs.tsx` | `jobs-sort` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-07 - Job Detail | `13:4537` | `mobile-expo/Jobs.tsx` | `job-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-08 - Company Detail | `13:4911` | `mobile-expo/Jobs.tsx` | `company-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-09 - Recommended Jobs | `13:5130` | `mobile-expo/Jobs.tsx` | `jobs-recommended` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-10 - Match Explanation | `13:5401` | `mobile-expo/Jobs.tsx` | `job-match` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-11 - Compare Skills | `13:5600` | `mobile-expo/Jobs.tsx` | `compare-skills` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-12 - Saved Jobs | `13:5829` | `mobile-expo/Jobs.tsx` | `jobs-saved` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-13 - Save Confirmation | `13:6075` | `mobile-expo/Jobs.tsx` | `save-confirmation` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-14 - Apply Step 1 | `13:6195` | `mobile-expo/Apply.tsx` | `apply-step` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-15 - Select CV | `13:6342` | `mobile-expo/Apply.tsx` | `apply-cv` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-16 - Application Review | `13:6502` | `mobile-expo/Apply.tsx` | `apply-review` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-17 - Apply Success | `13:6714` | `mobile-expo/Apply.tsx` | `apply-success` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-18 - My Applications | `13:6812` | `mobile-expo/Apply.tsx` | `applications` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-19 - Application Detail | `13:7058` | `mobile-expo/Apply.tsx` | `application-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | JB-20 - Application Status Timeline | `13:7253` | `mobile-expo/Apply.tsx` | `application-timeline` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-01 - Career Dashboard | `202:2` | `mobile-expo/Career.tsx` | `career-home` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-02 - Skill Overview | `85:5289` | `mobile-expo/Career.tsx` | `career-skills` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-03 - Skill Gap Summary | `85:6726` | `mobile-expo/Career.tsx` | `career-gap` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-04 - Missing Skill Detail | `85:5951` | `mobile-expo/Career.tsx` | `career-missing` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-05 - Skill Priority | `85:5591` | `mobile-expo/Career.tsx` | `career-priority` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-06 - Learning Resources | `85:6983` | `mobile-expo/CareerLearning.tsx` | `career-resources` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-07 - Learning Resource Detail | `85:6163` | `mobile-expo/CareerLearning.tsx` | `career-resource` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-08 - Career Goal Select | `85:6440` | `mobile-expo/CareerLearning.tsx` | `career-goals` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-09 - Career Goal Detail | `85:7613` | `mobile-expo/CareerLearning.tsx` | `career-goal-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-10 - Roadmap Overview | `85:7276` | `mobile-expo/CareerLearning.tsx` | `career-roadmap` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-11 - Roadmap Milestone | `85:7895` | `mobile-expo/CareerAssessment.tsx` | `career-milestones` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-12 - Milestone Detail | `85:8108` | `mobile-expo/CareerAssessment.tsx` | `career-milestone-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-13 - Progress Tracking | `85:8323` | `mobile-expo/CareerAssessment.tsx` | `career-progress` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-14 - Skill Assessment Intro | `85:8795` | `mobile-expo/CareerAssessment.tsx` | `assessment-intro` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-15 - Skill Assessment Question | `85:8633` | `mobile-expo/CareerAssessment.tsx` | `assessment-question` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-16 - Skill Assessment Result | `85:8964` | `mobile-expo/CareerAssessment.tsx` | `assessment-result` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-17 - Interview Practice Intro | `85:9137` | `mobile-expo/CareerInterview.tsx` | `career-interview` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-18 - Interview Question | `85:9349` | `mobile-expo/CareerInterview.tsx` | `interview-question` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-19 - Interview Feedback | `85:9502` | `mobile-expo/CareerInterview.tsx` | `interview-feedback` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-20 - AI Limitations & Privacy | `85:9727` | `mobile-expo/CareerInterview.tsx` | `career-privacy` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-01 - Employer Sign Up | `50:136` | `mobile-expo/Employer.tsx` | `employer-signup` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-02 - Employer Login | `50:2` | `mobile-expo/Employer.tsx` | `employer-login` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-03 - Company Setup | `50:560` | `mobile-expo/Employer.tsx` | `employer-setup` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-04 - Company Profile | `50:318` | `mobile-expo/Employer.tsx` | `employer-company` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-05 - Company Verification Status | `50:790` | `mobile-expo/Employer.tsx` | `employer-verification` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-06 - Employer Dashboard | `50:1625` | `mobile-expo/Employer.tsx` | `employer-dashboard` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-07 - Job Listings | `50:958` | `mobile-expo/EmployerJobs.tsx` | `employer-jobs` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-08 - Create Job Step 1 | `50:1226` | `mobile-expo/EmployerJobs.tsx` | `employer-create-one` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-09 - Create Job Step 2 | `50:1429` | `mobile-expo/EmployerJobs.tsx` | `employer-create-two` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-10 - Job Preview | `50:1915` | `mobile-expo/EmployerJobs.tsx` | `employer-job-preview` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-11 - Submit Job | `50:2107` | `mobile-expo/EmployerJobs.tsx` | `employer-job-submit` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-12 - Job Pending Approval | `51:2` | `mobile-expo/EmployerJobs.tsx` | `employer-job-pending` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-13 - Job Detail Employer | `51:434` | `mobile-expo/EmployerJobs.tsx` | `employer-job-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-14 - Edit Job | `50:2222` | `mobile-expo/EmployerJobs.tsx` | `employer-job-edit` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-15 - Candidate List | `51:143` | `mobile-expo/EmployerCandidates.tsx` | `employer-candidates` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-16 - Candidate Filters | `51:860` | `mobile-expo/EmployerCandidates.tsx` | `employer-candidate-filters` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-17 - Candidate Detail | `51:617` | `mobile-expo/EmployerCandidates.tsx` | `employer-candidate-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-18 - Shortlist | `51:1610` | `mobile-expo/EmployerCandidates.tsx` | `employer-shortlist` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-19 - Interview Invite | `51:1093` | `mobile-expo/EmployerCandidates.tsx` | `employer-interview-invite` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-20 - Interview Management | `51:1356` | `mobile-expo/EmployerCandidates.tsx` | `employer-interviews` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-01 – Đăng nhập Admin | `123:476` | `mobile-expo/Admin.tsx` | `admin-login` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-02 – Dashboard quản trị | `123:218` | `mobile-expo/Admin.tsx` | `admin-dashboard` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-03 – Doanh nghiệp chờ duyệt | `123:2` | `mobile-expo/Admin.tsx` | `admin-companies` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-04 – Chi tiết xét duyệt doanh nghiệp | `123:683` | `mobile-expo/Admin.tsx` | `admin-company-review` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-05 – Phê duyệt doanh nghiệp | `123:565` | `mobile-expo/Admin.tsx` | `admin-company-approve` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-06 – Từ chối doanh nghiệp | `123:1177` | `mobile-expo/Admin.tsx` | `admin-company-reject` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-07 – Tin tuyển dụng chờ duyệt | `123:937` | `mobile-expo/Admin.tsx` | `admin-jobs` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-08 – Chi tiết xét duyệt tin tuyển dụng | `123:1310` | `mobile-expo/Admin.tsx` | `admin-job-review` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-09 – Phê duyệt tin tuyển dụng | `123:1516` | `mobile-expo/Admin.tsx` | `admin-job-approve` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-10 – Từ chối tin tuyển dụng | `123:1652` | `mobile-expo/Admin.tsx` | `admin-job-reject` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-11 – Quản lý người dùng | `123:1777` | `mobile-expo/AdminMore.tsx` | `admin-users` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-12 - Chi tiết người dùng | `123:3237` | `mobile-expo/AdminMore.tsx` | `admin-user-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-13 – Danh sách báo cáo | `123:2201` | `mobile-expo/AdminMore.tsx` | `admin-reports` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-14 – Chi tiết báo cáo | `123:1996` | `mobile-expo/AdminMore.tsx` | `admin-report-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-15 – Danh mục kỹ năng | `123:2441` | `mobile-expo/AdminMore.tsx` | `admin-skills` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-16 – Trung tâm thông báo | `123:2864` | `mobile-expo/AdminMore.tsx` | `admin-notifications` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-17 – Cài đặt hệ thống | `123:2631` | `mobile-expo/AdminMore.tsx` | `admin-settings` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-18 – Empty State Template | `123:3025` | `mobile-expo/AdminMore.tsx` | `admin-empty` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-19 – Error State Template | `123:3177` | `mobile-expo/AdminMore.tsx` | `admin-error` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-20- Success State Template | `130:3497` | `mobile-expo/AdminMore.tsx` | `admin-success` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
