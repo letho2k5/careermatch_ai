@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { Image as ExpoImage } from 'expo-image';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text as NativeText, TextProps, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
 import Onboarding, { OnboardingPage } from './Onboarding';
 import Auth, { AuthPage } from './Auth';
 import Student, { StudentPage } from './Student';
@@ -10,12 +10,9 @@ import Employer, { EmployerPage } from './Employer';
 import Admin, { AdminPage } from './Admin';
 import { figmaCanvas, figmaColors } from './theme/figmaTokens';
 import { welcomeIcons } from './theme/welcomeIcons';
+import Text from './theme/FigmaText';
 
 const colors = { background: figmaCanvas, navy: figmaColors.primary, blue: figmaColors.secondary, text: figmaColors.onSurfaceVariant, muted: figmaColors.outline };
-
-function Text({ style, ...props }: TextProps) {
-  return <NativeText {...props} style={[{ fontFamily: 'RobotoFlex' }, style]} />;
-}
 
 function Splash() {
   return <SafeAreaView style={styles.page}>
