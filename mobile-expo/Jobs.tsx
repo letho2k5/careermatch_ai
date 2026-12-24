@@ -6,7 +6,7 @@ import Apply, { ApplyPage, DemoApplication } from './Apply';
 import { matchesDemoFilters } from './jobFiltering';
 import { DetailOrigin, jobDetailOrigin } from './jobNavigation';
 import { api, ApiError } from './api/client';
-import { companyJobToJob, createJobsApi, jobToApplicationRef, jobToCard, type JobPage, type WebCompany, type WebJob } from './api/jobs';
+import { applicationJobForSelection, companyJobToJob, createJobsApi, jobToCard, type JobPage, type WebCompany, type WebJob } from './api/jobs';
 import { createRecommendationsApi, type RankedRecommendation } from './api/recommendations';
 import { session as webSession } from './api/runtime';
 
@@ -204,12 +204,18 @@ export default function Jobs({page,navigate,saved,setSaved,skills,profile,applic
   const draftFilteredCount=jobs.filter(job=>{const q=normalize(submitted);return (!q||normalize([job.title,job.company,job.location,...job.skills,job.kind].join(' ')).includes(q))&&(draftMode==='Tất cả'||job.mode===draftMode)&&(draftKind==='Tất cả'||job.kind===draftKind)&&matchesDemoFilters(job,skills,draftExtra);}).length;
   const toggle=(id:string)=>setSaved(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
   const saveJob=(id:string)=>{const alreadySaved=saved.includes(id);setDetailOrigin(old=>jobDetailOrigin(page,old));setSelectedId(id);toggle(id);if(!alreadySaved)navigate('save-confirmation');};
- const open=(job:Job)=>{setDetailOrigin(old=>jobDetailOrigin(page,old));setSelectedId(job.id);navigate('job-detail');}; const selected=jobs.find(job=>job.id===selectedId); const selectedForApply=session.selectedLiveJob?.id===selectedId?jobToApplicationRef(session.selectedLiveJob):selected;
+ const open=(job:Job)=>{setDetailOrigin(old=>jobDetailOrigin(page,old));setSelectedId(job.id);navigate('job-detail');}; const selected=jobs.find(job=>job.id===selectedId); const selectedForApply=applicationJobForSelection(selectedId,session.selectedLiveJob);
  const hasSkill=(skill:string)=>skills.some(value=>normalize(value.trim())===normalize(skill.trim()));const savedJobs=jobs.filter(job=>saved.includes(job.id));
  const matchedSkills=selected?.skills.filter(hasSkill).length??0;
  const searchBox=<View style={s.searchRow}><View style={s.searchInputWrap}><ExpoImage source={require('./assets/figma-icons/job-search.svg')} style={s.searchIcon} contentFit="contain"/><TextInput value={query} onChangeText={setQuery} autoFocus={page==='jobs-suggestions'} onFocus={()=>{if(page==='jobs-search')navigate('jobs-suggestions');}} onSubmitEditing={()=>search(query)} placeholder="Vị trí thực tập, công nghệ, công ty..." placeholderTextColor="#73777f" returnKeyType="search" style={s.input}/>{!!query&&<Text accessibilityRole="button" accessibilityLabel="Xóa từ khóa" onPress={()=>setQuery('')} style={s.clear}>×</Text>}</View><Pressable onPress={()=>search(query)} style={s.searchButton}><Text style={s.primaryText}>Tìm kiếm</Text></Pressable></View>;
  if (webSession.current()?.user.role === 'STUDENT' && page === 'jobs-recommended') {
    return <LiveRecommendations navigate={navigate} session={session}/>;
+ }
+ if (webSession.current()?.user.role === 'STUDENT' && selected && !selectedForApply && (page === 'job-detail' || page === 'company-detail')) {
+   return <Card><Text style={s.title}>Việc làm minh họa</Text><Text style={s.small}>Tin này là dữ liệu mẫu và không có chi tiết trên CareerMatch Web. Hãy chọn một việc làm thật để xem thông tin.</Text><Pressable accessibilityRole="button" onPress={()=>navigate('jobs-home')}><Text style={s.link}>Xem việc làm từ CareerMatch Web</Text></Pressable></Card>;
+ }
+ if ((page === 'apply-step' || page === 'apply-cv' || page === 'apply-review') && !selectedForApply) {
+   return <Card><Text style={s.title}>{selected ? 'Không thể ứng tuyển việc làm minh họa' : 'Chưa có việc làm thật được chọn'}</Text><Text style={s.small}>Hãy mở chi tiết một việc làm từ CareerMatch Web trước khi ứng tuyển.</Text><Pressable accessibilityRole="button" onPress={()=>navigate('jobs-home')}><Text style={s.link}>Xem việc làm</Text></Pressable></Card>;
  }
  if (webSession.current()?.user.role === 'STUDENT' && ['jobs-home','jobs-search','jobs-suggestions','jobs-results','jobs-filters','jobs-sort','job-detail','company-detail','jobs-saved'].includes(page)) {
    return <LiveJobs page={page} navigate={navigate} session={session}/>;

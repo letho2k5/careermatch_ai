@@ -67,6 +67,11 @@ export function jobToApplicationRef(job: WebJob) {
   return { id: job.id, title: job.title, company: job.company?.name || 'Chưa cập nhật', salary: job.salary || 'Chưa cập nhật' };
 }
 
+/** Never pass a stale job or a local sample to the real application API. */
+export function applicationJobForSelection(selectedId: string | null, liveJob: WebJob | null) {
+  return selectedId && liveJob?.id === selectedId ? jobToApplicationRef(liveJob) : undefined;
+}
+
 export function companyJobToJob(job: WebCompany['jobs'][number], company: WebCompany): WebJob {
   return {
     id: job.id, title: job.title, description: job.description, requirements: null,
