@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import Text from './theme/FigmaText';
 import Apply, { ApplyPage, DemoApplication } from './Apply';
 import { matchesDemoFilters } from './jobFiltering';
 import { DetailOrigin, jobDetailOrigin } from './jobNavigation';
+import { api, ApiError } from './api/client';
+import { createJobsApi, jobToCard, type JobPage, type WebJob } from './api/jobs';
+import { session as webSession } from './api/runtime';
 
 export type JobsPage = 'jobs-home' | 'jobs-search' | 'jobs-suggestions' | 'jobs-results' | 'jobs-filters' | 'jobs-sort' | 'job-detail' | 'company-detail' | 'jobs-recommended' | 'job-match' | 'compare-skills' | 'jobs-saved' | 'save-confirmation' | ApplyPage;
 type Props = { page: JobsPage; navigate: (page: JobsPage | 'student-home' | 'cv-upload') => void; saved: string[]; setSaved: React.Dispatch<React.SetStateAction<string[]>>; skills: string[]; applications: DemoApplication[]; setApplications: React.Dispatch<React.SetStateAction<DemoApplication[]>>; session: ReturnType<typeof useJobsSession> };
@@ -20,16 +23,102 @@ const jobs: Job[] = [
 const pending=()=>Alert.alert('Đang chuyển đổi','Màn hình này chưa được chuyển sang React Native.');
 function Card({children}:{children:React.ReactNode}){return <View style={s.card}>{children}</View>;}
 function PageHeader({title,onBack,onClose,navigate}:{title:string;onBack:()=>void;onClose:()=>void;navigate:Props['navigate']}){return <View style={ph.header}><Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={ph.action}><Text style={s.back}>‹</Text></Pressable><Text style={ph.title}>{title}</Text><View style={s.flex}/><Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={onClose} style={ph.action}><Text style={ph.close}>×</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Hồ sơ" onPress={()=>navigate('student-home')} style={ph.account}><Text style={ph.accountText}>●</Text></Pressable></View>;}
-function JobCard({job,saved,onSave,onOpen}:{job:Job;saved:boolean;onSave:()=>void;onOpen:()=>void}){return <Card><View style={s.row}><View style={s.logo}><Text style={s.logoText}>{job.company.slice(0,2).toUpperCase()}</Text></View><View style={s.flex}><Text style={s.title}>{job.title}</Text><Text style={s.small}>{job.company}</Text><Text style={s.small}>{job.location}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={saved?'Bỏ lưu việc làm':'Lưu việc làm'} onPress={onSave} style={s.saveButton}><Text style={s.save}>{saved?'♥':'♡'}</Text></Pressable></View><View style={s.salaryPanel}><Text style={s.demo}>Mức trợ cấp hàng tháng</Text><Text style={s.salary}>{job.salary}</Text></View><View style={s.chips}><Text style={s.badge}>{job.kind}</Text><Text style={s.badgeNeutral}>{job.mode}</Text>{job.skills.slice(0,2).map(skill=><Text key={skill} style={s.badge}>{skill}</Text>)}</View><Text style={s.demo}>Dữ liệu minh họa, không phải tin tuyển dụng trực tiếp</Text><View style={s.cardActions}><Pressable accessibilityRole="button" onPress={onSave} style={s.saveButton}><Text style={s.save}>{saved?'♥':'♡'}</Text></Pressable><Pressable onPress={onOpen} style={s.cardPrimary}><Text style={s.primaryText}>Xem chi tiết  ›</Text></Pressable></View></Card>;}
+function JobCard({job,saved,onSave,onOpen,live=false}:{job:Job;saved:boolean|null;onSave:()=>void;onOpen:()=>void;live?:boolean}){return <Card><View style={s.row}><View style={s.logo}><Text style={s.logoText}>{job.company.slice(0,2).toUpperCase()}</Text></View><View style={s.flex}><Text style={s.title}>{job.title}</Text><Text style={s.small}>{job.company}</Text><Text style={s.small}>{job.location}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={saved===null?'Chưa xác định trạng thái lưu':saved?'Bỏ lưu việc làm':'Lưu việc làm'} onPress={onSave} style={s.saveButton}><Text style={s.save}>{saved===null?'…':saved?'♥':'♡'}</Text></Pressable></View><View style={s.salaryPanel}><Text style={s.demo}>{live?'Mức lương / trợ cấp':'Mức trợ cấp hàng tháng'}</Text><Text style={s.salary}>{job.salary}</Text></View><View style={s.chips}><Text style={s.badge}>{job.kind}</Text><Text style={s.badgeNeutral}>{job.mode}</Text>{job.skills.slice(0,2).map(skill=><Text key={skill} style={s.badge}>{skill}</Text>)}</View><Text style={s.demo}>{live?'Tin tuyển dụng từ CareerMatch Web':'Dữ liệu minh họa, không phải tin tuyển dụng trực tiếp'}</Text><View style={s.cardActions}><Pressable accessibilityRole="button" onPress={onSave} style={s.saveButton}><Text style={s.save}>{saved===null?'…':saved?'♥':'♡'}</Text></Pressable><Pressable onPress={onOpen} style={s.cardPrimary}><Text style={s.primaryText}>Xem chi tiết  ›</Text></Pressable></View></Card>;}
 const ph=StyleSheet.create({header:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#f7f9fb'},action:{width:36,height:40,alignItems:'center',justifyContent:'center'},title:{fontSize:15,fontWeight:'700',color:'#002549'},close:{fontSize:22,color:'#43474f'},account:{width:34,height:34,borderRadius:17,backgroundColor:'#002549',alignItems:'center',justifyContent:'center'},accountText:{fontSize:12,color:'white'}});
 
+const liveApi = createJobsApi(api);
+let tokenRefresh: ReturnType<typeof webSession.restore> | null = null;
+
+async function withStudentToken<T>(operation: (token: string) => Promise<T>): Promise<T> {
+  let auth = webSession.current();
+  if (!auth || auth.user.role !== 'STUDENT') throw new Error('No student session');
+  try { return await operation(auth.accessToken); }
+  catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    const latest = webSession.current();
+    if (latest && latest.accessToken !== auth.accessToken) auth = latest;
+    else {
+      if (!tokenRefresh) tokenRefresh = webSession.restore().finally(() => { tokenRefresh = null; });
+      auth = await tokenRefresh;
+    }
+    if (!auth || auth.user.role !== 'STUDENT') throw error;
+    return operation(auth.accessToken);
+  }
+}
+
+function LiveJobs({page,navigate,session}:{page:JobsPage;navigate:Props['navigate'];session:ReturnType<typeof useJobsSession>}) {
+  const pageNumber=session.livePage;
+  const setPageNumber=session.setLivePage;
+  const location=session.extraFilters.location==='Tất cả'?'':session.extraFilters.location;
+  const setLocation=(value:string)=>session.setExtraFilters(old=>({...old,location:value||'Tất cả'}));
+  const [draftLocation,setDraftLocation]=useState('');
+  const [data,setData]=useState<JobPage|null>(null);
+  const [detail,setDetail]=useState<WebJob|null>(null);
+  const [statuses,setStatuses]=useState<Record<string,boolean>>({});
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+  const [retry,setRetry]=useState(0);
+  const saving=useRef(new Set<string>());
+  const isList=page==='jobs-home'||page==='jobs-results'||page==='jobs-saved';
+  useEffect(()=>{
+    if (!isList && page!=='job-detail' && page!=='company-detail') return;
+    let active=true;
+    setLoading(true);setError('');
+    const load=async()=>{
+      if (page==='job-detail' || page==='company-detail') {
+        if (!session.selectedId) throw new Error('Missing job ID');
+        const job=await liveApi.detail(session.selectedId);
+        if (!active) return;
+        setDetail(job);
+        try { const status=await withStudentToken(token=>liveApi.savedStatus(job.id,token)); if(active)setStatuses(old=>({...old,[job.id]:status.isSaved})); }
+        catch { if(active)setStatuses(old=>{const next={...old};delete next[job.id];return next;}); }
+        return;
+      }
+      const workMode=session.mode==='Hybrid'?'HYBRID':session.mode==='On-site'?'ONSITE':session.mode==='Remote'?'REMOTE':undefined;
+      const result=page==='jobs-saved'
+        ? await withStudentToken(token=>liveApi.saved(token,pageNumber))
+        : await liveApi.search({search:page==='jobs-home'?'':session.submitted,workMode,location,page:pageNumber,pageSize:20});
+      if(!active)return;
+      setData(result);
+      const results=await Promise.allSettled(result.data.map(job=>withStudentToken(token=>liveApi.savedStatus(job.id,token))));
+      if(!active)return;
+      setStatuses(old=>{const next={...old};result.data.forEach((job,index)=>{const value=results[index];if(value.status==='fulfilled')next[job.id]=value.value.isSaved;else delete next[job.id];});return next;});
+    };
+    load().catch(()=>{if(active){setData(null);setDetail(null);setError('Không thể tải dữ liệu từ máy chủ. Vui lòng thử lại.');}}).finally(()=>{if(active)setLoading(false);});
+    return ()=>{active=false;};
+  },[page,isList,pageNumber,location,session.submitted,session.mode,session.selectedId,retry]);
+  const search=()=>{session.setSubmitted(session.query.trim());setPageNumber(1);navigate('jobs-results');};
+  const save=async(id:string)=>{
+    if(saving.current.has(id))return;
+    if(statuses[id]===undefined){Alert.alert('Chưa thể xác định trạng thái lưu','Hãy tải lại danh sách trước khi thao tác.');return;}
+    saving.current.add(id);
+    try {
+      const wasSaved=statuses[id];
+      await withStudentToken(token=>wasSaved?liveApi.unsave(id,token):liveApi.save(id,token));
+      setStatuses(old=>({...old,[id]:!wasSaved}));
+      if(page==='jobs-saved')setRetry(value=>value+1);
+    } catch { Alert.alert('Không thể cập nhật','Trạng thái lưu chưa được xác nhận. Hãy tải lại và thử lại.'); setStatuses(old=>{const next={...old};delete next[id];return next;}); }
+    finally { saving.current.delete(id); }
+  };
+  const open=(job:WebJob)=>{session.setDetailOrigin(old=>jobDetailOrigin(page,old));session.setSelectedId(job.id);navigate('job-detail');};
+  const field=<View style={s.searchRow}><View style={s.searchInputWrap}><TextInput value={session.query} onChangeText={session.setQuery} onSubmitEditing={search} placeholder="Vị trí, công ty hoặc từ khóa..." placeholderTextColor="#73777f" returnKeyType="search" style={s.input}/></View><Pressable accessibilityRole="button" onPress={search} style={s.searchButton}><Text style={s.primaryText}>Tìm kiếm</Text></Pressable></View>;
+  const homeIntro=<><View style={s.row}><Pressable style={[s.searchPrompt,s.flex]} onPress={()=>navigate('jobs-search')}><ExpoImage source={require('./assets/figma-icons/job-search.svg')} style={s.searchIcon} contentFit="contain"/><Text style={s.small} numberOfLines={1}>Vị trí thực tập, công nghệ, công ty...</Text></Pressable><Pressable accessibilityLabel="Mở bộ lọc" accessibilityRole="button" style={s.squareButton} onPress={()=>{session.setDraftMode(session.mode);setDraftLocation(location);navigate('jobs-filters');}}><ExpoImage source={require('./assets/figma-icons/job-filter.svg')} style={s.searchIcon} contentFit="contain"/></Pressable></View><Pressable accessibilityRole="button" onPress={()=>{setPageNumber(1);navigate('jobs-saved');}}><Text style={s.link}>Việc làm đã lưu ›</Text></Pressable><View style={s.homeHero}><ExpoImage source={require('./assets/figma-icons/job-hero.svg')} style={s.heroArt} contentFit="contain"/><View style={s.row}><Text style={s.heroTag}>KHÁM PHÁ VIỆC LÀM</Text><Text style={[s.heroBadge,s.heroTagRight]}>CareerMatch Web</Text></View><Text style={s.heroTitle}>Khám phá cơ hội nghề nghiệp</Text><Text style={s.heroBody}>Danh sách công việc được đăng trên CareerMatch.</Text><View style={[s.row,s.heroBottom]}><View style={s.partnerBubbles}>{data?.data.slice(0,3).map((job,i)=><View key={job.id} style={[s.partnerBubble,i>0&&s.partnerOverlap]}><Text style={s.partnerText}>{job.company?.name?.slice(0,3).toUpperCase()}</Text></View>)}</View><Pressable onPress={()=>navigate('jobs-results')} style={s.heroButton}><Text style={s.primaryText}>Khám phá  →</Text></Pressable></View></View><View style={s.sectionHeader}><Text style={s.eyebrow}>BỘ LỌC GỢI Ý</Text><Text onPress={()=>{session.setDraftMode(session.mode);setDraftLocation(location);navigate('jobs-filters');}} style={s.link}>Tùy biến</Text></View><View style={s.chips}>{['Tất cả','Backend','Python'].map((value,index)=><Text key={value} onPress={()=>{const query=value==='Tất cả'?'':value;session.setQuery(query);session.setSubmitted(query);setPageNumber(1);navigate('jobs-results');}} style={[s.chip,index===0&&s.chipSelected]}>{value}</Text>)}</View></>;
+  if(page==='jobs-filters')return <><PageHeader title="Job Filters" onBack={()=>navigate('jobs-results')} onClose={()=>navigate('jobs-results')} navigate={navigate}/><Card><Text style={s.section}>Hình thức làm việc</Text><View style={s.chips}>{['Tất cả','Hybrid','On-site','Remote'].map(value=><Text key={value} accessibilityRole="button" onPress={()=>session.setDraftMode(value)} style={[s.chip,session.draftMode===value&&s.chipSelected]}>{value}</Text>)}</View><Text style={s.section}>Khu vực làm việc</Text><TextInput value={draftLocation} onChangeText={setDraftLocation} placeholder="Nhập địa điểm" style={s.input}/><View style={s.row}><Text style={s.link} onPress={()=>{session.setDraftMode('Tất cả');setDraftLocation('');}}>Đặt lại</Text><Text style={s.link} onPress={()=>{session.setMode(session.draftMode);setLocation(draftLocation.trim());setPageNumber(1);navigate('jobs-results');}}>Áp dụng bộ lọc</Text></View></Card></>;
+  if(page==='jobs-search'||page==='jobs-suggestions')return <><PageHeader title="Tìm việc làm" onBack={()=>navigate('jobs-home')} onClose={()=>navigate('jobs-home')} navigate={navigate}/>{field}<Text style={s.small}>Nhập từ khóa để tìm trong dữ liệu tuyển dụng hiện có.</Text></>;
+  if(page==='jobs-sort')return <View style={q.overlay}><View style={q.modalSheet}><View style={q.sheetHeader}><Text style={s.section}>↕ Sắp xếp theo</Text><Pressable accessibilityRole="button" accessibilityLabel="Đóng sắp xếp" onPress={()=>navigate('jobs-results')} style={q.close}><Text style={s.title}>×</Text></Pressable></View><View style={q.sortOption}><View style={q.radioSelected}/><View style={s.flex}><Text style={s.title}>Tin tuyển dụng mới nhất</Text><Text style={s.small}>Thứ tự do CareerMatch Web cung cấp.</Text></View></View><View style={q.info}><Text style={s.small}>Các lựa chọn khác chưa được API tìm kiếm hỗ trợ.</Text></View><Pressable accessibilityRole="button" style={q.apply} onPress={()=>navigate('jobs-results')}><Text style={q.applyText}>✓ Xong</Text></Pressable></View></View>;
+  if(page==='company-detail')return <><PageHeader title="Hồ sơ doanh nghiệp" onBack={()=>navigate('job-detail')} onClose={()=>navigate('jobs-home')} navigate={navigate}/>{loading?<Text style={s.small}>Đang tải doanh nghiệp...</Text>:error?<Card><Text style={s.small}>{error}</Text><Text style={s.link} onPress={()=>setRetry(value=>value+1)}>Thử lại</Text></Card>:detail&&detail.id===session.selectedId?<><View style={co.coverWrap}><ExpoImage source={require('./assets/figma-campus.png')} style={co.cover} contentFit="cover"/><View style={co.coverShade}/><Text style={co.coverLabel}>Ảnh minh họa</Text></View><View style={co.identityRow}><View style={co.logo}><Text style={co.logoText}>{detail.company.name.slice(0,2).toUpperCase()}</Text></View></View><View style={co.companyHeading}><Text style={co.companyName}>{detail.company.name}</Text><Text style={s.small}>{detail.company.tagline || detail.company.industry || 'Chưa cập nhật'}</Text></View><View style={co.location}><Text style={co.locationIcon}>⌖</Text><Text style={s.small}>{detail.company.location || 'Chưa cập nhật địa điểm'}</Text></View><Card><Text style={s.section}>Giới thiệu</Text><Text style={s.small}>{detail.company.description || 'Doanh nghiệp chưa cung cấp mô tả.'}</Text><Text style={s.small}>Quy mô: {detail.company.companySize || 'Chưa cập nhật'}</Text><Text style={s.small}>Website: {detail.company.website || 'Chưa cập nhật'}</Text></Card><Card><Text style={s.section}>Việc làm đang xem</Text><JobCard live job={jobToCard(detail)} saved={statuses[detail.id]??null} onSave={()=>save(detail.id)} onOpen={()=>navigate('job-detail')}/></Card></>:<Text style={s.small}>Không tìm thấy doanh nghiệp.</Text>}</>;
+  if(page==='job-detail')return <><View style={j.topBar}><Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={()=>navigate(session.detailOrigin)}><Text style={s.back}>‹</Text></Pressable><Text style={j.topTitle}>Job Details</Text></View>{loading?<Text style={s.small}>Đang tải việc làm...</Text>:error?<Card><Text style={s.small}>{error}</Text><Text style={s.link} onPress={()=>setRetry(value=>value+1)}>Thử lại</Text></Card>:detail&&detail.id===session.selectedId?<><Card><View style={j.verifiedRow}><Text style={j.verified}>● Tin tuyển dụng CareerMatch Web</Text></View><Pressable accessibilityRole="button" onPress={()=>navigate('company-detail')} style={j.companyLink}><Text style={j.company}>{detail.company?.name || 'Chưa cập nhật'}  ›</Text></Pressable><Text style={s.header}>{detail.title}</Text><Text style={s.small}>{jobToCard(detail).location}</Text><View style={s.chips}><Text style={s.badge}>{jobToCard(detail).kind}</Text><Text style={s.badgeNeutral}>{jobToCard(detail).mode}</Text></View><Text style={j.deadline}>◷ Hạn ứng tuyển: chưa có trong dữ liệu API</Text></Card><View style={j.metrics}>{[['Lương / trợ cấp',jobToCard(detail).salary],['Hình thức',jobToCard(detail).mode]].map(([label,value])=><View key={label} style={j.metric}><Text style={j.metricLabel}>{label}</Text><Text style={j.metricValue}>{value}</Text></View>)}</View><View style={j.tabs}>{['Mô tả công việc','Yêu cầu ứng viên','Quyền lợi & SDG 8'].map(tab=><Pressable accessibilityRole="tab" accessibilityState={{selected:session.detailTab===tab}} key={tab} onPress={()=>session.setDetailTab(tab)} style={[j.tab,session.detailTab===tab&&j.tabSelected]}><Text style={session.detailTab===tab?j.tabTextSelected:j.tabText}>{tab}</Text></Pressable>)}</View><Card><Text style={s.section}>{session.detailTab}</Text><Text style={s.small}>{session.detailTab==='Mô tả công việc'?(detail.description||'Chưa cập nhật'):session.detailTab==='Yêu cầu ứng viên'?(detail.requirements||'Chưa cập nhật'):(detail.benefits||'Chưa cập nhật')}</Text>{session.detailTab==='Yêu cầu ứng viên'&&<View style={s.chips}>{jobToCard(detail).skills.map(skill=><Text key={skill} style={s.badge}>{skill}</Text>)}</View>}</Card><View style={j.bottomActions}><Pressable accessibilityRole="button" onPress={()=>save(detail.id)} style={j.saveAction}><Text style={s.save}>{statuses[detail.id]===undefined?'…':statuses[detail.id]?'♥':'♡'}</Text></Pressable><View style={j.applyAction}><Text style={j.applyText}>Ứng tuyển thật đang được tích hợp</Text></View></View></>:<Text style={s.small}>Không tìm thấy việc làm.</Text>}</>;
+  return <>{page==='jobs-saved'?<PageHeader title="Việc làm đã lưu" onBack={()=>navigate('jobs-home')} onClose={()=>navigate('jobs-home')} navigate={navigate}/>:<>{page==='jobs-home'?homeIntro:<>{field}<View style={s.filterToolbar}><Pressable style={s.filterChip} onPress={()=>{session.setDraftMode(session.mode);setDraftLocation(location);navigate('jobs-filters');}}><Text style={s.filterChipText}>Bộ lọc</Text></Pressable><Pressable style={s.filterChip} onPress={()=>navigate('jobs-sort')}><Text style={s.filterChipText}>Sắp xếp</Text></Pressable><Pressable style={s.filterChip} onPress={()=>{setPageNumber(1);navigate('jobs-saved');}}><Text style={s.filterChipText}>Việc làm đã lưu</Text></Pressable></View></>}</>}{loading?<Text style={s.small}>Đang tải việc làm...</Text>:error?<Card><Text style={s.small}>{error}</Text><Text style={s.link} onPress={()=>setRetry(value=>value+1)}>Thử lại</Text></Card>:<><View style={s.summaryPanel}><Text style={s.section}>{data?.meta.total??0} việc làm</Text><Text style={s.small}>Dữ liệu từ CareerMatch Web</Text></View>{!data?.data.length?<Card><Text style={s.title}>Không tìm thấy kết quả</Text><Text style={s.small}>Thử thay đổi từ khóa hoặc bộ lọc.</Text></Card>:(page==='jobs-home'?data.data.slice(0,3):data.data).map(job=><JobCard live key={job.id} job={jobToCard(job)} saved={statuses[job.id]??null} onSave={()=>save(job.id)} onOpen={()=>open(job)}/>)}{page!=='jobs-home'&&!!data&&data.meta.totalPages>1&&<View style={s.row}><Text accessibilityRole="button" style={s.link} onPress={()=>setPageNumber(value=>Math.max(1,value-1))}>‹ Trang trước</Text><Text style={s.small}>Trang {data.meta.page}/{data.meta.totalPages}</Text><Text accessibilityRole="button" style={s.link} onPress={()=>setPageNumber(value=>Math.min(data.meta.totalPages,value+1))}>Trang sau ›</Text></View>}</>}</>;
+}
+
 export function useJobsSession(){
+ const [livePage,setLivePage]=useState(1);
  const [query,setQuery]=useState('');const [submitted,setSubmitted]=useState('');const [selectedId,setSelectedId]=useState<string|null>(null);const [applicationId,setApplicationId]=useState<string|null>(null);const [mode,setMode]=useState('Tất cả');const [kind,setKind]=useState('Tất cả');const [sort,setSort]=useState('Mức độ phù hợp nhất');const [draftSort,setDraftSort]=useState(sort);const [detailTab,setDetailTab]=useState('Mô tả công việc');const [companyTab,setCompanyTab]=useState('T\u1ed5ng quan');const [companyFollowing,setCompanyFollowing]=useState(false);const [recommendationFilter,setRecommendationFilter]=useState('Tất cả');const [savedFilter,setSavedFilter]=useState('Tất cả');const [savedNotice,setSavedNotice]=useState(true);const [saveReminder,setSaveReminder]=useState(true);const [saveUpdates,setSaveUpdates]=useState(false);
  const [draftMode,setDraftMode]=useState('Tất cả');const [draftKind,setDraftKind]=useState('Tất cả');const [recentSearches,setRecentSearches]=useState<string[]>([]);const [matchOrigin,setMatchOrigin]=useState<'job-detail'|'jobs-recommended'>('jobs-recommended');
  const [detailOrigin,setDetailOrigin]=useState<DetailOrigin>('jobs-results');
  const [extraFilters,setExtraFilters]=useState({minimumMatch:0,minimumSalary:0,location:'Tất cả'});
  const [draftExtra,setDraftExtra]=useState(extraFilters);
- return {query,setQuery,submitted,setSubmitted,selectedId,setSelectedId,applicationId,setApplicationId,mode,setMode,kind,setKind,sort,setSort,draftSort,setDraftSort,detailTab,setDetailTab,companyTab,setCompanyTab,companyFollowing,setCompanyFollowing,recommendationFilter,setRecommendationFilter,savedFilter,setSavedFilter,savedNotice,setSavedNotice,saveReminder,setSaveReminder,saveUpdates,setSaveUpdates,draftMode,setDraftMode,draftKind,setDraftKind,recentSearches,setRecentSearches,matchOrigin,setMatchOrigin,detailOrigin,setDetailOrigin,extraFilters,setExtraFilters,draftExtra,setDraftExtra};
+ return {livePage,setLivePage,query,setQuery,submitted,setSubmitted,selectedId,setSelectedId,applicationId,setApplicationId,mode,setMode,kind,setKind,sort,setSort,draftSort,setDraftSort,detailTab,setDetailTab,companyTab,setCompanyTab,companyFollowing,setCompanyFollowing,recommendationFilter,setRecommendationFilter,savedFilter,setSavedFilter,savedNotice,setSavedNotice,saveReminder,setSaveReminder,saveUpdates,setSaveUpdates,draftMode,setDraftMode,draftKind,setDraftKind,recentSearches,setRecentSearches,matchOrigin,setMatchOrigin,detailOrigin,setDetailOrigin,extraFilters,setExtraFilters,draftExtra,setDraftExtra};
 }
 
 export default function Jobs({page,navigate,saved,setSaved,skills,applications,setApplications,session}:Props){
@@ -54,6 +143,9 @@ export default function Jobs({page,navigate,saved,setSaved,skills,applications,s
  const hasSkill=(skill:string)=>skills.some(value=>normalize(value.trim())===normalize(skill.trim()));const savedJobs=jobs.filter(job=>saved.includes(job.id));
  const matchedSkills=selected?.skills.filter(hasSkill).length??0;
  const searchBox=<View style={s.searchRow}><View style={s.searchInputWrap}><ExpoImage source={require('./assets/figma-icons/job-search.svg')} style={s.searchIcon} contentFit="contain"/><TextInput value={query} onChangeText={setQuery} autoFocus={page==='jobs-suggestions'} onFocus={()=>{if(page==='jobs-search')navigate('jobs-suggestions');}} onSubmitEditing={()=>search(query)} placeholder="Vị trí thực tập, công nghệ, công ty..." placeholderTextColor="#73777f" returnKeyType="search" style={s.input}/>{!!query&&<Text accessibilityRole="button" accessibilityLabel="Xóa từ khóa" onPress={()=>setQuery('')} style={s.clear}>×</Text>}</View><Pressable onPress={()=>search(query)} style={s.searchButton}><Text style={s.primaryText}>Tìm kiếm</Text></Pressable></View>;
+ if (webSession.current()?.user.role === 'STUDENT' && ['jobs-home','jobs-search','jobs-suggestions','jobs-results','jobs-filters','jobs-sort','job-detail','company-detail','jobs-saved'].includes(page)) {
+   return <LiveJobs page={page} navigate={navigate} session={session}/>;
+ }
  return <>
   {page==='jobs-home'&&<>
     <View style={s.row}><Pressable style={[s.searchPrompt,s.flex]} onPress={()=>navigate('jobs-search')}><ExpoImage source={require('./assets/figma-icons/job-search.svg')} style={s.searchIcon} contentFit="contain"/><Text style={s.small} numberOfLines={1}>Vị trí thực tập, công nghệ, công ty...</Text></Pressable><Pressable accessibilityLabel="Mở bộ lọc" accessibilityRole="button" style={s.squareButton} onPress={openFilters}><ExpoImage source={require('./assets/figma-icons/job-filter.svg')} style={s.searchIcon} contentFit="contain"/></Pressable></View>
