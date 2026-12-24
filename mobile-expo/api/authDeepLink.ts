@@ -26,7 +26,9 @@ export function parseEmailAuthLink(rawUrl: string): EmailAuthLink | null {
   const action = [...path].reverse().find(part => routeActions[part]);
   if (!action) return null;
 
-  const hashQuery = url.hash.includes('?') ? url.hash.slice(url.hash.indexOf('?') + 1) : '';
+  // Web sends /verify-email#token=... and /reset-password#token=....
+  // Also retain support for fragments containing a route followed by a query.
+  const hashQuery = url.hash.includes('?') ? url.hash.slice(url.hash.indexOf('?') + 1) : url.hash.slice(1);
   const parameters = new URLSearchParams(url.search);
   const hashParameters = new URLSearchParams(hashQuery);
   const token = parameters.get('token')

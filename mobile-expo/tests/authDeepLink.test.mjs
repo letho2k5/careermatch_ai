@@ -20,6 +20,17 @@ test('parses custom app reset links and URL-fragment token links', () => {
   );
 });
 
+test('parses the verification and recovery fragments sent by the Web backend', () => {
+  assert.deepEqual(
+    parseEmailAuthLink('https://careermatch.example/verify-email#token=verify_opaque-123'),
+    { action: 'verify', token: 'verify_opaque-123' },
+  );
+  assert.deepEqual(
+    parseEmailAuthLink('https://careermatch.example/reset-password?workspace=student#token=reset_opaque-123'),
+    { action: 'reset', token: 'reset_opaque-123' },
+  );
+});
+
 test('ignores unrelated, incomplete, and oversized links', () => {
   assert.equal(parseEmailAuthLink('https://example.test/jobs?token=not-auth'), null);
   assert.equal(parseEmailAuthLink('careermatchai://auth/reset-password'), null);
