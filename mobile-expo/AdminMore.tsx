@@ -17,6 +17,7 @@ export default function AdminMore({ page, navigate }: { page: AdminMorePage; nav
   const [selectedReport, setSelectedReport] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('Tất cả');
+  const [reportFilter, setReportFilter] = useState('Tất cả');
   const [reportAction, setReportAction] = useState('Đánh dấu đang xử lý');
   const [reportNote, setReportNote] = useState('');
   const [reportStates, setReportStates] = useState<Record<string, string>>({});
@@ -53,14 +54,15 @@ export default function AdminMore({ page, navigate }: { page: AdminMorePage; nav
       <Card><Text style={d.sectionTitle}>Thao tác Quản trị viên</Text><View style={d.actionRow}><View style={s.flex}><Button title="Phân quyền / Nhãn" onPress={unsupported} secondary /></View><View style={s.flex}><Button title="Gửi cảnh báo" onPress={unsupported} secondary /></View></View><Pressable accessibilityRole="button" style={d.dangerButton} onPress={unsupported}><Text style={d.dangerText}>Tạm khóa tài khoản</Text></Pressable></Card>
     </> : <Card><Text style={s.body}>Không tìm thấy người dùng.</Text></Card>}{notice}</>);
   if (page === 'admin-reports') {
-    const list = reports.filter(v => `${v.title} ${v.category}`.toLowerCase().includes(search.toLowerCase()));
+    const reportStatus = (id: string) => !reportStates[id] ? 'Chưa xử lý' : reportStates[id] === 'Đánh dấu đang xử lý' ? 'Đang xử lý' : 'Đã xử lý demo';
+    const list = reports.filter(v => `${v.title} ${v.category}`.toLowerCase().includes(search.toLowerCase()) && (reportFilter === 'Tất cả' || reportStatus(v.id) === reportFilter));
     return shell(<><Header title="Báo cáo" back={() => navigate('admin-dashboard')} />
       <View style={s.row}><Text style={[s.heading,s.flex]}>Báo cáo vi phạm</Text><Text style={u.count}>{list.length} mẫu</Text></View>
       <Text style={s.body}>Kiểm duyệt nội dung theo tiêu chuẩn việc làm bền vững.</Text>
       <TextInput accessibilityLabel="Tìm báo cáo" style={u.search} value={search} onChangeText={setSearch} placeholder="Tìm báo cáo, đối tượng..." />
-      <View style={u.filters}><Text style={[s.pill,s.active,s.activeText]}>Tất cả ({list.length})</Text><Text style={s.pill}>Dữ liệu mẫu</Text></View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={u.filters}>{['Tất cả', 'Chưa xử lý', 'Đang xử lý', 'Đã xử lý demo'].map(value => <Pressable key={value} accessibilityRole="button" accessibilityState={{selected:reportFilter===value}} onPress={() => setReportFilter(value)} style={[u.filter,reportFilter===value&&s.active]}><Text style={reportFilter===value?s.activeText:s.body}>{value}</Text></Pressable>)}</ScrollView>
       <View style={u.reportInfo}><Text style={s.cardTitle}>TIÊU CHUẨN MINH BẠCH</Text><Text style={s.body}>Danh sách và trạng thái chỉ tồn tại trong phiên demo.</Text></View>
-      {list.map(v => <View key={v.id} style={[u.reportCard, v.priority==='Khẩn cấp'&&u.reportUrgent]}><View style={u.reportTop}><Text style={s.muted}>#{v.id.toUpperCase()}</Text><Text style={v.priority==='Khẩn cấp'?u.urgentBadge:s.badge}>{v.priority}</Text><Text style={s.muted}>{reportStates[v.id] || 'Chưa xử lý'}</Text></View><Text style={s.cardTitle}>{v.title}</Text><Text style={s.body}>{v.category}</Text><View style={u.reportFooter}><Text style={[s.muted,s.flex]}>Báo cáo minh họa</Text><Pressable accessibilityRole="button" onPress={() => open('admin-report-detail', v.id)} style={u.reportAction}><Text style={s.buttonText}>Xem báo cáo →</Text></Pressable></View></View>)}
+      {list.map(v => <View key={v.id} style={[u.reportCard, v.priority==='Khẩn cấp'&&u.reportUrgent]}><View style={u.reportTop}><Text style={s.muted}>#{v.id.toUpperCase()}</Text><Text style={v.priority==='Khẩn cấp'?u.urgentBadge:s.badge}>{v.priority}</Text><Text style={s.muted}>{reportStatus(v.id)}</Text></View><Text style={s.cardTitle}>{v.title}</Text><Text style={s.body}>{v.category}</Text><View style={d.inset}><Text style={s.muted}>Báo cáo minh họa • Chưa có nội dung bằng chứng</Text></View><View style={u.reportFooter}><Text style={[s.muted,s.flex]}>Dữ liệu mẫu</Text><Pressable accessibilityRole="button" onPress={() => open('admin-report-detail', v.id)} style={u.reportAction}><Text style={s.buttonText}>Xem báo cáo →</Text></Pressable></View></View>)}
       {list.length===0&&<Card><Text style={s.body}>Không có kết quả phù hợp.</Text></Card>}{notice}</>);
   }
   if (page === 'admin-report-detail') return shell(<><Header title="Chi tiết báo cáo" back={() => navigate('admin-reports')} />
@@ -78,7 +80,7 @@ export default function AdminMore({ page, navigate }: { page: AdminMorePage; nav
     return shell(<><Header title="Danh mục kỹ năng" back={() => navigate('admin-settings')} />
       <View style={s.row}><View style={s.flex}><Text style={s.heading}>Chuẩn hóa khung năng lực SDG 8</Text><Text style={s.muted}>Danh mục hiển thị minh họa</Text></View><Pressable accessibilityRole="button" style={u.reportAction} onPress={unsupported}><Text style={s.buttonText}>+ Thêm mới</Text></Pressable></View>
       <TextInput accessibilityLabel="Tìm kỹ năng" style={u.search} value={search} onChangeText={setSearch} placeholder="Tìm kỹ năng, nhóm kỹ năng..." />
-      <View style={u.skillSummary}><Text style={s.cardTitle}>Nhóm kỹ năng minh họa</Text><Text style={s.badge}>{groups.length} nhóm</Text></View>
+      <View style={u.skillStats}><View style={u.skillStat}><Text style={u.skillStatIcon}>▦</Text><View style={s.flex}><Text style={s.muted}>Tổng phân nhóm</Text><Text style={u.skillStatValue}>{groups.length} nhóm</Text></View></View><View style={u.skillStat}><Text style={u.skillStatIcon}>◇</Text><View style={s.flex}><Text style={s.muted}>Kỹ năng chuẩn</Text><Text style={u.skillStatValue}>Chưa kết nối</Text></View></View></View>
       <Text style={s.cardTitle}>NHÓM KỸ NĂNG ƯU TIÊN</Text>
       {groups.map(g => <Card key={g.name}><View style={u.userRow}><View style={u.skillIcon}><Image source={g.icon} style={{width:20,height:20}} contentFit="contain" /></View><View style={s.flex}><Text style={s.cardTitle}>{g.name}</Text><Text style={s.muted}>Danh mục demo</Text></View></View><Text style={u.skillDescription}>Tiêu biểu: {g.desc}</Text><View style={s.row}><Text style={u.demoBadge}>Dữ liệu mẫu</Text><Pressable accessibilityRole="button" onPress={unsupported}><Text style={s.link}>Xem chi tiết ›</Text></Pressable></View></Card>)}
       {groups.length===0&&<Card><Text style={s.body}>Không có nhóm kỹ năng phù hợp.</Text></Card>}{notice}</>);
@@ -90,7 +92,7 @@ export default function AdminMore({ page, navigate }: { page: AdminMorePage; nav
       <View style={s.row}><Text style={s.cardTitle}>● Hộp thư quản trị</Text><Pressable accessibilityRole="button" onPress={() => setRead(rows.map(v => v.id))}><Text style={s.link}>Đánh dấu tất cả đã đọc</Text></Pressable></View>
       <View style={u.filters}><Pressable onPress={()=>setUnreadOnly(false)} style={[u.filter,!unreadOnly&&s.active]}><Text style={!unreadOnly?s.activeText:s.body}>Tất cả ({rows.length})</Text></Pressable><Pressable onPress={()=>setUnreadOnly(true)} style={[u.filter,unreadOnly&&s.active]}><Text style={unreadOnly?s.activeText:s.body}>Chưa đọc ({rows.length-read.length})</Text></Pressable></View>
       <Text style={s.caption}>THÔNG BÁO MINH HỌA</Text>
-      {visibleRows.map(v => <View key={v.id} style={[u.notificationCard,!read.includes(v.id)&&u.notificationUnread]}><View style={s.row}><Text style={[s.cardTitle,s.flex]}>{v.title}</Text><Text style={s.link}>{read.includes(v.id) ? '○' : '●'}</Text></View><Text style={s.body}>Nội dung thông báo mẫu, chưa được đồng bộ từ hệ thống.</Text><View style={u.reportFooter}><Text style={[s.muted,s.flex]}>{read.includes(v.id)?'Đã xem':'Chưa xem'}</Text><Pressable accessibilityRole="button" onPress={() => { setRead(old => old.includes(v.id) ? old : [...old, v.id]); navigate(v.target); }} style={u.reportAction}><Text style={s.buttonText}>Xem danh sách</Text></Pressable></View></View>)}
+      {visibleRows.map((v, index) => <View key={v.id} style={[u.notificationCard,!read.includes(v.id)&&u.notificationUnread]}><View style={u.noticeLayout}><View style={u.noticeIcon}><Text style={u.noticeIconText}>{['▦','▣','!'][index]}</Text></View><View style={[s.flex,{gap:6}]}><View style={s.row}><Text style={[s.cardTitle,s.flex]}>{v.title}</Text><Text style={s.link}>{read.includes(v.id) ? '○' : '●'}</Text></View><Text style={s.body}>Nội dung thông báo mẫu, chưa được đồng bộ từ hệ thống.</Text><View style={u.reportFooter}><Text style={[s.muted,s.flex]}>{read.includes(v.id)?'Đã xem':'Chưa xem'}</Text><Pressable accessibilityRole="button" onPress={() => { setRead(old => old.includes(v.id) ? old : [...old, v.id]); navigate(v.target); }} style={u.reportAction}><Text style={s.buttonText}>Xem danh sách</Text></Pressable></View></View></View></View>)}
       {visibleRows.length===0&&<Card><Text style={s.body}>Không có thông báo phù hợp.</Text></Card>}{notice}</>);
   }
   if (page === 'admin-settings') {
@@ -166,6 +168,13 @@ const d = StyleSheet.create({
   sdgBody: { color: '#434c58', fontSize: 12, lineHeight: 18 },
 });
 const u = StyleSheet.create({
+  skillStats: { flexDirection: 'row', gap: 8 },
+  skillStat: { flex: 1, backgroundColor: '#fff', borderRadius: 12, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  skillStatIcon: { width: 40, height: 40, overflow: 'hidden', borderRadius: 8, backgroundColor: '#dbe1ff', color: '#003ca3', textAlign: 'center', lineHeight: 40, fontSize: 20 },
+  skillStatValue: { color: '#191c1e', fontSize: 15, fontWeight: '700' },
+  noticeLayout: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  noticeIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#d9e7ff', alignItems: 'center', justifyContent: 'center' },
+  noticeIconText: { color: '#003ca3', fontSize: 20, fontWeight: '700' },
   count: { backgroundColor: '#d4e3ff', color: '#0051d5', fontSize: 11, fontWeight: '700', overflow: 'hidden', borderRadius: 16, paddingHorizontal: 8, paddingVertical: 4 },
   search: { minHeight: 48, backgroundColor: '#fff', borderRadius: 8, paddingHorizontal: 14, color: '#191c1e', fontFamily: 'RobotoFlex', fontSize: 14 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
