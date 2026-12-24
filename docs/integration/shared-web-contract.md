@@ -1,0 +1,34 @@
+# Shared Web backend: mobile integration audit
+
+Audit of the Web source at `apps/api/src` and the Expo source at baseline `b61927e`. Web source was read only; no authenticated or write requests were made. The deployed service version has not been verified.
+
+## Transport and authentication
+
+- NestJS defaults to port 3000 and prefix `/api/v1`; Swagger is mounted at `/docs`. `GET /api/v1/health` is a liveness probe, not a database readiness check. On this machine it returned HTTP 000 during the audit; no TCP listener was found on port 3000. A successful connection from an iPhone has not been verified.
+- Native login uses `POST /auth/mobile/login` with `{ email, password }`, returning `user`, `accessToken`, `refreshToken`, `refreshExpiresAt`, `tokenType` and `expiresIn`. Password length is 12–128. Login requires an active, verified account.
+- Native refresh uses `POST /auth/mobile/refresh` with `{ refreshToken }` and rotates the refresh token. Native logout uses `POST /auth/mobile/logout` with an optional refresh token. Protected calls use `Authorization: Bearer <accessToken>`; `GET /auth/me` checks live account and session state. Mobile token storage and concurrent refresh handling remain to be implemented and verified.
+- Registration uses `POST /auth/register` with `fullName`, `email`, `password`, and role `STUDENT` or `EMPLOYER`. It creates a pending-verification account; it does not log in the user. Recovery and verification endpoints are under `/auth`.
+- Browser login uses an HttpOnly refresh cookie and origin checks; it must not be assumed to have the same transport contract as native login.
+
+## Feature parity matrix
+
+Paths below are relative to `/api/v1`. Listing an endpoint establishes only that it exists in source; it does not establish deployment, working credentials, or completed integration in Expo.
+
+| Feature | Web source contract | Expo baseline | Outstanding integration |
+| --- | --- | --- | --- |
+| Authentication | `auth/mobile/login`, `auth/mobile/refresh`, `auth/mobile/logout`, `auth/me`, `auth/register` | Demo authentication screens | Native secure storage, actual session and role routing, validation and recovery. |
+| Student profile | `GET/POST/PATCH students/me/profile`, `PUT students/me/skills`, profile media | Session-only fields | Map profile, education and experience; updates require `expectedVersion`; skills require UUIDs and version. Interests need separate contract verification. |
+| Jobs and companies | `GET jobs`, `GET jobs/:id`, `GET companies/:id`, `GET/POST/DELETE saved-jobs` | Local sample jobs | Pagination, search, work mode, location and skill-ID filters; map responses and saved state. |
+| CV | `GET/POST students/me/cvs`, download/delete, `students/me/cvs/:cvId/analyses` | Local file selection | Multipart field `file`, PDF/DOCX up to 10 MiB in Web; map ownership and analysis/consent flows. Expo's current demo limits differ. |
+| Applications and interviews | `POST jobs/:jobId/apply`, `GET applications/my`, `GET applications/:id`, `GET applications/:applicationId/interviews` | Session-only application records | Map CV IDs, lifecycle and interview statuses. Write operations require explicit user actions and must not be exercised against shared data as tests. |
+| Recommendations and matching | `GET students/me/recommendations`, `POST students/me/jobs/compare`, AI advice endpoints | Demonstration comparison | Map real response and consent; do not replace Web algorithms. Further contract review needed for skill-gap and roadmap availability. |
+| Notifications | `GET notifications`, `GET notifications/unread-count`, read/delete routes | Demo controls | Authenticated list, pagination and explicit read actions. |
+| Employer | `companies/my`, employer `jobs/my`, application review and interview routes | Demo employer flows | Map role, company ownership, job lifecycle and applicant permissions. |
+| Admin | `admin/dashboard/metrics`, `admin/dashboard/summary`, `admin/users`, `admin/companies`, `admin/jobs`, `admin/reports`, `admin/audit-logs` | Demo admin state | Map role-restricted responses and explicit moderation actions. |
+| Catalog and startup | `skills`, `categories`, `startups/*` | Partial or no equivalent | Inspect response schemas and determine minimal UI integration. |
+
+## Safety and open questions
+
+- No Web source, database, Docker service or configuration was changed. Shared database writes, migrations and seed commands were not run.
+- API bind address, firewall, LAN transport, deployed source revision, TLS and Expo Go access remain unverified. Do not send credentials over an untrusted network or embed secrets in Expo configuration.
+- Neither a runtime screenshot comparison nor real-account authentication was performed. The baseline UI is unchanged by this document.
