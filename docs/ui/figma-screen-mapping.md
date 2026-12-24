@@ -2,12 +2,14 @@
 
 Kiểm kê từ metadata Figma page `0:1` trong phiên này: 100 frame tên ST/JB/CG/EM/AD, mỗi nhóm 20, cùng một frame design system `451:64`. Page `low-fi` có 202 frame trực tiếp khác, gồm bản sao, biến thể và một container không có mã; xem [kiểm kê low-fi](figma-lowfi-inventory.md). Metadata còn chứa nhiều layer con; số lượng frame trực tiếp không phải tổng số layer.
 
+`UI code` records implementation status only. `Expo runtime screenshot` records device/runtime capture; no screen is marked pixel-perfect without a matched screenshot comparison.
+
 Các route dưới đây là giá trị state nội bộ, không phải URL hoặc Expo Router. Mapping được đối chiếu tên và code hiện có; không xác nhận độ đúng của toàn bộ tương tác hoặc giao diện. Splash là trạng thái khởi động, không phải route riêng. Tất cả các hàng chưa có so sánh screenshot Android/iOS trong phiên này.
 
-| Page Figma | Frame | Node ID | Màn Expo / file | State điều hướng | UI | Screenshot | Sai lệch còn lại |
+| Page Figma | Frame | Node ID | Màn Expo / file | State điều hướng | UI code | Expo runtime screenshot | Sai lệch còn lại |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Page 1 | ST-01 - Splash | `12:93` | `mobile-expo/App.tsx` | `splash (startup)` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-02 - Welcome | `12:2` | `mobile-expo/App.tsx` | `welcome` | IN PROGRESS | Expo Web 390×844 | Chưa so sánh cùng chiều cao frame và trạng thái; chưa kiểm tra iPhone |
+| Page 1 | ST-01 - Splash | `12:93` | `mobile-expo/App.tsx` | `splash (startup)` | IMPLEMENTED | Not captured | Figma screenshot reviewed; runtime screenshot and pixel comparison remain unavailable |
+| Page 1 | ST-02 - Welcome | `12:2` | `mobile-expo/App.tsx` | `welcome` | IMPLEMENTED | Not captured | Figma screenshot reviewed; runtime screenshot and pixel comparison remain unavailable |
 | Page 1 | ST-03 - Onboarding 1 | `12:285` | `mobile-expo/Onboarding.tsx` | `onboarding-one` | PARTIALLY IMPLEMENTED | Chưa chụp | Progress control and Figma icon assets revised; runtime screenshot comparison remains |
 | Page 1 | ST-04 - Onboarding 2 | `12:142` | `mobile-expo/Onboarding.tsx` | `onboarding-two` | PARTIALLY IMPLEMENTED | Chưa chụp | Progress steps, feature chips and icon hint revised from Figma screenshot; runtime comparison remains |
 | Page 1 | ST-05 - Choose Role | `12:388` | `mobile-expo/Onboarding.tsx` | `choose-role` | PARTIALLY IMPLEMENTED | Chưa chụp | Role cards expose selected state and Figma SVG icons; runtime screenshot comparison remains |
