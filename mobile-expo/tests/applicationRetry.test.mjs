@@ -12,6 +12,8 @@ const require = createRequire(import.meta.url);
 function mount(page, responses, applications = [], applicationId = null) {
   const values = [];
   const dependencies = [];
+  const cleanups = [];
+  const requests = [];
   let index = 0;
   let effects = [];
   const react = {
@@ -30,12 +32,14 @@ function mount(page, responses, applications = [], applicationId = null) {
       const slot = index++;
       const old = dependencies[slot];
       if (!old || deps.some((value, i) => !Object.is(value, old[i]))) {
+        if (cleanups[slot]) cleanups[slot]();
         dependencies[slot] = deps;
-        effects.push(effect);
+        effects.push(() => { cleanups[slot] = effect(); });
       }
     },
   };
-  const list = async () => {
+  const list = async (_token, pageNumber = 1) => {
+    requests.push(pageNumber);
     const result = responses.shift();
     if (result instanceof Error) throw result;
     return result;
@@ -58,13 +62,16 @@ function mount(page, responses, applications = [], applicationId = null) {
     return modules[name];
   }, console, Error });
   const props = { page, job: { id: 'job', title: 'Job', company: 'Company', salary: '' }, profile: null, applications, setApplications: update => { props.applications = typeof update === 'function' ? update(props.applications) : update; }, applicationId, setApplicationId() {}, navigate() {} };
-  return () => {
+  const render = () => {
     index = 0;
     effects = [];
     const tree = module.exports.default(props);
     effects.forEach(effect => effect());
     return tree;
   };
+  render.setPage = next => { props.page = next; };
+  render.requests = requests;
+  return render;
 }
 
 function find(node, predicate) {
@@ -81,7 +88,7 @@ const retry = node => find(node, item => item.type === 'Pressable' && hasText(it
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 test('CV load error offers retry and then shows the returned CV', async () => {
-  const render = mount('apply-cv', [new Error('network failed'), { data: [{ id: 'cv-1', originalName: 'My CV.pdf', sizeBytes: 1000, latestAnalysis: null }] }]);
+  const render = mount('apply-cv', [new Error('network failed'), { data: [{ id: 'cv-1', originalName: 'My CV.pdf', sizeBytes: 1000, latestAnalysis: null }], page: 1, pageSize: 20, total: 1 }]);
   render();
   await flush();
   let tree = render();
@@ -130,3 +137,82 @@ for (const page of ['application-detail', 'application-timeline']) {
     assert.ok(!hasText(tree, 'refresh failed'));
   });
 }
+
+const cvRecord = (id, originalName) => ({ id, originalName, sizeBytes: 1000, latestAnalysis: null });
+const cvList = (page, data, total = 2) => ({ page, pageSize: 1, total, data });
+
+test('CV pagination retries a failed page without losing the selected CV', async () => {
+  const first = cvRecord('cv-1', 'First CV.pdf');
+  const second = cvRecord('cv-2', 'Second CV.pdf');
+  const render = mount('apply-cv', [cvList(1, [first]), new Error('page failed'), cvList(2, [second])]);
+  render();
+  await flush();
+  let tree = render();
+  assert.deepEqual(render.requests, [1]);
+  find(tree, item => item.type === 'Pressable' && hasText(item, 'First CV.pdf')).props.onPress();
+  tree = render();
+  find(tree, item => item.type === 'Pressable' && hasText(item, 'Xem thêm CV')).props.onPress();
+  await flush();
+  tree = render();
+  assert.ok(hasText(tree, 'page failed'));
+  assert.equal(find(tree, item => item.type === 'Pressable' && hasText(item, 'First CV.pdf')).props.accessibilityState.checked, true);
+  find(tree, item => item.type === 'Pressable' && hasText(item, 'Thử tải thêm CV')).props.onPress();
+  await flush();
+  tree = render();
+  assert.ok(hasText(tree, 'First CV.pdf'));
+  assert.ok(hasText(tree, 'Second CV.pdf'));
+  assert.ok(!hasText(tree, 'Xem thêm CV'));
+  assert.deepEqual(render.requests, [1, 2, 2]);
+});
+
+test('a CV missing from its former page stays selected until found again', async () => {
+  const first = cvRecord('cv-1', 'First CV.pdf');
+  const selected = cvRecord('cv-2', 'Selected CV.pdf');
+  const other = cvRecord('cv-3', 'Other CV.pdf');
+  const render = mount('apply-cv', [cvList(1, [first]), cvList(2, [selected]), cvList(1, [first]), cvList(2, [other]), cvList(2, [selected])]);
+  render();
+  await flush();
+  let tree = render();
+  find(tree, item => item.type === 'Pressable' && hasText(item, 'Xem thêm CV')).props.onPress();
+  await flush();
+  tree = render();
+  find(tree, item => item.type === 'Pressable' && hasText(item, 'Selected CV.pdf')).props.onPress();
+  render.setPage('apply-review');
+  render();
+  render.setPage('apply-cv');
+  render();
+  await flush();
+  tree = render();
+  const cached = find(tree, item => item.type === 'Pressable' && hasText(item, 'Selected CV.pdf'));
+  assert.equal(cached.props.accessibilityState.checked, true);
+  assert.equal(cached.props.disabled, true);
+  assert.equal(find(tree, item => item.type === 'Pressable' && hasText(item, 'Tiếp tục: Xem lại hồ sơ  →')).props.disabled, true);
+  find(tree, item => item.type === 'Pressable' && hasText(item, 'Xem thêm CV')).props.onPress();
+  await flush();
+  tree = render();
+  assert.equal(find(tree, item => item.type === 'Pressable' && hasText(item, 'Selected CV.pdf')).props.accessibilityState.checked, true);
+  assert.equal(find(tree, item => item.type === 'Pressable' && hasText(item, 'Tiếp tục: Xem lại hồ sơ  →')).props.disabled, false);
+  assert.deepEqual(render.requests, [1, 2, 1, 2, 2]);
+});
+
+test('loading another page does not overwrite a newer CV selection', async () => {
+  const first = cvRecord('cv-1', 'First CV.pdf');
+  const second = cvRecord('cv-2', 'Second CV.pdf');
+  let finishPage;
+  const pending = new Promise(resolve => { finishPage = resolve; });
+  const render = mount('apply-cv', [{ page: 1, pageSize: 2, total: 3, data: [first, second] }, pending]);
+  render();
+  await flush();
+  let tree = render();
+  find(tree, item => item.type === 'Pressable' && hasText(item, 'First CV.pdf')).props.onPress();
+  tree = render();
+  find(tree, item => item.type === 'Pressable' && hasText(item, 'Xem thêm CV')).props.onPress();
+  tree = render();
+  find(tree, item => item.type === 'Pressable' && hasText(item, 'Second CV.pdf')).props.onPress();
+  render();
+  finishPage({ page: 2, pageSize: 2, total: 3, data: [first] });
+  await flush();
+  tree = render();
+  assert.equal(find(tree, item => item.type === 'Pressable' && hasText(item, 'Second CV.pdf')).props.accessibilityState.checked, true);
+  assert.equal(find(tree, item => item.type === 'Pressable' && hasText(item, 'First CV.pdf')).props.accessibilityState.checked, false);
+});
