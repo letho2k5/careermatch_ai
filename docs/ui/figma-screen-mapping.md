@@ -31,7 +31,7 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | Page 1 | JB-03 - Search Suggestions | `13:4349` | `mobile-expo/Jobs.tsx` | `jobs-suggestions` | PARTIALLY IMPLEMENTED | Chưa chụp | Search and card layouts revised; missing assets and native visual verification remain |
 | Page 1 | JB-04 - Search Results | `13:3759` | `mobile-expo/Jobs.tsx` | `jobs-results` | PARTIALLY IMPLEMENTED | Chưa chụp | Search and card layouts revised; missing assets and native visual verification remain |
 | Page 1 | JB-05 - Filter Jobs | `13:4079` | `mobile-expo/Jobs.tsx` | `jobs-filters` | PARTIALLY IMPLEMENTED | Chưa chụp | Search and card layouts revised; missing assets and native visual verification remain |
-| Page 1 | JB-06 - Sort Jobs | `13:4759` | `mobile-expo/Jobs.tsx` | `jobs-sort` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-06 - Sort Jobs | `13:4759` | `mobile-expo/Jobs.tsx` | `jobs-sort` | PARTIALLY IMPLEMENTED | Chưa chụp | Five options update real local demo sort order; SDG 8 trust ordering remains explicitly illustrative |
 | Page 1 | JB-07 - Job Detail | `13:4537` | `mobile-expo/Jobs.tsx` | `job-detail` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
 | Page 1 | JB-08 - Company Detail | `13:4911` | `mobile-expo/Jobs.tsx` | `company-detail` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
 | Page 1 | JB-09 - Recommended Jobs | `13:5130` | `mobile-expo/Jobs.tsx` | `jobs-recommended` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
