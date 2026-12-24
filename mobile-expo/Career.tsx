@@ -30,6 +30,7 @@ function QuickTile({ glyph, title, note, onPress }: { glyph: string; title: stri
 
 export default function Career({ page, navigate, skills, priority, setPriority, goalId, setGoalId, completed, setCompleted, answers, setAnswers, interviewAnswer, setInterviewAnswer, interviewSubmitted, setInterviewSubmitted }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [missingOrigin, setMissingOrigin] = useState<'career-gap' | 'career-priority'>('career-gap');
   const goal = goals.find(x => x.id === goalId);
   const required = goal?.skills ?? [];
   const has = (skill: string) => skills.some(value => norm(value) === norm(skill));
@@ -38,7 +39,7 @@ export default function Career({ page, navigate, skills, priority, setPriority, 
   const roadmapIds = ['foundation', 'practice', 'quality', 'interview'];
   const roadmapCompleted = roadmapIds.filter(id => completed.includes(id));
   const roadmapNext = roadmapIds.find(id => !completed.includes(id));
-  const select = (skill: string) => { setSelected(skill); navigate('career-missing'); };
+  const select = (skill: string) => { setSelected(skill); setMissingOrigin(page === 'career-priority' ? 'career-priority' : 'career-gap'); navigate('career-missing'); };
   const togglePriority = (skill: string) => setPriority(old => old.includes(skill) ? old.filter(x => x !== skill) : [...old, skill]);
 
   return <>
@@ -69,9 +70,12 @@ export default function Career({ page, navigate, skills, priority, setPriority, 
     {page === 'career-skills' && <>
       <Header title="Tổng quan kỹ năng" onBack={() => navigate('career-home')} />
       <Card><View style={s.rowBetween}><Badge text="SDG 8: VIỆC LÀM THỎA ĐÁNG" green /><Text style={s.muted}>Trong phiên</Text></View><View style={s.readinessRow}><View style={s.ring}><Text style={s.ringNumber}>{skills.length}</Text><Text style={s.ringLabel}>kỹ năng</Text></View><View style={s.grow}><Text style={s.caption}>HỒ SƠ KỸ NĂNG</Text><Text style={s.heading}>Kỹ năng của bạn</Text><Text style={s.body}>Danh sách lấy từ hồ sơ trong phiên. Chưa có điểm đánh giá AI.</Text></View></View></Card>
+      <View style={s.rowBetween}><Text style={s.sectionHeading}>Các nhóm năng lực</Text><Text style={s.muted}>Chưa đánh giá</Text></View>
+      {['Kỹ năng lập trình cốt lõi','Cơ sở dữ liệu & phân tán','DevOps & điện toán đám mây','Kỹ năng mềm & làm việc nhóm'].map((category,index)=><Card key={category}><View style={s.rowBetween}><View style={[s.categoryIcon,{backgroundColor:index===2?'#ffe1df':'#dbe1ff'}]}><Text style={s.categoryGlyph}>{['⌘','▤','◇','♙'][index]}</Text></View><View style={s.grow}><Text style={s.label}>{category}</Text><Text style={s.muted}>Chưa có đánh giá theo nhóm</Text></View><Text style={s.muted}>—</Text></View><View style={s.track}/></Card>)}
+      <View style={s.hero}><Text style={s.captionLight}>GỢI Ý PHÁT TRIỂN</Text><Text style={s.heroTitle}>Khám phá kỹ năng cần bổ sung</Text><Text style={s.heroText}>Đối chiếu tên kỹ năng trong hồ sơ với mục tiêu mẫu. Kết quả không đánh giá năng lực hay dự đoán cơ hội tuyển dụng.</Text><Button title="Xem khoảng trống kỹ năng" onPress={() => navigate('career-gap')} /></View>
       <View style={s.rowBetween}><Text style={s.sectionHeading}>Chi tiết các kỹ năng</Text><Text style={s.caption}>{skills.length} kỹ năng</Text></View>
       {skills.length ? skills.map(skill => <Card key={skill}><View style={s.rowBetween}><View style={s.grow}><Text style={s.label}>{skill}</Text><Text style={s.muted}>Tự nhập trong hồ sơ</Text></View><Badge text={required.some(item => norm(item) === norm(skill)) ? 'Theo mục tiêu' : 'Hồ sơ'} /></View></Card>) : <Card><Text style={s.body}>Bạn chưa nhập kỹ năng trong hồ sơ.</Text><Text style={s.link} onPress={() => navigate('student-home')}>Quay lại hồ sơ để bổ sung</Text></Card>}
-      <Button title="Xem khoảng trống kỹ năng" onPress={() => navigate('career-gap')} /><Button title="Xem thứ tự ưu tiên" secondary onPress={() => navigate('career-priority')} />
+      <Button title="Làm bài đánh giá demo" onPress={() => navigate('assessment-intro')} /><Button title="Xem thứ tự ưu tiên" secondary onPress={() => navigate('career-priority')} />
     </>}
 
     {page === 'career-gap' && <>
@@ -85,7 +89,7 @@ export default function Career({ page, navigate, skills, priority, setPriority, 
     </>}
 
     {page === 'career-missing' && (selected && required.includes(selected) ? <>
-      <Header title="Chi tiết kỹ năng" onBack={() => navigate('career-gap')} />
+      <Header title="Chi tiết kỹ năng" onBack={() => navigate(missingOrigin)} />
       <View style={s.hero}><Badge text="KỸ NĂNG TRONG MẪU" /><Text style={s.heroTitle}>{selected}</Text><Text style={s.heroText}>{has(selected) ? 'Đã có trong hồ sơ phiên này' : 'Chưa tìm thấy trong hồ sơ phiên này'}</Text></View>
       <Card><Text style={s.heading}>Đối chiếu năng lực</Text><Text style={s.body}>Yêu cầu công việc là ví dụ; cần tự xác minh mức độ và nội dung học phù hợp.</Text></Card>
       <Card><Text style={s.heading}>Gợi ý các bước học</Text><Text style={s.body}>1. Tìm hiểu kiến thức nền tảng{'\n'}2. Thực hành với một dự án nhỏ{'\n'}3. Tự đánh giá và cập nhật hồ sơ</Text></Card>
@@ -107,6 +111,8 @@ export default function Career({ page, navigate, skills, priority, setPriority, 
 }
 
 const s = StyleSheet.create({
+  categoryIcon: { width: 36, height: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  categoryGlyph: { fontSize: 18, color: '#0051d5', fontWeight: '700' },
   card: { padding: 16, backgroundColor: '#fff', borderRadius: 12, gap: 12, shadowColor: '#000', shadowOpacity: .05, shadowRadius: 2, elevation: 1 },
   hero: { padding: 16, backgroundColor: '#002549', borderRadius: 12, gap: 8 },
   heroTitle: { fontSize: 20, lineHeight: 28, fontWeight: '700', color: '#fff' },
