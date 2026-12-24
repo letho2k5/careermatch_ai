@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudentProfileApi } from '../api/studentProfile.ts';
+import { createStudentProfileApi, profileToDraft } from '../api/studentProfile.ts';
 
 test('profile operations use Web paths, authorization and optimistic version', async () => {
   const calls = [];
@@ -13,4 +13,9 @@ test('profile operations use Web paths, authorization and optimistic version', a
     { path: '/students/me/profile', options: { method: 'PATCH', accessToken: 'access', body: { fullName: 'Example', expectedVersion: 3 } } },
     { path: '/students/me/skills', options: { method: 'PUT', accessToken: 'access', body: { expectedVersion: 4, skills: [{ skillId: 'skill-id', level: 2 }] } } },
   ]);
+});
+
+test('profile mapping uses existing fields and does not invent missing values', () => {
+  const result = profileToDraft({ fullName: 'An', education: [{ institution: 'University', fieldOfStudy: null }], graduationYear: null, location: null, skills: [{ name: 'Python' }] }, 'an@example.com');
+  assert.deepEqual(result, { values: { name: 'An', email: 'an@example.com', school: 'University' }, skills: ['Python'] });
 });

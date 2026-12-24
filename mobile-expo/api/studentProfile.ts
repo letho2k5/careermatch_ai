@@ -6,6 +6,17 @@ export type StudentProfile = {
   education: Education[]; experience: Experience[]; version: number;
   skills: { skillId: string; name: string; level: number | null; source: string }[];
 };
+
+/** Only map fields with a direct equivalent; do not invent missing profile data. */
+export function profileToDraft(profile: StudentProfile, email: string) {
+  const firstEducation = Array.isArray(profile.education) ? profile.education[0] : undefined;
+  const values: Record<string, string> = { name: profile.fullName, email };
+  if (firstEducation?.institution) values.school = firstEducation.institution;
+  if (firstEducation?.fieldOfStudy) values.major = firstEducation.fieldOfStudy;
+  if (profile.graduationYear != null) values.year = String(profile.graduationYear);
+  if (profile.location) values.location = profile.location;
+  return { values, skills: Array.isArray(profile.skills) ? profile.skills.map(skill => skill.name).filter(Boolean) : [] };
+}
 type ProfileChanges = Partial<Pick<StudentProfile, 'fullName' | 'headline' | 'biography' | 'careerGoal' | 'location' | 'graduationYear' | 'education' | 'experience'>>;
 type Transport = { request<T>(path: string, options?: {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; accessToken?: string;
