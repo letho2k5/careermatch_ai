@@ -16,7 +16,7 @@ import { session } from './api/runtime';
 
 export type StudentPage = 'student-home' | 'profile-one' | 'profile-two' | 'education' | 'skills' | 'experience' | CvPage | JobsPage | CareerPage;
 type Props = { page: StudentPage; navigate: (page: StudentPage) => void; onExit: () => void };
-const pending = () => Alert.alert('Chế độ demo', 'Tài khoản và thông báo chưa kết nối dịch vụ thật.');
+const pending = () => Alert.alert('Tài khoản sinh viên', session.current()?.user.role === 'STUDENT' ? 'Bạn đang đăng nhập vào CareerMatch Web.' : 'Chưa có phiên đăng nhập sinh viên.');
 const notificationsApi=createNotificationsApi(api);
 
 function Button({ title, onPress }: { title: string; onPress: () => void }) { return <Pressable accessibilityRole="button" style={s.button} onPress={onPress}><Text style={s.buttonText}>{title}  →</Text></Pressable>; }
@@ -31,16 +31,16 @@ function Home({ navigate, values, skills }: { navigate: Props['navigate']; value
   const profileComplete = Boolean(values.name?.trim() && values.phone?.trim() && values.school?.trim() && values.major?.trim());
   const goalsComplete = Boolean(values.role?.trim());
   const steps = [
-    {title:'Tài khoản sinh viên', detail:'Tài khoản trong bản demo, chưa xác thực email', icon:require('./assets/figma-icons/st11-done.svg'), width:15, height:15, onPress:pending, complete:false},
+    {title:'Tài khoản sinh viên', detail:session.current()?.user.role==='STUDENT'?'Đang đăng nhập CareerMatch Web':'Chưa đăng nhập', icon:require('./assets/figma-icons/st11-done.svg'), width:15, height:15, onPress:pending, complete:session.current()?.user.role==='STUDENT'},
     {title:'Thông tin cá nhân & trường học', detail:profileComplete?'Thông tin đã nhập trong phiên này':'Bổ sung tên, liên hệ và học vấn', icon:require('./assets/figma-icons/st11-education.svg'), width:16.5, height:13.5, onPress:()=>navigate('profile-one'), complete:profileComplete},
     {title:'Mục tiêu nghề nghiệp & kỹ năng', detail:goalsComplete?'Mục tiêu do bạn nhập trong phiên':'Thêm vị trí bạn đang quan tâm', icon:require('./assets/figma-icons/st11-goal.svg'), width:14.2588, height:15, onPress:()=>navigate('profile-two'), complete:goalsComplete},
-    {title:'CV và hồ sơ năng lực', detail:'Chọn tệp để xem luồng demo cục bộ', icon:require('./assets/figma-icons/st11-document.svg'), width:12, height:15, onPress:()=>navigate('cv-upload'), complete:false},
+    {title:'CV và hồ sơ năng lực', detail:'Quản lý CV trong tài khoản Web', icon:require('./assets/figma-icons/st11-document.svg'), width:12, height:15, onPress:()=>navigate('cv-upload'), complete:false},
   ];
   return <>
     <View style={home.card}>
       <View style={home.row}>
         <View><Image source={require('./assets/figma-student-home.png')} style={home.avatar}/><View style={home.avatarBadge}><ExpoImage source={require('./assets/figma-icons/st11-badge.svg')} style={home.badgeIcon} contentFit="contain"/></View></View>
-        <View style={s.flex}><Text style={home.greeting}>{values.name?.trim() ? `Chào ${values.name.trim()}! 👋` : 'Chào bạn! 👋'}</Text><Text style={home.description}>Hoàn thiện thông tin để quản lý hồ sơ và khám phá luồng việc làm demo.</Text></View>
+        <View style={s.flex}><Text style={home.greeting}>{values.name?.trim() ? `Chào ${values.name.trim()}! 👋` : 'Chào bạn! 👋'}</Text><Text style={home.description}>Hoàn thiện thông tin để quản lý hồ sơ và khám phá việc làm trên CareerMatch.</Text></View>
       </View>
       <View style={home.progress}>
         <View style={home.progressRing}><Text style={home.progressPercent}>{profilePercent}%</Text></View>
@@ -49,9 +49,9 @@ function Home({ navigate, values, skills }: { navigate: Props['navigate']; value
       </View>
     </View>
     <View style={home.banner}>
-      <View style={home.bannerTop}><View style={home.aiBadge}><ExpoImage source={require('./assets/figma-icons/st11-sparkle.svg')} style={home.sparkle} contentFit="contain"/><Text style={home.aiBadgeText}>CV · BẢN DEMO</Text></View><View style={home.scanCircle}><ExpoImage source={require('./assets/figma-icons/st11-scan.svg')} style={home.scan} contentFit="contain"/></View></View>
-      <View style={home.bannerCopy}><Text style={home.bannerTitle}>Thêm CV vào hồ sơ</Text><Text style={home.bannerDescription}>Chọn tệp để thử giao diện tải CV. Phân tích và lưu trữ máy chủ chưa được kết nối.</Text></View>
-      <Pressable accessibilityRole="button" onPress={()=>navigate('cv-upload')} style={home.uploadButton}><ExpoImage source={require('./assets/figma-icons/st11-upload.svg')} style={home.uploadIcon} contentFit="contain"/><Text style={home.uploadText}>Tải CV lên (PDF)</Text></Pressable>
+      <View style={home.bannerTop}><View style={home.aiBadge}><ExpoImage source={require('./assets/figma-icons/st11-sparkle.svg')} style={home.sparkle} contentFit="contain"/><Text style={home.aiBadgeText}>CV · CAREERMATCH WEB</Text></View><View style={home.scanCircle}><ExpoImage source={require('./assets/figma-icons/st11-scan.svg')} style={home.scan} contentFit="contain"/></View></View>
+      <View style={home.bannerCopy}><Text style={home.bannerTitle}>Thêm CV vào hồ sơ</Text><Text style={home.bannerDescription}>Tải CV lên tài khoản Web và chọn phân tích khi bạn đồng ý.</Text></View>
+      <Pressable accessibilityRole="button" onPress={()=>navigate('cv-upload')} style={home.uploadButton}><ExpoImage source={require('./assets/figma-icons/st11-upload.svg')} style={home.uploadIcon} contentFit="contain"/><Text style={home.uploadText}>Tải CV lên (PDF, DOCX)</Text></Pressable>
     </View>
     <View style={home.card}>
       <View style={home.checklistHeader}><Text style={home.heading}>Lộ trình hoàn thiện</Text><Text style={home.stepBadge}>Demo</Text></View>
@@ -59,7 +59,7 @@ function Home({ navigate, values, skills }: { navigate: Props['navigate']; value
       <View style={home.steps}>{steps.map((step,index)=><Pressable accessibilityRole="button" accessibilityLabel={step.title} key={step.title} onPress={step.onPress} style={[home.step,step.complete&&home.activeStep]}><View style={[home.stepIcon,step.complete&&home.activeIcon]}><ExpoImage source={step.icon} style={{width:step.width,height:step.height}} contentFit="contain"/></View><View style={s.flex}><Text style={home.stepTitle}>{step.title}</Text><Text style={[home.stepDetail,step.complete&&home.activeDetail]}>{step.detail}</Text></View>{index===1&&!profileComplete&&<ExpoImage source={require('./assets/figma-icons/st11-next.svg')} style={home.nextIcon} contentFit="contain"/>}</Pressable>)}</View>
     </View>
     <View style={home.sectionHeading}><Text style={[home.heading,s.flex]}>Việc làm nổi bật</Text></View>
-    <View style={home.lockedCard}><View style={home.matchIcon}><ExpoImage source={require('./assets/figma-icons/st11-match.svg')} style={home.matchImage} contentFit="contain"/></View><Text style={home.matchTitle}>Chưa có dữ liệu việc làm trực tiếp</Text><Text style={home.matchDescription}>Đi tới khu vực việc làm để xem nội dung demo được ghi nhãn rõ ràng.</Text><Pressable accessibilityRole="button" onPress={()=>navigate('jobs-home')} style={home.jobsButton}><Text style={home.jobsButtonText}>Mở việc làm</Text></Pressable></View>
+    <View style={home.lockedCard}><View style={home.matchIcon}><ExpoImage source={require('./assets/figma-icons/st11-match.svg')} style={home.matchImage} contentFit="contain"/></View><Text style={home.matchTitle}>Khám phá việc làm</Text><Text style={home.matchDescription}>Mở khu vực việc làm để xem danh sách từ CareerMatch Web.</Text><Pressable accessibilityRole="button" onPress={()=>navigate('jobs-home')} style={home.jobsButton}><Text style={home.jobsButtonText}>Mở việc làm</Text></Pressable></View>
     <View style={home.sdgCard}><View style={home.sdgIcon}><ExpoImage source={require('./assets/figma-icons/st11-sdg.svg')} style={home.sdgImage} contentFit="contain"/></View><View style={s.flex}><Text style={home.sdgTitle}>SDG 8 · nguyên tắc tham khảo</Text><Text style={home.sdgDescription}>Nội dung minh họa, không phải chứng nhận hay xác minh chính thức.</Text></View></View>
   </>;
 }
