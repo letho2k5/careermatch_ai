@@ -4,7 +4,7 @@ import Text from './theme/FigmaText';
 import CareerLearning, { goals, LearningPage } from './CareerLearning';
 import CareerAssessment, { AssessmentPage } from './CareerAssessment';
 import CareerInterview, { InterviewPage } from './CareerInterview';
-import { assessmentOrigin, interviewOrigin, privacyOrigin } from './careerNavigation';
+import { assessmentOrigin, interviewOrigin, learningOrigin, privacyOrigin } from './careerNavigation';
 
 export type CareerPage = 'career-home' | 'career-skills' | 'career-gap' | 'career-missing' | 'career-priority' | LearningPage | AssessmentPage | InterviewPage;
 type Props = { page: CareerPage; navigate: (page: CareerPage | 'student-home') => void; skills: string[]; priority: string[]; setPriority: React.Dispatch<React.SetStateAction<string[]>>; goalId: string; setGoalId: (id: string) => void; completed: string[]; setCompleted: React.Dispatch<React.SetStateAction<string[]>>; answers: Record<number, number>; setAnswers: React.Dispatch<React.SetStateAction<Record<number, number>>>; interviewAnswer: string; setInterviewAnswer: React.Dispatch<React.SetStateAction<string>>; interviewSubmitted: string; setInterviewSubmitted: React.Dispatch<React.SetStateAction<string>> };
@@ -34,9 +34,16 @@ export default function Career({ page, navigate: navigateRoot, skills, priority,
   const [missingOrigin, setMissingOrigin] = useState<'career-gap' | 'career-priority'>('career-gap');
   const [assessmentBack, setAssessmentBack] = useState<CareerPage>('career-home');
   const [interviewBack, setInterviewBack] = useState<CareerPage>('career-home');
+  const [resourceBack, setResourceBack] = useState<CareerPage>('career-resources');
+  const [goalBack, setGoalBack] = useState<CareerPage>('career-home');
+  const [roadmapBack, setRoadmapBack] = useState<CareerPage>('career-home');
+  const [resourceId, setResourceId] = useState<string | null>(null);
   const navigate = (next: CareerPage | 'student-home') => {
     if (next === 'assessment-intro') setAssessmentBack(current => assessmentOrigin(page, current));
     if (next === 'career-interview') setInterviewBack(current => interviewOrigin(page, current));
+    if (next === 'career-resource') setResourceBack(current => learningOrigin(page, current, ['career-home', 'career-resources']));
+    if (next === 'career-goals') setGoalBack(current => learningOrigin(page, current, ['career-home', 'career-resource']));
+    if (next === 'career-roadmap') setRoadmapBack(current => learningOrigin(page, current, ['career-home', 'career-priority', 'career-goal-detail']));
     navigateRoot(next);
   };
   const [privacyBack, setPrivacyBack] = useState<CareerPage>('career-home');
@@ -69,7 +76,7 @@ export default function Career({ page, navigate: navigateRoot, skills, priority,
       </Card>
       <View style={s.metrics}><Metric value={String(skills.length)} title="Kỹ năng trong hồ sơ" color="#117248" /><Metric value={String(missing.length)} title="Kỹ năng mục tiêu còn thiếu" color="#ba1a1a" /><Metric value={`${roadmapCompleted.length}/4`} title="Chặng tự đánh dấu" /></View>
       <View style={s.sdgPanel}><View style={s.sdgMark}><Text style={s.sdgMarkText}>8</Text></View><View style={s.grow}><Text style={s.sdgTitle}>SDG 8 Focus · Việc làm bền vững</Text><Text style={s.sdgText}>Phát triển kỹ năng và định hướng nghề nghiệp.</Text></View></View>
-      <Card><View style={s.rowBetween}><View style={s.grow}><Badge text="GỢI Ý MINH HỌA" green /><Text style={s.heading}>Học liệu cho mục tiêu</Text></View><Image source={require('./assets/career/docker.jpg')} resizeMode="cover" style={s.learningImage} /></View><Text style={s.label}>Docker 101 cho sinh viên CNTT</Text><Text style={s.muted}>Học liệu mẫu · Docker & Containerization</Text><Text style={s.body}>Nội dung gợi ý theo mục tiêu nghề nghiệp đã chọn. Tiến độ học chưa được theo dõi.</Text><Button title="Xem học liệu" onPress={() => navigate('career-resources')} /></Card>
+      <Card><View style={s.rowBetween}><View style={s.grow}><Badge text="GỢI Ý MINH HỌA" green /><Text style={s.heading}>Học liệu cho mục tiêu</Text></View><Image source={require('./assets/career/docker.jpg')} resizeMode="cover" style={s.learningImage} /></View><Text style={s.label}>Docker 101 cho sinh viên CNTT</Text><Text style={s.muted}>Học liệu mẫu · Docker & Containerization</Text><Text style={s.body}>Nội dung gợi ý theo mục tiêu nghề nghiệp đã chọn. Tiến độ học chưa được theo dõi.</Text><Button title="Xem học liệu" onPress={() => { setResourceId('docker'); navigate('career-resource'); }} /></Card>
       <Card><View style={s.rowBetween}><View style={s.grow}><Text style={s.heading}>Lộ trình nghề nghiệp</Text><Text style={s.muted}>Các chặng mẫu theo mục tiêu</Text></View><Pressable accessibilityRole="button" onPress={() => navigate('career-roadmap')}><Text style={s.link}>Chi tiết  →</Text></Pressable></View><View style={s.track}><View style={[s.fill, { width: `${roadmapCompleted.length / 4 * 100}%` }]} /></View><Text style={s.muted}>Bạn đã tự đánh dấu {roadmapCompleted.length} trên 4 chặng trong phiên.</Text>{['foundation', 'practice', 'quality'].map((id, index) => { const done = roadmapCompleted.includes(id); const current = roadmapNext === id; return <View key={id} style={s.roadmapPreview}><View style={[s.roadmapDot, done && s.roadmapDone, current && s.roadmapCurrent]}><Text style={s.roadmapDotText}>{done ? '✓' : String(index + 1)}</Text></View><View style={s.grow}><Text style={s.label}>{['Nền tảng', 'Thực hành', 'Kiểm thử & hoàn thiện'][index]}</Text><Text style={s.muted}>{done ? 'Đã tự đánh dấu hoàn thành' : current ? 'Chặng tiếp theo' : 'Chưa bắt đầu'}</Text></View><Text style={[s.roadmapState, done && s.roadmapStateDone]}>{done ? 'Xong' : current ? 'Tiếp' : 'Sau'}</Text></View>; })}<Button title="Mở lộ trình" secondary onPress={() => navigate('career-roadmap')} /></Card>
       <View style={s.rowBetween}><Text style={s.sectionHeading}>Khám phá nhanh</Text><Text style={s.muted}>Lối tắt</Text></View><View style={s.grid}>
         <QuickTile glyph="✓" title="Kiểm tra kỹ năng" note="Bài đánh giá demo" onPress={() => navigate('assessment-intro')} />
@@ -106,7 +113,7 @@ export default function Career({ page, navigate: navigateRoot, skills, priority,
       <View style={s.hero}><Badge text="KỸ NĂNG TRONG MẪU" /><Text style={s.heroTitle}>{selected}</Text><Text style={s.heroText}>{has(selected) ? 'Đã có trong hồ sơ phiên này' : 'Chưa tìm thấy trong hồ sơ phiên này'}</Text></View>
       <Card><Text style={s.heading}>Đối chiếu năng lực</Text><Text style={s.body}>Yêu cầu công việc là ví dụ; cần tự xác minh mức độ và nội dung học phù hợp.</Text></Card>
       <Card><Text style={s.heading}>Gợi ý các bước học</Text><Text style={s.body}>1. Tìm hiểu kiến thức nền tảng{'\n'}2. Thực hành với một dự án nhỏ{'\n'}3. Tự đánh giá và cập nhật hồ sơ</Text></Card>
-      <Button title={priority.includes(selected) ? 'Bỏ khỏi danh sách ưu tiên' : 'Thêm vào danh sách ưu tiên'} onPress={() => togglePriority(selected)} /><Button title="Xem tài nguyên học tập" secondary onPress={() => navigate('career-resources')} />
+      <Button title={priority.includes(selected) ? 'Bỏ khỏi danh sách ưu tiên' : 'Thêm vào danh sách ưu tiên'} onPress={() => togglePriority(selected)} /><Button title="Xem tài nguyên học tập" secondary onPress={() => navigate('career-resources')} /><Button title="Tự đánh giá kỹ năng demo" secondary onPress={() => navigate('assessment-intro')} />
     </> : <Card><Text style={s.heading}>Không tìm thấy kỹ năng.</Text><Text style={s.link} onPress={() => navigate('career-gap')}>Quay lại</Text></Card>)}
 
     {page === 'career-priority' && <>
@@ -116,7 +123,7 @@ export default function Career({ page, navigate: navigateRoot, skills, priority,
       <Text style={s.demo}>Lựa chọn lưu trong phiên. Chưa tạo lộ trình trên máy chủ.</Text><Button title="Xem lộ trình" onPress={() => navigate('career-roadmap')} />
     </>}
 
-    {(page === 'career-resources' || page === 'career-resource' || page === 'career-goals' || page === 'career-goal-detail' || page === 'career-roadmap') && <CareerLearning page={page} navigate={navigate} goalId={goalId} setGoalId={setGoalId} completed={completed} setCompleted={setCompleted} />}
+    {(page === 'career-resources' || page === 'career-resource' || page === 'career-goals' || page === 'career-goal-detail' || page === 'career-roadmap') && <CareerLearning page={page} navigate={navigate} resourceId={resourceId} setResourceId={setResourceId} resourceBack={resourceBack} goalBack={goalBack} roadmapBack={roadmapBack} goalId={goalId} setGoalId={setGoalId} completed={completed} setCompleted={setCompleted} />}
     {(page === 'career-milestones' || page === 'career-milestone-detail' || page === 'career-progress' || page === 'assessment-intro' || page === 'assessment-question' || page === 'assessment-result') && <CareerAssessment page={page} navigate={navigate} assessmentBack={assessmentBack} completed={completed} setCompleted={setCompleted} answers={answers} setAnswers={setAnswers} />}
     {page === 'assessment-result' && <Button title="Luyện phỏng vấn demo" onPress={() => navigate('career-interview')} />}
     {(page === 'career-interview' || page === 'interview-question' || page === 'interview-feedback' || page === 'career-privacy') && <CareerInterview page={page} navigate={navigateInterview} privacyBack={privacyBack} interviewBack={interviewBack} answer={interviewAnswer} setAnswer={setInterviewAnswer} submitted={interviewSubmitted} setSubmitted={setInterviewSubmitted} />}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Text from './theme/FigmaText';
+import type { CareerPage } from './Career';
 
 export type LearningPage = 'career-resources' | 'career-resource' | 'career-goals' | 'career-goal-detail' | 'career-roadmap';
 export type CareerGoal = { id: string; title: string; subtitle: string; description: string; skills: string[] };
@@ -28,14 +29,14 @@ const steps = [
   { id: 'quality', title: 'Chặng 3: Kiểm thử & hoàn thiện', description: 'Kiểm tra, cải tiến và ghi lại kết quả.' },
   { id: 'interview', title: 'Chặng 4: Phỏng vấn', description: 'Chuẩn bị hồ sơ và luyện tập phỏng vấn.' },
 ];
-type Props = { page: LearningPage; navigate: (page: LearningPage | 'career-home' | 'career-gap' | 'career-missing' | 'career-priority' | 'career-milestones') => void; goalId: string; setGoalId: (id: string) => void; completed: string[]; setCompleted: React.Dispatch<React.SetStateAction<string[]>> };
+type ReturnPage = CareerPage;
+type Props = { page: LearningPage; navigate: (page: ReturnPage) => void; resourceId: string | null; setResourceId: (id: string) => void; resourceBack: ReturnPage; goalBack: ReturnPage; roadmapBack: ReturnPage; goalId: string; setGoalId: (id: string) => void; completed: string[]; setCompleted: React.Dispatch<React.SetStateAction<string[]>> };
 function Card({ children }: { children: React.ReactNode }) { return <View style={s.card}>{children}</View>; }
 function Button({ title, onPress, secondary = false }: { title: string; onPress: () => void; secondary?: boolean }) { return <Pressable accessibilityRole="button" style={[s.button, secondary && s.secondary]} onPress={onPress}><Text style={[s.buttonText, secondary && s.secondaryText]}>{title}  →</Text></Pressable>; }
 function Header({ title, onPress }: { title: string; onPress: () => void }) { return <Pressable accessibilityRole="button" style={s.header} onPress={onPress}><Text style={s.back}>‹</Text><Text style={s.heading}>{title}</Text></Pressable>; }
 function Tag({ children, green = false }: { children: React.ReactNode; green?: boolean }) { return <View style={[s.tag, green && s.tagGreen]}><Text style={[s.tagText, green && s.tagTextGreen]}>{children}</Text></View>; }
 
-export default function CareerLearning({ page, navigate, goalId, setGoalId, completed, setCompleted }: Props) {
-  const [resourceId, setResourceId] = useState<string | null>(null);
+export default function CareerLearning({ page, navigate, resourceId, setResourceId, resourceBack, goalBack, roadmapBack, goalId, setGoalId, completed, setCompleted }: Props) {
   const [resourceFilter, setResourceFilter] = useState<'Tất cả' | 'Docker' | 'Kiểm thử' | 'CI/CD' | 'Cơ sở dữ liệu'>('Tất cả');
   const goal = goals.find(x => x.id === goalId);
   const resource = resources.find(x => x.id === resourceId);
@@ -56,7 +57,7 @@ export default function CareerLearning({ page, navigate, goalId, setGoalId, comp
     </>}
 
     {page === 'career-resource' && (resource ? <>
-      <Header title="Chi tiết học liệu" onPress={() => navigate('career-resources')} />
+      <Header title="Chi tiết học liệu" onPress={() => navigate(resourceBack)} />
       <Image source={pictures[resource.id]} style={s.detailImage} /><View style={s.resourceTitle}><Tag>Nội dung minh họa</Tag><Text style={s.bigTitle}>{resource.title}</Text><Text style={s.muted}>{resource.provider} · {resource.duration}</Text></View>
       <View style={s.hero}><Text style={s.heroCaption}>KỸ NĂNG TRONG HỌC LIỆU</Text><Text style={s.heroTitle}>Kỹ năng tham khảo</Text><Text style={s.heroText}>{resource.skill}</Text><Text style={s.heroText}>Nội dung mô phỏng, không có đánh giá AI thực tế.</Text></View>
       <Card><Text style={s.heading}>Nội dung minh họa</Text><Text style={s.body}>{resource.description}</Text></Card>
@@ -66,7 +67,7 @@ export default function CareerLearning({ page, navigate, goalId, setGoalId, comp
     </> : <Card><Text style={s.heading}>Không tìm thấy học liệu.</Text><Text style={s.link} onPress={() => navigate('career-resources')}>Quay lại danh sách</Text></Card>)}
 
     {page === 'career-goals' && <>
-      <Header title="Chọn mục tiêu nghề nghiệp" onPress={() => navigate('career-home')} />
+      <Header title="Chọn mục tiêu nghề nghiệp" onPress={() => navigate(goalBack)} />
       <View style={s.hero}><Tag green>ĐỊNH HƯỚNG NGHỀ NGHIỆP</Tag><Text style={s.heroTitle}>Tái cấu trúc lộ trình nghề nghiệp</Text><Text style={s.heroText}>Chọn một mục tiêu mẫu để xem kỹ năng liên quan.</Text></View>
       <View style={s.sectionRow}><Text style={s.section}>Vị trí đề xuất phù hợp</Text><Tag>{goals.length} mục tiêu</Tag></View>
       {goals.map(item => <Pressable key={item.id} onPress={() => { setGoalId(item.id); navigate('career-goal-detail'); }} accessibilityRole="button" style={[s.goalCard, goalId === item.id && s.selectedGoal]}><View style={s.rowBetween}><View style={s.flex}><Text style={s.heading}>{item.title}</Text><Text style={s.muted}>{item.subtitle}</Text></View><View style={[s.radio, goalId === item.id && s.radioSelected]}>{goalId === item.id && <Text style={s.radioTick}>✓</Text>}</View></View><Text style={s.body}>{item.description}</Text><View style={s.inset}><Text style={s.muted}>Trọng tâm: {item.skills.join(' · ')}</Text></View><Text style={s.link}>Chọn và xem chi tiết  →</Text></Pressable>)}
@@ -82,7 +83,7 @@ export default function CareerLearning({ page, navigate, goalId, setGoalId, comp
     </> : <Card><Text style={s.heading}>Không tìm thấy mục tiêu.</Text><Text style={s.link} onPress={() => navigate('career-goals')}>Chọn mục tiêu</Text></Card>)}
 
     {page === 'career-roadmap' && (goal ? <>
-      <Header title="Lộ trình nghề nghiệp" onPress={() => navigate('career-goal-detail')} />
+      <Header title="Lộ trình nghề nghiệp" onPress={() => navigate(roadmapBack)} />
       <View style={s.hero}><View style={s.rowBetween}><Tag>MỤC TIÊU MẪU</Tag><Tag green>SDG 8</Tag></View><Text style={s.heroTitle}>{goal.title}</Text><Text style={s.heroText}>Lộ trình mẫu · Các mốc được lưu trong phiên</Text></View>
       <Card><View style={s.rowBetween}><View style={s.flex}><Text style={s.caption}>TIẾN ĐỘ TỔNG HỢP</Text><Text style={s.label}>Đã đánh dấu {count}/{steps.length} chặng</Text></View><Text style={s.progressText}>{Math.round(count / steps.length * 100)}%</Text></View><View style={s.track}><View style={[s.fill, { width: `${count / steps.length * 100}%` }]} /></View><Text style={s.muted}>Tiến độ do bạn tự đánh dấu trong phiên.</Text></Card>
       <View style={s.greenLight}><Text style={s.greenLightText}>CAM KẾT SDG 8 · Việc làm bền vững</Text></View>

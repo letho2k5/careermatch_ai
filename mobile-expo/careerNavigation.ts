@@ -13,3 +13,7 @@ export function assessmentOrigin(previous: CareerPage, currentOrigin: CareerPage
 export function interviewOrigin(previous: CareerPage, currentOrigin: CareerPage): CareerPage {
   return previous === 'career-home' || previous === 'assessment-result' ? previous : currentOrigin;
 }
+
+export function learningOrigin(previous: CareerPage, currentOrigin: CareerPage, allowed: readonly CareerPage[]): CareerPage {
+  return allowed.includes(previous) ? previous : currentOrigin;
+}
