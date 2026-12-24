@@ -19,7 +19,13 @@ type Transport = {
 
 export function createCvsApi(client: Transport) {
   return {
-    list: (accessToken: string, page = 1) => client.request<CvList>(`/students/me/cvs?page=${page}&pageSize=20`, { accessToken }),
+    list: async (accessToken: string, page = 1): Promise<CvList> => {
+      const response = await client.request<{ items: CvRecord[]; total: number; page: number; pageSize: number }>(`/students/me/cvs?page=${page}&pageSize=20`, { accessToken });
+      if (!response || !Array.isArray(response.items) || !Number.isFinite(response.total) || !Number.isFinite(response.page) || !Number.isFinite(response.pageSize) || response.total < 0 || response.page < 1 || response.pageSize < 1) {
+        throw new Error('Không thể đọc danh sách CV từ CareerMatch Web.');
+      }
+      return { data: response.items, total: response.total, page: response.page, pageSize: response.pageSize };
+    },
     upload: (accessToken: string, uri: string, name: string, mimeType: string) => {
       const body = new FormData();
       body.append('file', { uri, name, type: mimeType } as unknown as Blob);
