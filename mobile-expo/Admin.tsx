@@ -3,6 +3,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollV
 import { Image } from 'expo-image';
 import AdminMore, { AdminMorePage } from './AdminMore';
 import AdminOverview from './AdminOverview';
+import DemoRecovery from './DemoRecovery';
 import type { DemoUserFlags } from './adminDemoUsers';
 import Text from './theme/FigmaText';
 
@@ -10,7 +11,6 @@ export type AdminPage = 'admin-login' | 'admin-dashboard' | 'admin-companies' | 
 type Item = { id: string; title: string; detail: string; status: 'Chờ duyệt' | 'Đã duyệt demo' | 'Đã từ chối demo' };
 const initialCompanies: Item[] = [{ id: 'c1', title: 'Công ty Công nghệ Sao Việt', detail: 'Công nghệ thông tin • MST mẫu: 0315892341', status: 'Chờ duyệt' }, { id: 'c2', title: 'ABC Digital Solutions', detail: 'Truyền thông & Tiếp thị số', status: 'Chờ duyệt' }, { id: 'c3', title: 'Tập đoàn Giáo dục First', detail: 'Tài chính công nghệ & Đào tạo', status: 'Chờ duyệt' }];
 const initialJobs: Item[] = [{ id: 'j1', title: 'Thực tập sinh Backend (NodeJS/Go)', detail: 'Công ty Công nghệ Sao Việt • Hybrid', status: 'Chờ duyệt' }, { id: 'j2', title: 'Junior UI/UX Designer', detail: 'ABC Digital Solutions • Toàn thời gian', status: 'Chờ duyệt' }, { id: 'j3', title: 'Thực tập sinh Phân tích dữ liệu', detail: 'FinTech Việt Nam • Remote', status: 'Chờ duyệt' }];
-const pendingFeature = () => Alert.alert('Chưa hỗ trợ', 'Chưa có luồng khôi phục mật khẩu quản trị.');
 function Button({ title, onPress, secondary = false, danger = false }: { title: string; onPress: () => void; secondary?: boolean; danger?: boolean }) { return <Pressable onPress={onPress} style={[s.button, secondary && s.secondary, danger && s.danger]}><Text style={[s.buttonText, secondary && s.secondaryText]}>{title}</Text></Pressable>; }
 function Card({ children }: { children: React.ReactNode }) { return <View style={s.card}>{children}</View>; }
 function Header({ title, back, onNotifications }: { title: string; back: () => void; onNotifications?: () => void }) { return <View style={s.header}><Pressable onPress={back}><Text style={s.back}>‹</Text></Pressable><Image source={require('./assets/figma-icons/admin-logo.png')} style={{ width: 82, height: 28 }} contentFit="contain" /><View style={s.flex}><Text style={s.caption}>ADMIN CONSOLE</Text><Text style={s.headerTitle}>{title}</Text></View>{onNotifications ? <Pressable accessibilityRole="button" accessibilityLabel="Thông báo quản trị" onPress={onNotifications}><Text style={s.icon}>◉</Text></Pressable> : <Text style={s.icon}>◉</Text>}</View>; }
@@ -19,6 +19,7 @@ export default function Admin({ page, navigate, onExit }: { page: AdminPage; nav
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [companies, setCompanies] = useState<Item[]>(initialCompanies);
   const [jobs, setJobs] = useState<Item[]>(initialJobs);
   const [demoUserFlags, setDemoUserFlags] = useState<Record<string, DemoUserFlags>>({});
@@ -66,9 +67,10 @@ export default function Admin({ page, navigate, onExit }: { page: AdminPage; nav
         <View style={s.row}><Text style={login.label}>Mật khẩu</Text></View>
         <View style={login.inputRow}><Image source={require('./assets/figma-icons/admin-lock.svg')} style={{ width: 13.333, height: 17.5 }} contentFit="contain" /><TextInput accessibilityLabel="Mật khẩu" style={login.input} value={password} onChangeText={setPassword} placeholder="Mật khẩu" secureTextEntry /></View>
       </View>
-      <View style={s.row}><Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => setRemember(!remember)} style={login.remember}><View style={[login.checkbox, remember && login.checked]} /> <Text style={s.body}>Ghi nhớ đăng nhập</Text></Pressable><Pressable onPress={pendingFeature}><Text style={s.link}>Quên mật khẩu?</Text></Pressable></View>
+      <View style={s.row}><Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => setRemember(!remember)} style={login.remember}><View style={[login.checkbox, remember && login.checked]} /> <Text style={s.body}>Ghi nhớ đăng nhập</Text></Pressable><Pressable accessibilityRole="button" onPress={() => setRecoveryOpen(true)}><Text style={s.link}>Quên mật khẩu?</Text></Pressable></View>
       <Button title="Mở khu vực quản trị demo  →" onPress={() => { setPassword(''); navigate('admin-dashboard'); }} />
       <View style={login.info}><Text style={s.note}>Không xác thực tài khoản hoặc lưu mật khẩu. Đây là bản demo.</Text></View>
+      <DemoRecovery visible={recoveryOpen} onClose={() => setRecoveryOpen(false)} />
     </View>
   </>);
   if (page === 'admin-dashboard') return shell(<><Header title="Tổng Quan" back={onExit} onNotifications={() => navigate('admin-notifications')} /><AdminOverview pendingCompanies={companies.filter(v => v.status === 'Chờ duyệt').length} pendingJobs={jobs.filter(v => v.status === 'Chờ duyệt').length} onCompanies={() => navigate('admin-companies')} onJobs={() => navigate('admin-jobs')} /></>);

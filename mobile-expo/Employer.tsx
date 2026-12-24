@@ -5,6 +5,7 @@ import EmployerJobs, { EmployerJobDraft, EmployerJobPage, emptyEmployerJob } fro
 import EmployerCandidates, { CandidatePage, Interview, candidates } from './EmployerCandidates';
 import EmployerNavigation, { EmployerHeader } from './EmployerNavigation';
 import { EmployerFile, EmployerFileKind, validateEmployerFile } from './employerFiles';
+import DemoRecovery from './DemoRecovery';
 
 export type EmployerPage = 'employer-login' | 'employer-signup' | 'employer-setup' | 'employer-company' | 'employer-verification' | 'employer-dashboard' | EmployerJobPage | CandidatePage;
 type Props = { page: EmployerPage; navigate: (page: EmployerPage) => void; onExit: () => void };
@@ -34,6 +35,7 @@ export default function Employer({ page, navigate, onExit }: Props) {
   const [description, setDescription] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [remember, setRemember] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [sectors, setSectors] = useState<string[]>([]);
   const [jobDraft, setJobDraft] = useState<EmployerJobDraft>({ ...emptyEmployerJob });
   const [savedJob, setSavedJob] = useState<EmployerJobDraft | null>(null);
@@ -89,7 +91,7 @@ export default function Employer({ page, navigate, onExit }: Props) {
     <Pressable onPress={onExit}><Text style={s.backLink}>‹  Quay lại chọn vai trò</Text></Pressable>
     <View style={s.loginBrand}><View style={s.row}><Text style={s.loginPartner}>◈ Cổng kết nối Doanh nghiệp</Text><Text style={s.badge}>SDG 8</Text></View><View style={s.brandRow}><Text style={s.brandIcon}>▣</Text><View style={s.flex}><Text style={s.caption}>CAREERMATCH AI FOR RECRUITERS</Text><Text style={s.brandTitle}>Hệ sinh thái Tuyển dụng 4.0</Text></View></View></View>
     <Text style={s.heading}>Chào mừng trở lại!</Text><Text style={s.lead}>Đăng nhập vào Hệ thống Quản trị Tuyển dụng & Đánh giá Năng lực Sinh viên.</Text>
-    <Card><Field label="Email doanh nghiệp (Work Email)" value={email} onChangeText={setEmail} placeholder="hr@doanhnghiep.vn" /><Field label="Mật khẩu tài khoản" value={password} onChangeText={setPassword} placeholder="••••••••••" secure /><View style={s.row}><Pressable onPress={() => setRemember(!remember)}><Text style={s.body}>{remember ? '☑' : '☐'}  Ghi nhớ đăng nhập</Text></Pressable><Pressable onPress={unavailable}><Text style={s.link}>Quên mật khẩu?</Text></Pressable></View><Button title="Đăng nhập vào Cổng Tuyển dụng  →" onPress={login} /><Button title="Đăng nhập nhanh với Face ID / Touch ID" onPress={unavailable} secondary /></Card>
+    <Card><Field label="Email doanh nghiệp (Work Email)" value={email} onChangeText={setEmail} placeholder="hr@doanhnghiep.vn" /><Field label="Mật khẩu tài khoản" value={password} onChangeText={setPassword} placeholder="••••••••••" secure /><View style={s.row}><Pressable onPress={() => setRemember(!remember)}><Text style={s.body}>{remember ? '☑' : '☐'}  Ghi nhớ đăng nhập</Text></Pressable><Pressable accessibilityRole="button" onPress={() => setRecoveryOpen(true)}><Text style={s.link}>Quên mật khẩu?</Text></Pressable></View><Button title="Đăng nhập vào Cổng Tuyển dụng  →" onPress={login} /><Button title="Đăng nhập nhanh với Face ID / Touch ID" onPress={unavailable} secondary /><DemoRecovery visible={recoveryOpen} onClose={() => setRecoveryOpen(false)} /></Card>
     <Text style={s.centerCaption}>HOẶC ĐĂNG NHẬP ENTERPRISE</Text><View style={s.row}><View style={s.half}><Button title="Google Workspace" onPress={unavailable} secondary /></View><View style={s.half}><Button title="Microsoft Azure" onPress={unavailable} secondary /></View></View>
     <View style={s.green}><Text style={s.sectionTitle}>♧  NĂNG LỰC & MINH BẠCH</Text><Text style={s.body}>Đồng hành cùng việc làm bền vững theo mục tiêu SDG 8.</Text></View><View style={s.loginImages}><ImageBackground source={require('./assets/employer-interview.jpg')} style={s.loginImage} imageStyle={s.loginImageRadius}><View style={s.imageOverlay}><Text style={s.imageCaption}>Phỏng vấn trực tiếp</Text></View></ImageBackground><ImageBackground source={require('./assets/employer-match-radar.jpg')} style={s.loginImage} imageStyle={s.loginImageRadius}><View style={[s.imageOverlay, s.imageOverlayBlue]}><Text style={s.imageCaption}>AI Match Radar</Text></View></ImageBackground></View><Note /><Pressable onPress={() => navigate('employer-signup')}><Text style={s.centerCaption}>Doanh nghiệp mới tham gia?  <Text style={s.link}>Đăng ký tại đây →</Text></Text></Pressable>
   </>);
