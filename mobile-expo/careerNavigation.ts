@@ -4,3 +4,12 @@ import type { CareerPage } from './Career';
 export function privacyOrigin(previous: CareerPage, currentOrigin: CareerPage): CareerPage {
   return previous === 'career-privacy' ? currentOrigin : previous;
 }
+
+export function assessmentOrigin(previous: CareerPage, currentOrigin: CareerPage): CareerPage {
+  return ['career-home', 'career-skills', 'career-missing', 'career-progress', 'career-milestones'].includes(previous)
+    ? previous : currentOrigin;
+}
+
+export function interviewOrigin(previous: CareerPage, currentOrigin: CareerPage): CareerPage {
+  return previous === 'career-home' || previous === 'assessment-result' ? previous : currentOrigin;
+}

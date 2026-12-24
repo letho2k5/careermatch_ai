@@ -4,7 +4,7 @@ import Text from './theme/FigmaText';
 import CareerLearning, { goals, LearningPage } from './CareerLearning';
 import CareerAssessment, { AssessmentPage } from './CareerAssessment';
 import CareerInterview, { InterviewPage } from './CareerInterview';
-import { privacyOrigin } from './careerNavigation';
+import { assessmentOrigin, interviewOrigin, privacyOrigin } from './careerNavigation';
 
 export type CareerPage = 'career-home' | 'career-skills' | 'career-gap' | 'career-missing' | 'career-priority' | LearningPage | AssessmentPage | InterviewPage;
 type Props = { page: CareerPage; navigate: (page: CareerPage | 'student-home') => void; skills: string[]; priority: string[]; setPriority: React.Dispatch<React.SetStateAction<string[]>>; goalId: string; setGoalId: (id: string) => void; completed: string[]; setCompleted: React.Dispatch<React.SetStateAction<string[]>>; answers: Record<number, number>; setAnswers: React.Dispatch<React.SetStateAction<Record<number, number>>>; interviewAnswer: string; setInterviewAnswer: React.Dispatch<React.SetStateAction<string>>; interviewSubmitted: string; setInterviewSubmitted: React.Dispatch<React.SetStateAction<string>> };
@@ -29,9 +29,16 @@ function QuickTile({ glyph, title, note, onPress }: { glyph: string; title: stri
   return <Pressable accessibilityRole="button" onPress={onPress} style={s.tile}><View style={s.tileIcon}><Text style={s.tileGlyph}>{glyph}</Text></View><Text style={s.tileTitle}>{title}</Text><Text style={s.muted}>{note}</Text></Pressable>;
 }
 
-export default function Career({ page, navigate, skills, priority, setPriority, goalId, setGoalId, completed, setCompleted, answers, setAnswers, interviewAnswer, setInterviewAnswer, interviewSubmitted, setInterviewSubmitted }: Props) {
+export default function Career({ page, navigate: navigateRoot, skills, priority, setPriority, goalId, setGoalId, completed, setCompleted, answers, setAnswers, interviewAnswer, setInterviewAnswer, interviewSubmitted, setInterviewSubmitted }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [missingOrigin, setMissingOrigin] = useState<'career-gap' | 'career-priority'>('career-gap');
+  const [assessmentBack, setAssessmentBack] = useState<CareerPage>('career-home');
+  const [interviewBack, setInterviewBack] = useState<CareerPage>('career-home');
+  const navigate = (next: CareerPage | 'student-home') => {
+    if (next === 'assessment-intro') setAssessmentBack(current => assessmentOrigin(page, current));
+    if (next === 'career-interview') setInterviewBack(current => interviewOrigin(page, current));
+    navigateRoot(next);
+  };
   const [privacyBack, setPrivacyBack] = useState<CareerPage>('career-home');
   const navigateInterview = (next: CareerPage) => {
     if (next === 'career-privacy') setPrivacyBack(current => privacyOrigin(page, current));
@@ -110,9 +117,9 @@ export default function Career({ page, navigate, skills, priority, setPriority, 
     </>}
 
     {(page === 'career-resources' || page === 'career-resource' || page === 'career-goals' || page === 'career-goal-detail' || page === 'career-roadmap') && <CareerLearning page={page} navigate={navigate} goalId={goalId} setGoalId={setGoalId} completed={completed} setCompleted={setCompleted} />}
-    {(page === 'career-milestones' || page === 'career-milestone-detail' || page === 'career-progress' || page === 'assessment-intro' || page === 'assessment-question' || page === 'assessment-result') && <CareerAssessment page={page} navigate={navigate} completed={completed} setCompleted={setCompleted} answers={answers} setAnswers={setAnswers} />}
+    {(page === 'career-milestones' || page === 'career-milestone-detail' || page === 'career-progress' || page === 'assessment-intro' || page === 'assessment-question' || page === 'assessment-result') && <CareerAssessment page={page} navigate={navigate} assessmentBack={assessmentBack} completed={completed} setCompleted={setCompleted} answers={answers} setAnswers={setAnswers} />}
     {page === 'assessment-result' && <Button title="Luyện phỏng vấn demo" onPress={() => navigate('career-interview')} />}
-    {(page === 'career-interview' || page === 'interview-question' || page === 'interview-feedback' || page === 'career-privacy') && <CareerInterview page={page} navigate={navigateInterview} privacyBack={privacyBack} answer={interviewAnswer} setAnswer={setInterviewAnswer} submitted={interviewSubmitted} setSubmitted={setInterviewSubmitted} />}
+    {(page === 'career-interview' || page === 'interview-question' || page === 'interview-feedback' || page === 'career-privacy') && <CareerInterview page={page} navigate={navigateInterview} privacyBack={privacyBack} interviewBack={interviewBack} answer={interviewAnswer} setAnswer={setInterviewAnswer} submitted={interviewSubmitted} setSubmitted={setInterviewSubmitted} />}
   </>;
 }
 

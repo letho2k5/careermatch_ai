@@ -12,10 +12,10 @@ const questions=[
  {question:'Docker Compose giúp mô tả điều gì trong ứng dụng nhiều dịch vụ?',options:['Các service và cấu hình liên quan','Chỉ mã nguồn của một service','Chứng chỉ TLS cho mọi môi trường','Lịch sử câu lệnh shell'],correct:0,explanation:'Compose khai báo các service và cấu hình liên quan.'},
  {question:'Trong một unit test, assert chủ yếu dùng để làm gì?',options:['Kiểm tra kết quả so với kỳ vọng','Tự động triển khai ứng dụng','Mã hóa dữ liệu đầu vào','Xóa dữ liệu thử nghiệm'],correct:0,explanation:'Assert kiểm tra điều kiện hoặc kết quả mong đợi.'},
 ];
-type Props={page:AssessmentPage;navigate:(page:CareerPage)=>void;completed:string[];setCompleted:React.Dispatch<React.SetStateAction<string[]>>;answers:Record<number,number>;setAnswers:React.Dispatch<React.SetStateAction<Record<number,number>>>};
+type Props={page:AssessmentPage;navigate:(page:CareerPage)=>void;assessmentBack:CareerPage;completed:string[];setCompleted:React.Dispatch<React.SetStateAction<string[]>>;answers:Record<number,number>;setAnswers:React.Dispatch<React.SetStateAction<Record<number,number>>>};
 function Card({children}:{children:React.ReactNode}){return <View style={s.card}>{children}</View>;}
 function Button({title,onPress}:{title:string;onPress:()=>void}){return <Pressable accessibilityRole="button" style={s.button} onPress={onPress}><Text style={s.buttonText}>{title}  →</Text></Pressable>;}
-export default function CareerAssessment({page,navigate,completed,setCompleted,answers,setAnswers}:Props){
+export default function CareerAssessment({page,navigate,assessmentBack,completed,setCompleted,answers,setAnswers}:Props){
  const [index,setIndex]=useState(0);const [confirmed,setConfirmed]=useState(false);
  const taskCount=tasks.filter((_,i)=>completed.includes(`task-${i}`)).length;
  const toggleTask=(i:number)=>setCompleted(old=>{const key=`task-${i}`;const next=old.includes(key)?old.filter(x=>x!==key):[...old,key];const all=tasks.every((_,j)=>next.includes(`task-${j}`));return all?[...new Set([...next,'practice'])]:next.filter(x=>x!=='practice');});
@@ -45,7 +45,7 @@ export default function CareerAssessment({page,navigate,completed,setCompleted,a
   <Button title="Làm bài đánh giá demo" onPress={()=>navigate('assessment-intro')}/>
  </>}
  {page==='assessment-intro'&&<>
-  <Text style={s.back} onPress={()=>navigate('career-progress')}>‹  Đánh giá kỹ năng</Text>
+  <Text style={s.back} onPress={()=>navigate(assessmentBack)}>‹  Đánh giá kỹ năng</Text>
   <View style={s.assessmentHero}>
    <Text style={s.heroTag}>BÀI TẬP MINH HỌA • DOCKER</Text>
    <Text style={s.heroTitle}>Đánh giá năng lực: Docker cơ bản</Text>
