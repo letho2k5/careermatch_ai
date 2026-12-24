@@ -6,14 +6,14 @@ import Text from './theme/FigmaText';
 import { cvUploadIcon } from './theme/cvIcons';
 
 export type CvPage = 'cv-upload' | 'cv-progress' | 'cv-result' | 'cv-skills';
-type Props = { page: CvPage; navigate: (page: CvPage | 'experience' | 'student-home') => void; skills: string[]; setSkills: React.Dispatch<React.SetStateAction<string[]>> };
+type Props = { page: CvPage; navigate: (page: CvPage | 'experience' | 'student-home') => void; onBack: () => void; skills: string[]; setSkills: React.Dispatch<React.SetStateAction<string[]>> };
 type FileInfo = { name: string; size: number };
 function Action({ title, onPress, secondary }: { title: string; onPress: () => void; secondary?: boolean }) { return <Pressable accessibilityRole="button" onPress={onPress} style={[s.button,secondary&&s.buttonBlue]}><Text style={s.buttonText}>{title}</Text></Pressable>; }
 function Card({ children }: { children: React.ReactNode }) { return <View style={s.card}>{children}</View>; }
 function ScreenTitle({ title, onBack }: { title: string; onBack: () => void }) { return <View style={s.titleRow}><Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={s.backButton}><Text style={s.back}>‹</Text></Pressable><Text style={[s.heading,s.titleCenter]}>{title}</Text><View style={s.titleSpacer}/></View>; }
 function UploadGraphic() { return <View style={s.uploadCircle}><ExpoImage source={{uri:cvUploadIcon}} style={s.uploadGraphic} contentFit="contain" /></View>; }
 
-export default function Cv({ page, navigate, skills, setSkills }: Props) {
+export default function Cv({ page, navigate, onBack, skills, setSkills }: Props) {
   const [file, setFile] = useState<FileInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [input, setInput] = useState('');
@@ -42,7 +42,7 @@ export default function Cv({ page, navigate, skills, setSkills }: Props) {
   const addSkill = () => { const value=input.trim(); if (!value) return; if (!skills.some(x=>x.toLowerCase()===value.toLowerCase())) setSkills(old=>[...old,value]); setInput(''); setConfirmed(false); };
 
   if (page === 'cv-upload') return <>
-    <ScreenTitle title="Tải lên CV / Resume" onBack={()=>navigate('experience')}/>
+    <ScreenTitle title="Tải lên CV / Resume" onBack={onBack}/>
     <View style={s.noticeRow}>
       <View style={s.noticeIcon}><Text style={s.noticeIconText}>✓</Text></View>
       <View style={s.stepCopy}><Text style={s.noticeTitle}>CHẾ ĐỘ DEMO • KHÔNG TẢI LÊN</Text>
