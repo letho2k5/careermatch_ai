@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
 import { Alert, ImageBackground, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import EmployerJobs, { EmployerJobDraft, EmployerJobPage, emptyEmployerJob } from './EmployerJobs';
 import EmployerCandidates, { CandidatePage, Interview } from './EmployerCandidates';
 import EmployerNavigation, { EmployerHeader } from './EmployerNavigation';
+import { EmployerFile, EmployerFileKind, validateEmployerFile } from './employerFiles';
 
 export type EmployerPage = 'employer-login' | 'employer-signup' | 'employer-setup' | 'employer-company' | 'employer-verification' | 'employer-dashboard' | EmployerJobPage | CandidatePage;
 type Props = { page: EmployerPage; navigate: (page: EmployerPage) => void; onExit: () => void };
@@ -38,6 +40,29 @@ export default function Employer({ page, navigate, onExit }: Props) {
   const [selectedCandidate, setSelectedCandidate] = useState('');
   const [shortlist, setShortlist] = useState<string[]>([]);
   const [interviews, setInterviews] = useState<Interview[]>([]);
+  const [logoFile, setLogoFile] = useState<EmployerFile | null>(null);
+  const [documents, setDocuments] = useState<EmployerFile[]>([]);
+  const [pickingFile, setPickingFile] = useState(false);
+  const pickFile = async (kind: EmployerFileKind) => {
+    if (pickingFile) return;
+    setPickingFile(true);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: kind === 'logo' ? ['image/png', 'image/svg+xml'] : ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+        multiple: false, copyToCacheDirectory: false,
+      });
+      if (result.canceled) return;
+      const file = result.assets?.[0];
+      const metadata = validateEmployerFile(file?.name, file?.size, kind);
+      if (!metadata) { Alert.alert('Tệp không hợp lệ', kind === 'logo' ? 'Chọn PNG hoặc SVG có dung lượng từ 1 byte đến 5 MB.' : 'Chọn PDF, DOC hoặc DOCX có dung lượng từ 1 byte đến 5 MB.'); return; }
+      if (kind === 'logo') setLogoFile(metadata);
+      else setDocuments(old => [...old.filter(item => item.name !== metadata.name), metadata]);
+    } catch (_) {
+      Alert.alert('Không thể chọn tệp', 'Vui lòng thử lại.');
+    } finally {
+      setPickingFile(false);
+    }
+  };
   const checkEmail = () => /^\S+@\S+\.\S+$/.test(email.trim());
   const signup = () => {
     if (!name.trim() || !checkEmail() || !phone.trim() || !company.trim() || !tax.trim() || password.length < 8 || password !== confirm || !agreed) {
@@ -79,13 +104,13 @@ export default function Employer({ page, navigate, onExit }: Props) {
   </>);
   if (page === 'employer-setup') return shell(<>
     <Header title="Thiết lập tài khoản Nhà tuyển dụng" back={() => navigate('employer-signup')} /><View style={s.setupBanner}><Text style={s.setupBannerText}>◈ Thiết lập tài khoản Nhà tuyển dụng chuẩn SDG 8</Text><Text style={s.setupRequired}>Bắt buộc</Text></View><Card><Text style={s.link}>BƯỚC 1 TRÊN 3</Text><Text style={s.headingSmall}>Hồ sơ Pháp nhân & Nhận diện</Text><View style={s.progress}><View style={s.progressFill} /></View><Text style={s.caption}>1. Hồ sơ cơ bản      2. Giấy phép & MST      3. Cam kết SDG 8</Text></Card>
-    <Card><Text style={s.sectionTitle}>Logo thương hiệu tuyển dụng *</Text><Text style={s.body}>PNG, SVG (tối đa 5 MB)</Text><Button title="Chọn logo" onPress={unavailable} secondary /></Card>
+    <Card><Text style={s.sectionTitle}>Logo thương hiệu tuyển dụng *</Text><Text style={s.body}>PNG, SVG (tối đa 5 MB)</Text><Text style={s.caption}>{logoFile ? `Đã chọn trong phiên: ${logoFile.name}` : 'Chưa chọn logo.'} Chưa tải lên máy chủ.</Text><Button title={pickingFile ? 'Đang mở bộ chọn tệp…' : logoFile ? 'Chọn logo khác' : 'Chọn logo'} onPress={() => { void pickFile('logo'); }} secondary />{logoFile && <Pressable accessibilityRole="button" onPress={() => setLogoFile(null)}><Text style={s.link}>Bỏ chọn logo</Text></Pressable>}</Card>
     <Card><Field label="Tên doanh nghiệp pháp nhân *" value={company} onChangeText={setCompany} placeholder="Tên công ty theo giấy đăng ký" /><Field label="Quy mô nhân sự toàn cầu" value={size} onChangeText={setSize} placeholder="Quy mô nhân sự" /></Card>
     <Card><Text style={s.sectionTitle}>Lĩnh vực hoạt động chuyên môn *</Text><Text style={s.caption}>Chọn tối đa 5 lĩnh vực</Text><View style={s.chips}>{['Công nghệ thông tin', 'Phần mềm & AI', 'Fintech', 'Cloud Services', 'An ninh mạng', 'Khoa học Dữ liệu'].map(x => <Pressable key={x} onPress={() => toggleSector(x)} style={[s.chip, sectors.includes(x) && s.chipSelected]}><Text style={[s.chipText, sectors.includes(x) && s.chipSelectedText]}>{sectors.includes(x) ? '✓ ' : '+ '}{x}</Text></Pressable>)}</View></Card>
     <Card><Field label="Địa chỉ trụ sở chính tại Việt Nam *" value={address} onChangeText={setAddress} placeholder="Địa chỉ doanh nghiệp" /></Card><Card><Text style={s.sectionTitle}>Kênh thông tin trực tuyến</Text><Field label="Website doanh nghiệp" value={website} onChangeText={setWebsite} placeholder="https://example.com" /></Card><Card><Field label="Văn hóa & Sứ mệnh doanh nghiệp" value={description} onChangeText={setDescription} placeholder="Giới thiệu về doanh nghiệp" multiline /></Card><Button title="Tiếp tục: Xem tình trạng thẩm định  →" onPress={saveSetup} /><Button title="Lưu nháp tiến trình" onPress={() => Alert.alert('Đã lưu tạm', 'Thông tin chỉ được giữ trong phiên hiện tại.')} secondary /><Note />
   </>);
   if (page === 'employer-verification') return shell(<>
-    <Header title="Company Verification Status" back={() => navigate('employer-setup')} /><Card><Text style={s.badge}>●  MINH HỌA QUY TRÌNH THẨM ĐỊNH SDG 8</Text><Text style={s.headingSmall}>Hồ sơ thẩm định Doanh nghiệp</Text><Text style={s.lead}>Chưa có dữ liệu xác minh thực tế. Các bước bên dưới chỉ minh họa.</Text></Card><Card><Text style={s.sectionTitle}>Tiến trình thẩm định 4 giai đoạn</Text>{['Pháp nhân & Mã số thuế', 'Domain Email & Giấy ủy quyền', 'Cam kết SDG 8 & Đãi ngộ', "Kích hoạt đối tác"].map((v, i) => <View key={v} style={s.step}><Text style={s.stepNumber}>{i + 1}</Text><View style={s.flex}><Text style={s.sectionTitle}>{v}</Text><Text style={s.caption}>Chưa có trạng thái xác minh</Text></View></View>)}</Card><Card><Text style={s.sectionTitle}>Tài liệu đính kèm</Text><Text style={s.caption}>Chưa có tài liệu được tải lên.</Text></Card><Button title="Cập nhật bổ sung giấy tờ" onPress={unavailable} /><Button title="Quay về Bảng điều khiển" onPress={() => navigate('employer-dashboard')} secondary /><Note />
+    <Header title="Company Verification Status" back={() => navigate('employer-setup')} /><Card><Text style={s.badge}>●  MINH HỌA QUY TRÌNH THẨM ĐỊNH SDG 8</Text><Text style={s.headingSmall}>Hồ sơ thẩm định Doanh nghiệp</Text><Text style={s.lead}>Chưa có dữ liệu xác minh thực tế. Các bước bên dưới chỉ minh họa.</Text></Card><Card><Text style={s.sectionTitle}>Tiến trình thẩm định 4 giai đoạn</Text>{['Pháp nhân & Mã số thuế', 'Domain Email & Giấy ủy quyền', 'Cam kết SDG 8 & Đãi ngộ', "Kích hoạt đối tác"].map((v, i) => <View key={v} style={s.step}><Text style={s.stepNumber}>{i + 1}</Text><View style={s.flex}><Text style={s.sectionTitle}>{v}</Text><Text style={s.caption}>Chưa có trạng thái xác minh</Text></View></View>)}</Card><Card><Text style={s.sectionTitle}>Tài liệu đính kèm trong phiên</Text>{documents.length ? documents.map(file => <View style={s.row} key={file.name}><Text style={[s.body, s.flex]}>{file.name}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Bỏ chọn ${file.name}`} onPress={() => setDocuments(old => old.filter(item => item.name !== file.name))}><Text style={s.link}>Bỏ chọn</Text></Pressable></View>) : <Text style={s.caption}>Chưa chọn tài liệu.</Text>}<Text style={s.caption}>Chỉ lưu tên và kích thước trong phiên; chưa tải lên hoặc gửi xác minh.</Text></Card><Button title={pickingFile ? 'Đang mở bộ chọn tệp…' : 'Chọn giấy tờ từ thiết bị'} onPress={() => { void pickFile('document'); }} /><Button title="Quay về Bảng điều khiển" onPress={() => navigate('employer-dashboard')} secondary /><Note />
   </>);
   if (page === 'employer-company') return shell(<>
     <EmployerHeader title="Company Profile" back={() => navigate('employer-dashboard')} profile={() => navigate('employer-setup')} /><View style={s.cover}><Text style={s.coverText}>{companyName.slice(0, 2).toUpperCase()}</Text></View><Card><Text style={s.headingSmall}>{companyName}</Text><Text style={s.body}>{address || 'Chưa có địa chỉ doanh nghiệp'}</Text><Text style={s.caption}>Hồ sơ minh họa • Chưa được xác minh</Text></Card><View style={s.metrics}>{['Vị trí đang tuyển', 'Ứng viên đã nộp', 'Đánh giá môi trường'].map(label => <View key={label} style={s.companyMetric}><Text style={s.metricValue}>—</Text><Text style={s.caption}>{label}</Text></View>)}</View><Card><Text style={s.sectionTitle}>Về chúng tôi</Text><Text style={s.body}>{description || 'Chưa có thông tin giới thiệu.'}</Text><Button title="Chỉnh sửa hồ sơ" onPress={() => navigate('employer-setup')} secondary /><Button title="Xem tình trạng thẩm định" onPress={() => navigate('employer-verification')} secondary /></Card><Card><Text style={s.sectionTitle}>Tiêu chuẩn Việc làm Thỏa đáng</Text><Text style={s.body}>Thông tin cam kết chưa được xác minh trong bản demo.</Text></Card><Note />
