@@ -12,6 +12,8 @@ export type ApplicationRecord = {
 };
 export type ApplicationPage = { data: ApplicationRecord[]; meta: { total: number; page: number; pageSize: number; totalPages: number } };
 export type CreatedApplication = { id: string; status: ApplicationStatus; submittedAt: string };
+// Withdraw returns a partial application; it does not include CV or interviews.
+export type WithdrawnApplication = { id: string; status: ApplicationStatus };
 type Transport = { request<T>(path: string, options?: { method?: 'GET' | 'POST'; body?: unknown; accessToken?: string }): Promise<T> };
 
 export function createApplicationsApi(client: Transport) {
@@ -24,7 +26,7 @@ export function createApplicationsApi(client: Transport) {
         body: { cvId: input.cvId, ...(input.coverLetter?.trim() ? { coverLetter: input.coverLetter.trim() } : {}) },
       }),
     withdraw: (token: string, id: string, reason?: string) =>
-      client.request<ApplicationRecord>(`/applications/${encodeURIComponent(id)}/withdraw`, {
+      client.request<WithdrawnApplication>(`/applications/${encodeURIComponent(id)}/withdraw`, {
         method: 'POST', accessToken: token, body: reason?.trim() ? { reason: reason.trim() } : {},
       }),
   };

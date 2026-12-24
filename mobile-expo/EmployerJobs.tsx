@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CandidatePage } from './EmployerCandidates';
 import EmployerNavigation, { EmployerHeader } from './EmployerNavigation';
 import FigmaText from './theme/FigmaText';
+import { ApiError, api } from './api/client';
+import { session } from './api/runtime';
+import { createEmployerJobsApi, employerJobError, employerJobToDraft, type EmployerJob } from './api/employerJobs';
 
 export type EmployerJobPage = 'employer-jobs' | 'employer-create-one' | 'employer-create-two' | 'employer-job-preview' | 'employer-job-submit' | 'employer-job-pending' | 'employer-job-detail' | 'employer-job-edit';
 export type EmployerJobDraft = { title: string; department: string; location: string; minimum: string; maximum: string; openings: string; deadline: string; description: string; type: string; model: string; skills: string; softSkills: string };
 export const emptyEmployerJob: EmployerJobDraft = { title: '', department: '', location: '', minimum: '', maximum: '', openings: '', deadline: '', description: '', type: 'Thực tập', model: 'Hybrid', skills: '', softSkills: '' };
-type Props = { page: EmployerJobPage; navigate: (page: EmployerJobPage | CandidatePage | 'employer-dashboard' | 'employer-company') => void; draft: EmployerJobDraft; setDraft: (draft: EmployerJobDraft) => void; savedDraft: EmployerJobDraft | null; saveDraft: () => void };
+type Props = { page: EmployerJobPage; navigate: (page: EmployerJobPage | CandidatePage | 'employer-dashboard' | 'employer-company') => void; draft: EmployerJobDraft; setDraft: (draft: EmployerJobDraft) => void; savedDraft: EmployerJobDraft | null; saveDraft: (draft: EmployerJobDraft, id: string | null) => Promise<EmployerJob>; submitDraft: (id: string) => Promise<EmployerJob> };
 const missing = () => Alert.alert('Chưa hỗ trợ', 'Chức năng này chưa được kết nối trong phiên bản React Native.');
 function Header({ title, back }: { title: string; back: () => void }) { return <View style={s.header}><Pressable onPress={back}><Text style={s.back}>‹</Text></Pressable><Text style={s.headerTitle}>{title}</Text><Text style={s.headerIcon}>◉</Text></View>; }
 function Card({ children }: { children: React.ReactNode }) { return <View style={s.card}>{children}</View>; }
@@ -35,11 +38,68 @@ function JobSkillList({ value, emptyText }: { value: string; emptyText: string }
   return skills.length ? <View style={s.jobSkills}>{skills.map((skill, index) => <View key={`${skill}-${index}`} style={s.jobSkillRow}><View style={s.jobSkillDot} /><FigmaText style={s.jobSkillText}>{skill}</FigmaText></View>)}</View> : <FigmaText style={s.jobSubtle}>{emptyText}</FigmaText>;
 }
 
-export default function EmployerJobs({ page, navigate, draft, setDraft, savedDraft, saveDraft }: Props) {
+export default function EmployerJobs({ page, navigate, draft, setDraft, savedDraft, saveDraft, submitDraft }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('Tất cả');
   const [priority, setPriority] = useState(false);
   const [learning, setLearning] = useState(false);
+  const [remoteJobs, setRemoteJobs] = useState<EmployerJob[]>([]);
+  const [listLoading, setListLoading] = useState(false);
+  const [listError, setListError] = useState('');
+  const [listRevision, setListRevision] = useState(0);
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const [jobStatus, setJobStatus] = useState<EmployerJob['status']>('DRAFT');
+  const [submitting, setSubmitting] = useState(false);
+  const saveGate = useRef(false);
+  const jobsApi = createEmployerJobsApi(api);
+  const withEmployerToken = async <T,>(operation: (token: string) => Promise<T>): Promise<T> => {
+    let auth = session.current();
+    if (!auth || auth.user.role !== 'EMPLOYER') throw new Error('Đăng nhập bằng tài khoản nhà tuyển dụng để tiếp tục.');
+    try { return await operation(auth.accessToken); }
+    catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) throw error;
+      auth = await session.restore();
+      if (!auth || auth.user.role !== 'EMPLOYER') throw error;
+      return operation(auth.accessToken);
+    }
+  };
+  useEffect(() => {
+    if (page !== 'employer-jobs') return;
+    let active = true;
+    setListLoading(true); setListError('');
+    void withEmployerToken(token => jobsApi.list(token)).then(result => { if (active) setRemoteJobs(result.data); })
+      .catch(error => { if (active) setListError(error instanceof ApiError ? employerJobError(error.code) : error instanceof Error ? error.message : 'Không thể tải tin tuyển dụng.'); })
+      .finally(() => { if (active) setListLoading(false); });
+    return () => { active = false; };
+  }, [page, listRevision]);
+  const persistDraft = async () => {
+    if (saveGate.current) return null;
+    saveGate.current = true;
+    try {
+      const result = await saveDraft(draft, activeJobId);
+      setActiveJobId(result.id); setJobStatus(result.status);
+      Alert.alert('Đã lưu trên Web', result.status === 'DRAFT' ? 'Tin đã được lưu trong bản nháp của tài khoản doanh nghiệp.' : 'Tin đã được cập nhật trên CareerMatch Web.');
+      return result;
+    } catch (error) {
+      Alert.alert('Không thể lưu tin', error instanceof ApiError ? employerJobError(error.code) : error instanceof Error ? error.message : 'Kiểm tra kết nối rồi thử lại.');
+      return null;
+    } finally { saveGate.current = false; }
+  };
+  const requestApproval = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const saved = activeJobId ? null : await persistDraft();
+      const id = activeJobId ?? saved?.id;
+      if (!id) return;
+      const result = await submitDraft(id);
+      setActiveJobId(result.id); setJobStatus(result.status);
+      Alert.alert('Đã gửi duyệt', 'Tin đã chuyển tới hàng chờ Admin. Tin chưa công khai cho đến khi được duyệt.');
+      navigate('employer-job-pending');
+    } catch (error) {
+      Alert.alert('Chưa thể gửi duyệt', error instanceof ApiError ? employerJobError(error.code) : error instanceof Error ? error.message : 'Kiểm tra kết nối rồi thử lại.');
+    } finally { setSubmitting(false); }
+  };
   const change = (key: keyof EmployerJobDraft, value: string) => setDraft({ ...draft, [key]: value });
   const next = () => {
     if (!draft.title.trim() || !draft.location.trim() || !draft.description.trim()) { Alert.alert('Thiếu thông tin', 'Nhập chức danh, địa điểm và mô tả công việc để tiếp tục.'); return; }
@@ -47,11 +107,14 @@ export default function EmployerJobs({ page, navigate, draft, setDraft, savedDra
     navigate('employer-create-two');
   };
   const shell = (body: React.ReactNode) => <SafeAreaView style={s.safe}><KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">{body}</ScrollView>{page === 'employer-jobs' && <EmployerNavigation current="employer-jobs" navigate={navigate} />}</KeyboardAvoidingView></SafeAreaView>;
-  const note = <Text style={s.note}>Bản nháp chỉ lưu trong phiên, chưa gửi hoặc đăng tuyển lên hệ thống.</Text>;
+  const note = <Text style={s.note}>Tin được lưu bằng tài khoản CareerMatch Web. API hiện chưa lưu riêng hạn nhận hồ sơ hoặc số lượng tuyển; các trường đó chưa được đồng bộ.</Text>;
 
   if (page === 'employer-jobs') {
-    const visible = savedDraft && (filter === 'Tất cả' || filter === 'Bản nháp') && savedDraft.title.toLowerCase().includes(query.trim().toLowerCase());
-    return shell(<><EmployerHeader title="Job Listings" back={() => navigate('employer-dashboard')} profile={() => navigate('employer-company')} /><View style={s.hero}><Text style={s.heroCaption}>HỆ THỐNG TUYỂN DỤNG SDG 8</Text><Text style={s.heroTitle}>Quản trị cơ hội nghề nghiệp</Text><Text style={s.heroBody}>Quản lý bản nháp việc làm trong phiên demo</Text></View><TextInput accessibilityLabel="Tìm kiếm tin tuyển dụng" style={s.input} value={query} onChangeText={setQuery} placeholder="⌕  Tìm kiếm tin tuyển dụng..." /><View style={s.choices}>{['Tất cả', 'Đang mở', 'Bản nháp', 'Đã đóng'].map(v => <Pressable accessibilityRole="button" accessibilityState={{ selected: filter === v }} key={v} onPress={() => setFilter(v)} style={[s.pill, filter === v && s.pillActive]}><Text style={[s.pillText, filter === v && s.choiceSelectedText]}>{v}</Text></Pressable>)}</View>{visible ? <Card><Text style={s.muted}>▣ Bản nháp</Text><Text style={s.cardTitle}>{savedDraft.title}</Text><Text style={s.body}>{savedDraft.type} / {savedDraft.model}  •  {savedDraft.location}</Text><Text style={s.link}>Chưa gửi duyệt hoặc đăng tuyển</Text><Button label="Xem chi tiết bản nháp" onPress={() => { setDraft(savedDraft); navigate('employer-job-detail'); }} /><Button label="Tiếp tục chỉnh sửa" onPress={() => { setDraft(savedDraft); navigate('employer-create-one'); }} secondary /></Card> : <Card><Text style={s.cardTitle}>Chưa có tin phù hợp</Text><Text style={s.body}>Tạo tin tuyển dụng mới hoặc thay đổi bộ lọc tìm kiếm.</Text></Card>}<Button label="＋ Đăng tin tuyển dụng mới" onPress={() => { setDraft({ ...emptyEmployerJob }); navigate('employer-create-one'); }} />{note}</>);
+    const matches = remoteJobs.filter(job => {
+      const statusMatches = filter === 'Tất cả' || (filter === 'Bản nháp' && job.status === 'DRAFT') || (filter === 'Đang mở' && job.status === 'PUBLISHED') || (filter === 'Đã đóng' && job.status === 'CLOSED');
+      return statusMatches && job.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+    });
+    return shell(<><EmployerHeader title="Job Listings" back={() => navigate('employer-dashboard')} profile={() => navigate('employer-company')} /><View style={s.hero}><Text style={s.heroCaption}>HỆ THỐNG TUYỂN DỤNG SDG 8</Text><Text style={s.heroTitle}>Quản trị cơ hội nghề nghiệp</Text><Text style={s.heroBody}>Tin tuyển dụng trong tài khoản CareerMatch Web</Text></View><TextInput accessibilityLabel="Tìm kiếm tin tuyển dụng" style={s.input} value={query} onChangeText={setQuery} placeholder="⌕  Tìm kiếm tin tuyển dụng..." /><View style={s.choices}>{['Tất cả', 'Đang mở', 'Bản nháp', 'Đã đóng'].map(v => <Pressable accessibilityRole="button" accessibilityState={{ selected: filter === v }} key={v} onPress={() => setFilter(v)} style={[s.pill, filter === v && s.pillActive]}><Text style={[s.pillText, filter === v && s.choiceSelectedText]}>{v}</Text></Pressable>)}</View>{listLoading ? <Card><Text style={s.body}>Đang tải tin từ CareerMatch Web…</Text></Card> : listError ? <Card><Text style={s.body}>{listError}</Text><Button label="Thử tải lại" onPress={() => setListRevision(value => value + 1)} secondary /></Card> : matches.length ? matches.map(job => <Card key={job.id}><Text style={s.muted}>{job.status === 'DRAFT' ? 'Bản nháp' : job.status === 'PENDING_APPROVAL' ? 'Chờ Admin duyệt' : job.status === 'PUBLISHED' ? 'Đang tuyển' : job.status === 'CLOSED' ? 'Đã đóng' : 'Bị từ chối'}</Text><Text style={s.cardTitle}>{job.title}</Text><Text style={s.body}>{job.employmentType || '—'} / {job.workMode || '—'}  •  {job.location || '—'}</Text><Text style={s.link}>{job.status === 'DRAFT' ? 'Đã lưu trên CareerMatch Web' : 'Trạng thái do CareerMatch Web trả về'}</Text><Button label="Xem chi tiết tin" onPress={() => { setActiveJobId(job.id); setJobStatus(job.status); setDraft(employerJobToDraft(job)); navigate('employer-job-detail'); }} /><Button label="Tiếp tục chỉnh sửa" onPress={() => { setActiveJobId(job.id); setJobStatus(job.status); setDraft(employerJobToDraft(job)); navigate('employer-create-one'); }} secondary /></Card>) : <Card><Text style={s.cardTitle}>Chưa có tin phù hợp</Text><Text style={s.body}>Danh sách tài khoản Web không có tin khớp bộ lọc này.</Text></Card>}<Button label="＋ Đăng tin tuyển dụng mới" onPress={() => { setActiveJobId(null); setJobStatus('DRAFT'); setDraft({ ...emptyEmployerJob }); navigate('employer-create-one'); }} />{note}</>);
   }
   if (page === 'employer-create-one') return shell(<>
     <EmployerHeader title="Create Job Step 1" back={() => navigate('employer-jobs')} profile={() => navigate('employer-company')} />
@@ -87,7 +150,7 @@ export default function EmployerJobs({ page, navigate, draft, setDraft, savedDra
       <JobField label="Mô tả công việc tóm tắt *" value={draft.description} onChange={v => change('description', v)} placeholder="Mô tả công việc và cơ hội học tập" multiline />
     </JobSection>
     {note}
-    <View style={s.jobActions}><View style={s.jobActionSmall}><JobAction label="Lưu nháp" secondary onPress={() => { if (!draft.title.trim()) { Alert.alert('Thiếu thông tin', 'Nhập chức danh để lưu bản nháp.'); return; } saveDraft(); Alert.alert('Đã lưu tạm', 'Bản nháp chỉ được lưu trong phiên hiện tại.'); }} /></View><View style={s.jobActionLarge}><JobAction label="Tiếp tục: Trọng số Kỹ năng  →" onPress={next} /></View></View>
+    <View style={s.jobActions}><View style={s.jobActionSmall}><JobAction label="Lưu nháp" secondary onPress={() => { if (!draft.title.trim()) { Alert.alert('Thiếu thông tin', 'Nhập chức danh để lưu bản nháp.'); return; } void persistDraft(); }} /></View><View style={s.jobActionLarge}><JobAction label="Tiếp tục: Trọng số Kỹ năng  →" onPress={next} /></View></View>
   </>);
   if (page === 'employer-create-two') return shell(<>
     <EmployerHeader title="Create Job Step 2" back={() => navigate('employer-create-one')} profile={() => navigate('employer-company')} />
@@ -112,8 +175,8 @@ export default function EmployerJobs({ page, navigate, draft, setDraft, savedDra
     <View style={s.successHero}>
       <View style={s.successOuter}><View style={s.successInner}><Text style={s.successCheck}>✓</Text></View></View>
       <Text style={s.successBadge}>CAM KẾT SDG 8 • VIỆC LÀM THỎA ĐÁNG</Text>
-      <Text style={s.successTitle}>Đã lưu bản nháp</Text>
-      <Text style={s.successBody}>Vị trí <Text style={s.link}>{draft.title || 'chưa có tiêu đề'}</Text> chỉ được lưu trong phiên. Tin chưa được gửi duyệt hoặc đăng tuyển.</Text>
+      <Text style={s.successTitle}>Đã lưu tin trên Web</Text>
+      <Text style={s.successBody}>Vị trí <Text style={s.link}>{draft.title || 'chưa có tiêu đề'}</Text> đang ở trạng thái {jobStatus}. Tin chỉ công khai sau khi Admin phê duyệt.</Text>
     </View>
     <Card>
       <Text style={s.cardTitle}>{draft.title || 'Chưa có bản nháp'}</Text>
@@ -122,16 +185,17 @@ export default function EmployerJobs({ page, navigate, draft, setDraft, savedDra
       <View style={s.summaryRow}><Text style={s.label}>KỸ NĂNG</Text><Text style={s.body}>{draft.skills || 'Chưa nhập'}</Text></View>
     </Card>
     <View style={s.matchPanel}><Text style={s.cardTitle}>Cấu hình năng lực</Text><Text style={s.body}>Các kỹ năng trên là nội dung bản nháp. Chưa có xử lý AI hay xét duyệt tự động.</Text></View>
-    <Button label="Xem trạng thái bản nháp" onPress={() => navigate('employer-job-pending')} />
+    <Button label={submitting ? 'Đang gửi duyệt…' : 'Gửi tin tới hàng chờ Admin'} onPress={() => void requestApproval()} />
+    <Button label="Xem trạng thái tin" onPress={() => navigate('employer-job-pending')} secondary />
     <Button label="Về Bảng điều khiển tuyển dụng" onPress={() => navigate('employer-dashboard')} secondary />
     <Button label="Tạo tin tuyển dụng khác" onPress={() => { setDraft({ ...emptyEmployerJob }); navigate('employer-create-one'); }} secondary />{note}
   </>);
   if (page === 'employer-job-pending') return shell(<>
-    <Header title="Trạng thái bản nháp" back={() => navigate('employer-job-submit')} />
-    <View style={s.pendingHero}><View style={s.pendingIcon}><Text style={s.pendingIconText}>◈</Text></View><Text style={s.pendingBadge}>BẢN NHÁP TRONG PHIÊN</Text><Text style={s.pendingTitle}>Quy trình thẩm định việc làm</Text><Text style={s.pendingBody}>Các bước bên dưới chỉ minh họa. Tin chưa được gửi đi và chưa được kiểm duyệt.</Text></View>
-    <JobSection><FigmaText style={s.jobTag}>CHƯA GỬI DUYỆT</FigmaText><JobSectionTitle>{savedDraft?.title || draft.title || 'Chưa có bản nháp'}</JobSectionTitle><FigmaText style={s.jobBody}>{savedDraft?.location || draft.location || 'Chưa có địa điểm'} • {savedDraft?.model || draft.model}</FigmaText><View style={s.summaryRow}><FigmaText style={s.jobLabel}>Mức thu nhập dự kiến</FigmaText><FigmaText style={s.jobBody}>{savedDraft?.minimum || draft.minimum || '—'} – {savedDraft?.maximum || draft.maximum || '—'} VND</FigmaText></View></JobSection>
-    <JobSection><JobSectionTitle>☷ Tiến trình kiểm định 3 bước</JobSectionTitle>{['Minh bạch thù lao & không thu phí ứng viên', 'Đánh giá bảng kỹ năng', 'Đăng tin vào mạng lưới sinh viên'].map((v, i) => <View key={v} style={s.pendingStep}><View style={s.pendingStepNumber}><FigmaText style={s.pendingStepNumberText}>{i + 1}</FigmaText></View><View style={s.pendingStepBody}><FigmaText style={s.jobLabel}>{v}</FigmaText><FigmaText style={s.jobSubtle}>Chưa thực hiện</FigmaText></View></View>)}</JobSection>
-    <View style={s.jobNotice}><FigmaText style={s.jobLabel}>Cam kết việc làm bền vững</FigmaText><FigmaText style={s.jobBody}>Bản nháp chưa được xác minh theo tiêu chuẩn SDG 8.</FigmaText></View>
+    <Header title="Trạng thái tin tuyển dụng" back={() => navigate('employer-job-submit')} />
+    <View style={s.pendingHero}><View style={s.pendingIcon}><Text style={s.pendingIconText}>◈</Text></View><Text style={s.pendingBadge}>{jobStatus === 'PENDING_APPROVAL' ? 'ĐÃ GỬI ADMIN DUYỆT' : jobStatus === 'PUBLISHED' ? 'ĐANG TUYỂN' : jobStatus === 'REJECTED' ? 'CẦN CHỈNH SỬA' : 'BẢN NHÁP WEB'}</Text><Text style={s.pendingTitle}>Trạng thái tin tuyển dụng</Text><Text style={s.pendingBody}>Trạng thái hiện tại được đọc từ CareerMatch Web.</Text></View>
+    <JobSection><FigmaText style={s.jobTag}>{jobStatus}</FigmaText><JobSectionTitle>{savedDraft?.title || draft.title || 'Chưa có bản nháp'}</JobSectionTitle><FigmaText style={s.jobBody}>{savedDraft?.location || draft.location || 'Chưa có địa điểm'} • {savedDraft?.model || draft.model}</FigmaText><View style={s.summaryRow}><FigmaText style={s.jobLabel}>Mức thu nhập dự kiến</FigmaText><FigmaText style={s.jobBody}>{savedDraft?.minimum || draft.minimum || '—'} – {savedDraft?.maximum || draft.maximum || '—'} VND</FigmaText></View></JobSection>
+    <JobSection><JobSectionTitle>Tiến trình xử lý trên Web</JobSectionTitle><View style={s.pendingStep}><View style={s.pendingStepNumber}><FigmaText style={s.pendingStepNumberText}>1</FigmaText></View><View style={s.pendingStepBody}><FigmaText style={s.jobLabel}>{jobStatus === 'PENDING_APPROVAL' ? 'Tin đã vào hàng chờ Admin' : jobStatus === 'PUBLISHED' ? 'Admin đã duyệt và tin đang tuyển' : jobStatus === 'REJECTED' ? 'Admin yêu cầu chỉnh sửa' : 'Tin vẫn đang ở bản nháp'}</FigmaText><FigmaText style={s.jobSubtle}>CareerMatch Web</FigmaText></View></View></JobSection>
+    <View style={s.jobNotice}><FigmaText style={s.jobLabel}>Trạng thái công khai</FigmaText><FigmaText style={s.jobBody}>{jobStatus === 'PUBLISHED' ? 'Tin đã được Web công khai.' : 'Tin chưa công khai cho sinh viên.'}</FigmaText></View>
     <JobAction label="Chỉnh sửa lại thông tin" onPress={() => navigate('employer-job-edit')} secondary /><JobAction label="Xem chi tiết bản nháp" onPress={() => navigate('employer-job-detail')} /><Button label="Quay lại danh sách tin tuyển dụng" onPress={() => navigate('employer-jobs')} secondary />{note}
   </>);
   if (page === 'employer-job-detail') return shell(<>
@@ -151,7 +215,7 @@ export default function EmployerJobs({ page, navigate, draft, setDraft, savedDra
     <JobSection><JobSectionTitle>Trọng số kỹ năng AI</JobSectionTitle><FigmaText style={s.jobSubtle}>Chưa có thuật toán tính trọng số.</FigmaText><JobField label="Kỹ năng cần thiết" value={draft.skills} onChange={v => change('skills', v)} placeholder="Kỹ năng" multiline /><JobSkillList value={draft.skills} emptyText="Chưa nhập kỹ năng." /></JobSection>
     <JobSection><JobSectionTitle>Mô tả & Yêu cầu</JobSectionTitle><JobField label="Mô tả công việc" value={draft.description} onChange={v => change('description', v)} placeholder="Mô tả công việc" multiline /></JobSection>
     <JobSection><JobSectionTitle>Trạng thái tin tuyển dụng</JobSectionTitle><View style={s.summaryRow}><FigmaText style={s.jobLabel}>Bản nháp cục bộ</FigmaText><FigmaText style={s.jobSubtle}>Chưa gửi duyệt hoặc đăng tuyển.</FigmaText></View></JobSection>
-    <View style={s.jobActions}><View style={s.jobActionSmall}><JobAction label="Hủy thay đổi" onPress={() => { if (savedDraft) setDraft({ ...savedDraft }); navigate('employer-job-detail'); }} secondary /></View><View style={s.jobActionLarge}><JobAction label="Lưu & Cập nhật bản nháp" onPress={() => { if (!draft.title.trim()) { Alert.alert('Thiếu thông tin', 'Nhập chức danh công việc.'); return; } saveDraft(); navigate('employer-job-detail'); }} /></View></View>{note}
+    <View style={s.jobActions}><View style={s.jobActionSmall}><JobAction label="Hủy thay đổi" onPress={() => { if (savedDraft) setDraft({ ...savedDraft }); navigate('employer-job-detail'); }} secondary /></View><View style={s.jobActionLarge}><JobAction label="Lưu & Cập nhật bản nháp" onPress={async () => { if (!draft.title.trim()) { Alert.alert('Thiếu thông tin', 'Nhập chức danh công việc.'); return; } const result = await persistDraft(); if (result) { setListRevision(value => value + 1); navigate('employer-job-detail'); } }} /></View></View>{note}
   </>);
   return shell(<>
     <EmployerHeader title="Job Preview" back={() => navigate('employer-create-two')} profile={() => navigate('employer-company')} />
@@ -172,7 +236,7 @@ export default function EmployerJobs({ page, navigate, draft, setDraft, savedDra
     <JobSection><JobSectionTitle>Mô tả công việc & Cơ hội học tập</JobSectionTitle><FigmaText style={s.jobBody}>{draft.description || 'Chưa có mô tả.'}</FigmaText></JobSection>
     <JobSection><JobSectionTitle>Quyền lợi chuẩn việc làm bền vững</JobSectionTitle><FigmaText style={s.jobBody}>Thông tin quyền lợi chưa được khai báo trong bản nháp.</FigmaText></JobSection>
     <View style={s.jobNotice}><FigmaText style={s.jobBody}>Đây là bản nháp trong phiên, chưa gửi duyệt hoặc đăng tuyển.</FigmaText></View>
-    <View style={s.jobActions}><View style={s.jobActionSmall}><JobAction label="Chỉnh sửa lại" onPress={() => navigate('employer-create-two')} secondary /></View><View style={s.jobActionLarge}><JobAction label="Lưu bản nháp và tiếp tục" onPress={() => { saveDraft(); navigate('employer-job-submit'); }} /></View></View>
+    <View style={s.jobActions}><View style={s.jobActionSmall}><JobAction label="Chỉnh sửa lại" onPress={() => navigate('employer-create-two')} secondary /></View><View style={s.jobActionLarge}><JobAction label="Lưu bản nháp và tiếp tục" onPress={() => { void persistDraft().then(result => { if (result) navigate('employer-job-submit'); }); }} /></View></View>
   </>);
 }
 const s = StyleSheet.create({

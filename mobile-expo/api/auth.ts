@@ -52,3 +52,19 @@ export function createAuthApi(client: Transport) {
     }),
   };
 }
+
+/** Creates an account, then requests its first email verification link. */
+export async function registerAndRequestVerification(
+  auth: Pick<ReturnType<typeof createAuthApi>, 'register' | 'resendVerification'>,
+  input: { fullName: string; email: string; password: string; role: 'STUDENT' | 'EMPLOYER' },
+): Promise<{ account: Account; verificationSent: boolean }> {
+  const account = await auth.register(input.fullName, input.email, input.password, input.role);
+  try {
+    await auth.resendVerification(input.email);
+    return { account, verificationSent: true };
+  } catch {
+    // Account creation already succeeded. Keep that fact distinct from mail delivery
+    // so the UI can offer the resend action without submitting registration twice.
+    return { account, verificationSent: false };
+  }
+}

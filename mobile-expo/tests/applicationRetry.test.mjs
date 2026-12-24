@@ -9,11 +9,13 @@ const require = createRequire(import.meta.url);
 
 // Render the real component with a small hook host and mocked transport. This
 // keeps retry tests offline and never writes to the shared Web database.
-function mount(page, responses, applications = [], applicationId = null) {
+function mount(page, responses, applications = [], applicationId = null, options = {}) {
   const values = [];
   const dependencies = [];
   const cleanups = [];
   const requests = [];
+  const withdrawals = [];
+  const alerts = [];
   let index = 0;
   let effects = [];
   const react = {
@@ -44,13 +46,14 @@ function mount(page, responses, applications = [], applicationId = null) {
     if (result instanceof Error) throw result;
     return result;
   };
-  const apiClient = { ApiError: class ApiError extends Error {}, api: {} };
+  class ApiError extends Error { constructor(kind) { super(kind); this.kind = kind; } }
+  const apiClient = { ApiError, api: {} };
   const modules = {
     react: { __esModule: true, default: react, ...react },
-    'react-native': { ActivityIndicator: 'ActivityIndicator', Alert: {}, Pressable: 'Pressable', StyleSheet: { create: value => value }, TextInput: 'TextInput', View: 'View' },
+    'react-native': { ActivityIndicator: 'ActivityIndicator', Alert: { alert: (...args) => alerts.push(args) }, Pressable: 'Pressable', StyleSheet: { create: value => value }, TextInput: 'TextInput', View: 'View' },
     './theme/FigmaText': { __esModule: true, default: 'Text' },
     './api/client': apiClient,
-    './api/applications': { createApplicationsApi: () => ({ list, detail: list }), applicationErrorMessage: () => '' },
+    './api/applications': { createApplicationsApi: () => ({ list, detail: list, withdraw: async (token, id) => { withdrawals.push({ token, id }); if (options.withdrawError) throw new ApiError(options.withdrawError); return options.withdrawResult; } }), applicationErrorMessage: () => '' },
     './api/cvs': { createCvsApi: () => ({ list }) },
     './api/runtime': { session: { current: () => ({ accessToken: 'token', user: { role: 'STUDENT', email: '' } }) } },
   };
@@ -71,6 +74,9 @@ function mount(page, responses, applications = [], applicationId = null) {
   };
   render.setPage = next => { props.page = next; };
   render.requests = requests;
+  render.withdrawals = withdrawals;
+  render.alerts = alerts;
+  render.applications = () => props.applications;
   return render;
 }
 
@@ -215,4 +221,48 @@ test('loading another page does not overwrite a newer CV selection', async () =>
   tree = render();
   assert.equal(find(tree, item => item.type === 'Pressable' && hasText(item, 'Second CV.pdf')).props.accessibilityState.checked, true);
   assert.equal(find(tree, item => item.type === 'Pressable' && hasText(item, 'First CV.pdf')).props.accessibilityState.checked, false);
+});
+
+test('withdraw keeps cached CV and interviews when the detail refresh fails', async () => {
+  const original = { id: 'app-1', status: 'SUBMITTED', submittedAt: '2026-01-01T00:00:00.000Z', coverLetter: null, job: { id: 'job-1', title: 'Job', company: { name: 'Company' } }, cv: { id: 'cv-1', originalName: 'Original CV.pdf', sizeBytes: 1000 }, history: [], interviews: [{ id: 'interview-1', status: 'CANCELLED', scheduledAt: '2026-02-01T00:00:00.000Z' }] };
+  const updated = { ...original, status: 'WITHDRAWN' };
+  const render = mount('application-detail', [original, new Error('network failed'), updated], [], 'app-1', { withdrawResult: { id: 'app-1', status: 'WITHDRAWN' } });
+  render();
+  await flush();
+  let tree = render();
+  find(tree, item => item.type === 'Pressable' && hasText(item, 'Rút hồ sơ ứng tuyển')).props.onPress();
+  render.alerts[0][2][1].onPress();
+  await flush();
+  tree = render();
+  assert.ok(hasText(tree, 'Hồ sơ đã được rút, nhưng chưa tải được chi tiết mới. Hãy thử tải lại.'));
+  assert.equal(render.applications()[0].status, 'WITHDRAWN');
+  assert.equal(render.applications()[0].cvName, 'Original CV.pdf');
+  assert.equal(render.applications()[0].interviews[0].id, 'interview-1');
+  assert.equal(render.withdrawals.length, 1);
+  retry(tree).props.onPress();
+  render();
+  await flush();
+  tree = render();
+  assert.ok(hasText(tree, 'Original CV.pdf'));
+  assert.equal(render.withdrawals.length, 1);
+});
+
+test('an uncertain withdraw outcome requires a detail refresh and never retries the POST', async () => {
+  const original = { id: 'app-1', status: 'SUBMITTED', submittedAt: '2026-01-01T00:00:00.000Z', coverLetter: null, job: { id: 'job-1', title: 'Job', company: { name: 'Company' } }, cv: null, history: [], interviews: [] };
+  const render = mount('application-detail', [original, { ...original, status: 'WITHDRAWN' }], [], 'app-1', { withdrawError: 'timeout' });
+  render();
+  await flush();
+  let tree = render();
+  find(tree, item => item.type === 'Pressable' && hasText(item, 'Rút hồ sơ ứng tuyển')).props.onPress();
+  render.alerts[0][2][1].onPress();
+  await flush();
+  tree = render();
+  assert.ok(hasText(tree, 'Chưa xác định được kết quả rút hồ sơ. Hãy tải lại chi tiết trước khi thử lại.'));
+  assert.equal(render.withdrawals.length, 1);
+  retry(tree).props.onPress();
+  render();
+  await flush();
+  render();
+  assert.equal(render.applications()[0].status, 'WITHDRAWN');
+  assert.equal(render.withdrawals.length, 1);
 });

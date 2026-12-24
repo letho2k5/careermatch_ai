@@ -58,7 +58,7 @@ function LiveRecommendations({ navigate, session }: { navigate: Props['navigate'
   useEffect(() => {
     let active = true;
     setLoading(true); setError('');
-    void withStudentToken(token => recommendationsApi.list(token, session.livePage, 20))
+    void withStudentToken(token => recommendationsApi.list(token, session.recommendationPage, 20))
       .then(async page => {
         if (!active) return;
         setResult(page);
@@ -68,7 +68,7 @@ function LiveRecommendations({ navigate, session }: { navigate: Props['navigate'
       .catch(() => { if (active) { setResult(null); setError('Không thể tải gợi ý từ CareerMatch Web. Vui lòng thử lại.'); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [retry, session.livePage]);
+  }, [retry, session.recommendationPage]);
   const open = (job: RankedRecommendation) => { session.setDetailOrigin(old => jobDetailOrigin('jobs-recommended', old)); session.setSelectedId(job.id); navigate('job-detail'); };
   const toggleSave = async (id: string) => {
     if (saving || savedStatus[id] === undefined) return;
@@ -81,6 +81,7 @@ function LiveRecommendations({ navigate, session }: { navigate: Props['navigate'
     finally { setSaving(null); }
   };
   return <View style={{ gap: 12 }}>
+    <PageHeader title="Việc làm gợi ý" onBack={() => navigate('jobs-home')} onClose={() => navigate('jobs-home')} navigate={navigate}/>
     {loading ? <Card><Text style={s.small}>Đang tải gợi ý phù hợp hồ sơ...</Text></Card> : error ? <Card><Text style={s.small}>{error}</Text><Pressable accessibilityRole="button" onPress={() => setRetry(value => value + 1)}><Text style={s.link}>Thử lại</Text></Pressable></Card> : <>
       <Card><Text style={s.section}>Gợi ý từ CareerMatch Web</Text><Text style={s.small}>Xếp hạng được tính từ hồ sơ và tin đã xuất bản. Điểm chỉ mang tính tham khảo.</Text></Card>
       {!result?.data.length ? <Card><Text style={s.title}>{result?.profileStatus === 'PROFILE_MISSING' ? 'Hồ sơ sinh viên chưa có trên máy chủ' : result?.profileStatus === 'SKILLS_MISSING' ? 'Bổ sung kỹ năng hồ sơ để nhận gợi ý' : 'Chưa có việc làm phù hợp'}</Text><Text style={s.small}>Không có dữ liệu gợi ý để hiển thị từ máy chủ.</Text></Card> : result.data.map(job => <Card key={job.id}>
@@ -91,7 +92,7 @@ function LiveRecommendations({ navigate, session }: { navigate: Props['navigate'
         <Text style={s.demo}>Kết quả tư vấn, không phải quyết định tuyển dụng tự động.</Text>
         <View style={s.cardActions}><Pressable accessibilityRole="button" accessibilityLabel={savedStatus[job.id] ? 'Bỏ lưu việc làm' : 'Lưu việc làm'} disabled={saving === job.id || savedStatus[job.id] === undefined} onPress={() => void toggleSave(job.id)} style={s.saveButton}><Text style={s.save}>{savedStatus[job.id] ? '♥ Đã lưu' : '♡ Lưu'}</Text></Pressable><Pressable accessibilityRole="button" onPress={() => open(job)} style={s.cardPrimary}><Text style={s.primaryText}>Xem chi tiết  ›</Text></Pressable></View>
       </Card>)}
-      {!!result && result.meta.totalPages > 1 && <View style={s.row}><Pressable accessibilityRole="button" disabled={session.livePage <= 1} onPress={() => session.setLivePage(value => Math.max(1, value - 1))}><Text style={s.link}>‹ Trang trước</Text></Pressable><Text style={s.small}>Trang {result.meta.page}/{result.meta.totalPages}</Text><Pressable accessibilityRole="button" disabled={session.livePage >= result.meta.totalPages} onPress={() => session.setLivePage(value => Math.min(result.meta.totalPages, value + 1))}><Text style={s.link}>Trang sau ›</Text></Pressable></View>}
+      {!!result && result.meta.totalPages > 1 && <View style={s.row}><Pressable accessibilityRole="button" disabled={session.recommendationPage <= 1} onPress={() => session.setRecommendationPage(value => Math.max(1, value - 1))}><Text style={s.link}>‹ Trang trước</Text></Pressable><Text style={s.small}>Trang {result.meta.page}/{result.meta.totalPages}</Text><Pressable accessibilityRole="button" disabled={session.recommendationPage >= result.meta.totalPages} onPress={() => session.setRecommendationPage(value => Math.min(result.meta.totalPages, value + 1))}><Text style={s.link}>Trang sau ›</Text></Pressable></View>}
     </>}
   </View>;
 }
@@ -176,14 +177,20 @@ function LiveJobs({page,navigate,session}:{page:JobsPage;navigate:Props['navigat
   return <>{page==='jobs-saved'?<PageHeader title="Việc làm đã lưu" onBack={()=>navigate('jobs-home')} onClose={()=>navigate('jobs-home')} navigate={navigate}/>:<>{page==='jobs-home'?homeIntro:<>{field}<View style={s.filterToolbar}><Pressable style={s.filterChip} onPress={()=>{session.setDraftMode(session.mode);setDraftLocation(location);navigate('jobs-filters');}}><Text style={s.filterChipText}>Bộ lọc</Text></Pressable><Pressable style={s.filterChip} onPress={()=>navigate('jobs-sort')}><Text style={s.filterChipText}>Sắp xếp</Text></Pressable><Pressable style={s.filterChip} onPress={()=>{setPageNumber(1);navigate('jobs-saved');}}><Text style={s.filterChipText}>Việc làm đã lưu</Text></Pressable></View></>}</>}{loading?<Text style={s.small}>Đang tải việc làm...</Text>:error?<Card><Text style={s.small}>{error}</Text><Text style={s.link} onPress={()=>setRetry(value=>value+1)}>Thử lại</Text></Card>:<><View style={s.summaryPanel}><Text style={s.section}>{data?.meta.total??0} việc làm</Text><Text style={s.small}>Dữ liệu từ CareerMatch Web</Text></View>{!data?.data.length?<Card><Text style={s.title}>Không tìm thấy kết quả</Text><Text style={s.small}>Thử thay đổi từ khóa hoặc bộ lọc.</Text></Card>:(page==='jobs-home'?data.data.slice(0,3):data.data).map(job=><JobCard live key={job.id} job={jobToCard(job)} saved={statuses[job.id]??null} onSave={()=>save(job.id)} onOpen={()=>open(job)}/>)}{page!=='jobs-home'&&!!data&&data.meta.totalPages>1&&<View style={s.row}><Text accessibilityRole="button" style={s.link} onPress={()=>setPageNumber(value=>Math.max(1,value-1))}>‹ Trang trước</Text><Text style={s.small}>Trang {data.meta.page}/{data.meta.totalPages}</Text><Text accessibilityRole="button" style={s.link} onPress={()=>setPageNumber(value=>Math.min(data.meta.totalPages,value+1))}>Trang sau ›</Text></View>}</>}</>;
 }
 
+export function openLiveRecommendations(session: { setRecommendationPage: (page: number) => void }, navigate: Props['navigate']) {
+  session.setRecommendationPage(1);
+  navigate('jobs-recommended');
+}
+
 export function useJobsSession(){
  const [livePage,setLivePage]=useState(1);
+ const [recommendationPage,setRecommendationPage]=useState(1);
  const [query,setQuery]=useState('');const [submitted,setSubmitted]=useState('');const [selectedId,setSelectedId]=useState<string|null>(null);const [selectedLiveJob,setSelectedLiveJob]=useState<WebJob|null>(null);const [applicationId,setApplicationId]=useState<string|null>(null);const [mode,setMode]=useState('Tất cả');const [kind,setKind]=useState('Tất cả');const [sort,setSort]=useState('Mức độ phù hợp nhất');const [draftSort,setDraftSort]=useState(sort);const [detailTab,setDetailTab]=useState('Mô tả công việc');const [companyTab,setCompanyTab]=useState('T\u1ed5ng quan');const [companyFollowing,setCompanyFollowing]=useState(false);const [recommendationFilter,setRecommendationFilter]=useState('Tất cả');const [savedFilter,setSavedFilter]=useState('Tất cả');const [savedNotice,setSavedNotice]=useState(true);const [saveReminder,setSaveReminder]=useState(true);const [saveUpdates,setSaveUpdates]=useState(false);
  const [draftMode,setDraftMode]=useState('Tất cả');const [draftKind,setDraftKind]=useState('Tất cả');const [recentSearches,setRecentSearches]=useState<string[]>([]);const [matchOrigin,setMatchOrigin]=useState<'job-detail'|'jobs-recommended'>('jobs-recommended');
  const [detailOrigin,setDetailOrigin]=useState<DetailOrigin>('jobs-results');
  const [extraFilters,setExtraFilters]=useState({minimumMatch:0,minimumSalary:0,location:'Tất cả'});
  const [draftExtra,setDraftExtra]=useState(extraFilters);
- return {livePage,setLivePage,query,setQuery,submitted,setSubmitted,selectedId,setSelectedId,selectedLiveJob,setSelectedLiveJob,applicationId,setApplicationId,mode,setMode,kind,setKind,sort,setSort,draftSort,setDraftSort,detailTab,setDetailTab,companyTab,setCompanyTab,companyFollowing,setCompanyFollowing,recommendationFilter,setRecommendationFilter,savedFilter,setSavedFilter,savedNotice,setSavedNotice,saveReminder,setSaveReminder,saveUpdates,setSaveUpdates,draftMode,setDraftMode,draftKind,setDraftKind,recentSearches,setRecentSearches,matchOrigin,setMatchOrigin,detailOrigin,setDetailOrigin,extraFilters,setExtraFilters,draftExtra,setDraftExtra};
+ return {livePage,setLivePage,recommendationPage,setRecommendationPage,query,setQuery,submitted,setSubmitted,selectedId,setSelectedId,selectedLiveJob,setSelectedLiveJob,applicationId,setApplicationId,mode,setMode,kind,setKind,sort,setSort,draftSort,setDraftSort,detailTab,setDetailTab,companyTab,setCompanyTab,companyFollowing,setCompanyFollowing,recommendationFilter,setRecommendationFilter,savedFilter,setSavedFilter,savedNotice,setSavedNotice,saveReminder,setSaveReminder,saveUpdates,setSaveUpdates,draftMode,setDraftMode,draftKind,setDraftKind,recentSearches,setRecentSearches,matchOrigin,setMatchOrigin,detailOrigin,setDetailOrigin,extraFilters,setExtraFilters,draftExtra,setDraftExtra};
 }
 
 export default function Jobs({page,navigate,saved,setSaved,skills,profile,applications,setApplications,session}:Props){

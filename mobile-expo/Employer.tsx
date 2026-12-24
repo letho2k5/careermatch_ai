@@ -1,13 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import { Alert, ImageBackground, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import EmployerJobs, { EmployerJobDraft, EmployerJobPage, emptyEmployerJob } from './EmployerJobs';
 import EmployerCandidates, { CandidatePage, Interview, candidates } from './EmployerCandidates';
+import EmployerApplications from './EmployerApplications';
 import EmployerNavigation, { EmployerHeader } from './EmployerNavigation';
 import { EmployerFile, EmployerFileKind, validateEmployerFile } from './employerFiles';
 import DemoRecovery from './DemoRecovery';
+import { ApiError, api } from './api/client';
+import { authApi, session } from './api/runtime';
+import { registerAndRequestVerification } from './api/auth';
+import { createCompaniesApi, type CompanyInput, type CompanyProfile } from './api/companies';
+import { createEmployerJobsApi, employerJobInput } from './api/employerJobs';
 
-export type EmployerPage = 'employer-login' | 'employer-signup' | 'employer-setup' | 'employer-company' | 'employer-verification' | 'employer-dashboard' | EmployerJobPage | CandidatePage;
+export type EmployerPage = 'employer-login' | 'employer-signup' | 'employer-email-verify' | 'employer-setup' | 'employer-company' | 'employer-verification' | 'employer-dashboard' | EmployerJobPage | CandidatePage;
 type Props = { page: EmployerPage; navigate: (page: EmployerPage) => void; onExit: () => void };
 const unavailable = () => Alert.alert('Chưa hỗ trợ', 'Chức năng này chưa được kết nối trong phiên bản React Native.');
 
@@ -40,11 +46,37 @@ export default function Employer({ page, navigate, onExit }: Props) {
   const [jobDraft, setJobDraft] = useState<EmployerJobDraft>({ ...emptyEmployerJob });
   const [savedJob, setSavedJob] = useState<EmployerJobDraft | null>(null);
   const [selectedCandidate, setSelectedCandidate] = useState('');
+  const [selectedApplicationId, setSelectedApplicationId] = useState<string | null>(null);
   const [shortlist, setShortlist] = useState<string[]>([]);
   const [interviews, setInterviews] = useState<Interview[]>([]);
   const [logoFile, setLogoFile] = useState<EmployerFile | null>(null);
   const [documents, setDocuments] = useState<EmployerFile[]>([]);
   const [pickingFile, setPickingFile] = useState(false);
+  const [verificationEmailFailed, setVerificationEmailFailed] = useState(false);
+  const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(null);
+  const [companyLoading, setCompanyLoading] = useState(false);
+  const companiesApi = createCompaniesApi(api);
+  const employerJobsApi = createEmployerJobsApi(api);
+  const withEmployerToken = async <T,>(operation: (token: string) => Promise<T>): Promise<T> => {
+    let current = session.current();
+    if (!current || current.user.role !== 'EMPLOYER') throw new Error('Đăng nhập bằng tài khoản nhà tuyển dụng đã xác minh email.');
+    try { return await operation(current.accessToken); }
+    catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) throw error;
+      current = await session.restore();
+      if (!current || current.user.role !== 'EMPLOYER') throw error;
+      return operation(current.accessToken);
+    }
+  };
+  useEffect(() => {
+    if (!['employer-dashboard', 'employer-company', 'employer-verification'].includes(page)) return;
+    let active = true;
+    setCompanyLoading(true);
+    void withEmployerToken(token => companiesApi.mine(token)).then(value => { if (active) { setCompanyProfile(value); setCompany(value.name); setAddress(value.address ?? ''); setWebsite(value.website ?? ''); setDescription(value.description ?? ''); } })
+      .catch(() => { if (active) setCompanyProfile(null); })
+      .finally(() => { if (active) setCompanyLoading(false); });
+    return () => { active = false; };
+  }, [page]);
   const pickFile = async (kind: EmployerFileKind) => {
     if (pickingFile) return;
     setPickingFile(true);
@@ -66,26 +98,61 @@ export default function Employer({ page, navigate, onExit }: Props) {
     }
   };
   const checkEmail = () => /^\S+@\S+\.\S+$/.test(email.trim());
-  const signup = () => {
+  const signup = async () => {
     if (!name.trim() || !checkEmail() || !phone.trim() || !company.trim() || !tax.trim() || password.length < 8 || password !== confirm || !agreed) {
       Alert.alert('Kiểm tra thông tin', 'Vui lòng điền đầy đủ thông tin hợp lệ, mật khẩu từ 8 ký tự, xác nhận mật khẩu và cam kết.'); return;
     }
-    setPassword(''); setConfirm(''); navigate('employer-setup');
+    try {
+      const result = await registerAndRequestVerification(authApi, { fullName: name, email, password, role: 'EMPLOYER' });
+      setPassword(''); setConfirm(''); setVerificationEmailFailed(!result.verificationSent); navigate('employer-email-verify');
+      if (result.verificationSent) Alert.alert('Kiểm tra email', 'CareerMatch đã yêu cầu gửi liên kết xác minh. Mở liên kết trong email rồi đăng nhập để hoàn tất hồ sơ doanh nghiệp.');
+      else Alert.alert('Chưa gửi được email', 'Tài khoản đã được tạo. Hãy dùng nút gửi lại liên kết; nếu vẫn lỗi, Backend cần kiểm tra cấu hình SMTP.');
+    } catch (error) {
+      Alert.alert('Không thể tạo tài khoản', error instanceof ApiError && error.code === 'EMAIL_ALREADY_EXISTS' ? 'Email đã được đăng ký. Hãy đăng nhập hoặc yêu cầu gửi lại liên kết xác minh.' : error instanceof Error ? error.message : 'Kiểm tra kết nối và thử lại.');
+    }
   };
-  const login = () => {
+  const login = async () => {
     if (!checkEmail() || !password) { Alert.alert('Kiểm tra thông tin', 'Nhập email hợp lệ và mật khẩu để xem luồng demo.'); return; }
-    setPassword(''); navigate('employer-dashboard');
+    try {
+      const current = await session.login(email, password, remember);
+      if (current.user.role !== 'EMPLOYER') { await session.logout(); Alert.alert('Sai vai trò', 'Tài khoản này không phải nhà tuyển dụng.'); return; }
+      setPassword(''); navigate('employer-dashboard');
+    } catch (error) {
+      Alert.alert('Không thể đăng nhập', error instanceof ApiError && error.code === 'EMAIL_NOT_VERIFIED' ? 'Hãy xác minh email từ liên kết trước khi đăng nhập.' : 'Kiểm tra email, mật khẩu và kết nối Backend.');
+    }
   };
-  const saveSetup = () => {
+  const saveSetup = async () => {
     if (!company.trim() || !address.trim()) { Alert.alert('Thiếu thông tin', 'Vui lòng nhập tên và địa chỉ doanh nghiệp.'); return; }
-    navigate('employer-verification');
+    const input: CompanyInput = { name: company.trim(), address: address.trim(), location: address.trim(), ...(website.trim() ? { website: website.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(size.trim() ? { companySize: size.trim() } : {}), ...(email.trim() ? { contactEmail: email.trim() } : {}), ...(phone.trim() ? { contactPhone: phone.trim() } : {}), ...(tax.trim() ? { taxCode: tax.trim() } : {}) };
+    try {
+      const saved = await withEmployerToken(async token => {
+        try { return await companiesApi.update(token, input); }
+        catch (error) { if (error instanceof ApiError && error.status === 404) return companiesApi.create(token, input); throw error; }
+      });
+      setCompanyProfile(saved); navigate('employer-verification');
+    } catch (error) { Alert.alert('Không thể lưu hồ sơ doanh nghiệp', error instanceof ApiError && error.code === 'TAX_CODE_EXISTS' ? 'Mã số thuế đã thuộc về hồ sơ khác.' : error instanceof Error ? error.message : 'Kiểm tra kết nối rồi thử lại.'); }
   };
   const toggleSector = (item: string) => setSectors(old => old.includes(item) ? old.filter(v => v !== item) : old.length < 5 ? [...old, item] : old);
   const companyName = company.trim() || 'Doanh nghiệp demo';
   const shell = (body: React.ReactNode) => <SafeAreaView style={s.safe}><KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>{body}</ScrollView>{(page === 'employer-dashboard' || page === 'employer-company') && <EmployerNavigation current={page} navigate={navigate} />}</KeyboardAvoidingView></SafeAreaView>;
 
-  if (page === 'employer-jobs' || page === 'employer-create-one' || page === 'employer-create-two' || page === 'employer-job-preview' || page === 'employer-job-submit' || page === 'employer-job-pending' || page === 'employer-job-detail' || page === 'employer-job-edit') return <EmployerJobs page={page} navigate={navigate} draft={jobDraft} setDraft={setJobDraft} savedDraft={savedJob} saveDraft={() => setSavedJob({ ...jobDraft })} />;
-  if (page === 'employer-candidates' || page === 'employer-candidate-filters' || page === 'employer-candidate-detail' || page === 'employer-shortlist' || page === 'employer-interview-invite' || page === 'employer-interviews') return <EmployerCandidates page={page} navigate={navigate} selectedId={selectedCandidate} select={setSelectedCandidate} shortlist={shortlist} toggleShortlist={id => setShortlist(old => old.includes(id) ? old.filter(item => item !== id) : [...old, id])} interviews={interviews} addInterview={item => setInterviews(old => [...old, item])} />;
+  if (page === 'employer-email-verify') return shell(<>
+    <Header title="Xác minh email doanh nghiệp" back={() => navigate('employer-login')} />
+    <Card><Text style={s.headingSmall}>Kiểm tra hộp thư của bạn</Text><Text style={s.body}>Mở liên kết xác minh được gửi tới {email}. Liên kết sẽ xác nhận tài khoản trước khi bạn thiết lập hồ sơ công ty.</Text>
+      {verificationEmailFailed && <Text style={s.caption}>Tài khoản đã được tạo nhưng lần gửi email vừa rồi thất bại. Bạn có thể yêu cầu gửi lại; không cần đăng ký lại.</Text>}
+      <Button title="Gửi lại liên kết xác minh" onPress={async () => { try { await authApi.resendVerification(email); setVerificationEmailFailed(false); Alert.alert('Đã yêu cầu gửi email', 'Nếu địa chỉ này có tài khoản chưa xác minh, hãy kiểm tra hộp thư đến và thư rác.'); } catch (error) { setVerificationEmailFailed(true); Alert.alert('Chưa gửi được email', error instanceof Error ? error.message : 'Kiểm tra kết nối Backend và thử lại.'); } }} secondary />
+      <Button title="Tôi đã xác minh — đăng nhập" onPress={() => navigate('employer-login')} />
+    </Card>
+  </>);
+
+  if (page === 'employer-jobs' || page === 'employer-create-one' || page === 'employer-create-two' || page === 'employer-job-preview' || page === 'employer-job-submit' || page === 'employer-job-pending' || page === 'employer-job-detail' || page === 'employer-job-edit') return <EmployerJobs page={page} navigate={navigate} draft={jobDraft} setDraft={setJobDraft} savedDraft={savedJob} saveDraft={async (value, id) => {
+    const input = employerJobInput(value);
+    const job = await withEmployerToken(token => id ? employerJobsApi.updateDraft(token, id, input) : employerJobsApi.createDraft(token, input));
+    setSavedJob({ ...value });
+    return job;
+  }} submitDraft={id => withEmployerToken(token => employerJobsApi.submitForApproval(token, id))} />;
+  if (page === 'employer-candidates' || page === 'employer-interview-invite' || page === 'employer-interviews') return <EmployerApplications page={page} selectedId={selectedApplicationId} select={setSelectedApplicationId} navigate={navigate} />;
+  if (page === 'employer-candidate-filters' || page === 'employer-candidate-detail' || page === 'employer-shortlist') return <EmployerCandidates page={page} navigate={navigate} selectedId={selectedCandidate} select={setSelectedCandidate} shortlist={shortlist} toggleShortlist={id => setShortlist(old => old.includes(id) ? old.filter(item => item !== id) : [...old, id])} interviews={interviews} addInterview={item => setInterviews(old => [...old, item])} />;
 
   if (page === 'employer-login') return shell(<>
     <Pressable onPress={onExit}><Text style={s.backLink}>‹  Quay lại chọn vai trò</Text></Pressable>
@@ -115,10 +182,10 @@ export default function Employer({ page, navigate, onExit }: Props) {
     <Header title="Company Verification Status" back={() => navigate('employer-setup')} /><Card><Text style={s.badge}>●  MINH HỌA QUY TRÌNH THẨM ĐỊNH SDG 8</Text><Text style={s.headingSmall}>Hồ sơ thẩm định Doanh nghiệp</Text><Text style={s.lead}>Chưa có dữ liệu xác minh thực tế. Các bước bên dưới chỉ minh họa.</Text></Card><Card><Text style={s.sectionTitle}>Tiến trình thẩm định 4 giai đoạn</Text>{['Pháp nhân & Mã số thuế', 'Domain Email & Giấy ủy quyền', 'Cam kết SDG 8 & Đãi ngộ', "Kích hoạt đối tác"].map((v, i) => <View key={v} style={s.step}><Text style={s.stepNumber}>{i + 1}</Text><View style={s.flex}><Text style={s.sectionTitle}>{v}</Text><Text style={s.caption}>Chưa có trạng thái xác minh</Text></View></View>)}</Card><Card><Text style={s.sectionTitle}>Tài liệu đính kèm trong phiên</Text>{documents.length ? documents.map(file => <View style={s.row} key={file.name}><Text style={[s.body, s.flex]}>{file.name}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Bỏ chọn ${file.name}`} onPress={() => setDocuments(old => old.filter(item => item.name !== file.name))}><Text style={s.link}>Bỏ chọn</Text></Pressable></View>) : <Text style={s.caption}>Chưa chọn tài liệu.</Text>}<Text style={s.caption}>Chỉ lưu tên và kích thước trong phiên; chưa tải lên hoặc gửi xác minh.</Text></Card><Button title={pickingFile ? 'Đang mở bộ chọn tệp…' : 'Chọn giấy tờ từ thiết bị'} onPress={() => { void pickFile('document'); }} /><Button title="Quay về Bảng điều khiển" onPress={() => navigate('employer-dashboard')} secondary /><Note />
   </>);
   if (page === 'employer-company') return shell(<>
-    <EmployerHeader title="Company Profile" back={() => navigate('employer-dashboard')} profile={() => navigate('employer-setup')} /><View style={s.cover}><Text style={s.coverText}>{companyName.slice(0, 2).toUpperCase()}</Text></View><Card><Text style={s.headingSmall}>{companyName}</Text><Text style={s.body}>{address || 'Chưa có địa chỉ doanh nghiệp'}</Text><Text style={s.caption}>Hồ sơ minh họa • Chưa được xác minh</Text></Card><View style={s.metrics}>{['Vị trí đang tuyển', 'Ứng viên đã nộp', 'Đánh giá môi trường'].map(label => <View key={label} style={s.companyMetric}><Text style={s.metricValue}>—</Text><Text style={s.caption}>{label}</Text></View>)}</View><Card><Text style={s.sectionTitle}>Về chúng tôi</Text><Text style={s.body}>{description || 'Chưa có thông tin giới thiệu.'}</Text><Button title="Chỉnh sửa hồ sơ" onPress={() => navigate('employer-setup')} secondary /><Button title="Xem tình trạng thẩm định" onPress={() => navigate('employer-verification')} secondary /></Card><Card><Text style={s.sectionTitle}>Tiêu chuẩn Việc làm Thỏa đáng</Text><Text style={s.body}>Thông tin cam kết chưa được xác minh trong bản demo.</Text></Card><Note />
+    <EmployerHeader title="Company Profile" back={() => navigate('employer-dashboard')} profile={() => navigate('employer-setup')} /><View style={s.cover}><Text style={s.coverText}>{companyName.slice(0, 2).toUpperCase()}</Text></View><Card><Text style={s.headingSmall}>{companyName}</Text><Text style={s.body}>{address || 'Chưa có địa chỉ doanh nghiệp'}</Text><Text style={s.caption}>{companyLoading ? '?ang t?i tr?ng th?i t? Web?' : companyProfile ? `Tr?ng th?i x?c minh Web: ${companyProfile.verificationStatus}` : 'Ch?a c? h? s? c?ng ty tr?n Web'}</Text></Card><View style={s.metrics}>{['Vị trí đang tuyển', 'Ứng viên đã nộp', 'Đánh giá môi trường'].map(label => <View key={label} style={s.companyMetric}><Text style={s.metricValue}>—</Text><Text style={s.caption}>{label}</Text></View>)}</View><Card><Text style={s.sectionTitle}>Về chúng tôi</Text><Text style={s.body}>{description || 'Chưa có thông tin giới thiệu.'}</Text><Button title="Chỉnh sửa hồ sơ" onPress={() => navigate('employer-setup')} secondary /><Button title="Xem tình trạng thẩm định" onPress={() => navigate('employer-verification')} secondary /></Card><Card><Text style={s.sectionTitle}>Tiêu chuẩn Việc làm Thỏa đáng</Text><Text style={s.body}>Thông tin cam kết chưa được xác minh trong bản demo.</Text></Card><Note />
   </>);
   return shell(<>
-    <EmployerHeader title="Employer Dashboard" back={onExit} profile={() => navigate('employer-company')} /><View style={s.tabs}><Text style={s.tabActive}>Tổng quan</Text><Pressable onPress={() => navigate('employer-jobs')}><Text style={s.caption}>Tin tuyển</Text></Pressable><Pressable onPress={() => navigate('employer-candidates')}><Text style={s.caption}>Ứng viên</Text></Pressable><Pressable onPress={() => navigate('employer-interviews')}><Text style={s.caption}>Phỏng vấn</Text></Pressable><Pressable onPress={() => navigate('employer-company')}><Text style={s.caption}>Công ty</Text></Pressable></View><Card><View style={s.brandRow}><Text style={s.coverText}>{companyName.slice(0, 2).toUpperCase()}</Text><View style={s.flex}><Text style={s.caption}>Talent Acquisition • Bản demo</Text><Text style={s.headingSmall}>Xin chào, {companyName}</Text></View></View><Pressable accessibilityRole="button" onPress={() => navigate('employer-verification')} style={s.verificationLink}><Text style={s.verificationText}>♧ Xem tình trạng thẩm định SDG 8  ›</Text></Pressable></Card><View style={s.metrics}>{['Vị trí đang mở', 'Ứng viên mới nộp', 'Lịch phỏng vấn', 'Tốc độ phản hồi'].map(v => <View style={s.metric} key={v}><Text style={s.caption}>{v}</Text><Text style={s.metricValue}>—</Text><Text style={s.caption}>Chưa có dữ liệu</Text></View>)}</View><View style={s.row}><View style={s.half}><Button title="⊕ Đăng tin mới" onPress={() => navigate('employer-create-one')} /></View><View style={s.half}><Button title="Lọc ứng viên demo" onPress={() => navigate('employer-candidate-filters')} secondary /></View></View><Card><Text style={s.sectionTitle}>Ứng viên minh họa</Text><Text style={s.caption}>Dữ liệu mẫu, không phải ứng viên thực tế.</Text>{candidates.slice(0, 2).map(candidate => <View key={candidate.id} style={s.agree}><Pressable accessibilityRole="button" onPress={() => { setSelectedCandidate(candidate.id); navigate('employer-candidate-detail'); }}><Text style={s.sectionTitle}>{candidate.name}  ›</Text><Text style={s.body}>{candidate.role} • {candidate.school}</Text></Pressable><Pressable accessibilityRole="button" onPress={() => { setSelectedCandidate(candidate.id); navigate('employer-interview-invite'); }}><Text style={s.link}>Mời phỏng vấn demo  →</Text></Pressable></View>)}</Card><Card><Text style={s.sectionTitle}>Tiến độ tuyển dụng theo chiến dịch</Text><Text style={s.body}>Chưa có chiến dịch tuyển dụng.</Text></Card><Note />
+    <EmployerHeader title="Employer Dashboard" back={onExit} profile={() => navigate('employer-company')} /><View style={s.tabs}><Text style={s.tabActive}>Tổng quan</Text><Pressable onPress={() => navigate('employer-jobs')}><Text style={s.caption}>Tin tuyển</Text></Pressable><Pressable onPress={() => navigate('employer-candidates')}><Text style={s.caption}>Ứng viên</Text></Pressable><Pressable onPress={() => navigate('employer-interviews')}><Text style={s.caption}>Phỏng vấn</Text></Pressable><Pressable onPress={() => navigate('employer-company')}><Text style={s.caption}>Công ty</Text></Pressable></View><Card><View style={s.brandRow}><Text style={s.coverText}>{companyName.slice(0, 2).toUpperCase()}</Text><View style={s.flex}><Text style={s.caption}>{companyProfile ? `Trạng thái công ty: ${companyProfile.verificationStatus}` : companyLoading ? 'Đang tải hồ sơ Web…' : 'Chưa tìm thấy hồ sơ công ty trên Web'}</Text><Text style={s.headingSmall}>Xin chào, {companyName}</Text></View></View><Pressable accessibilityRole="button" onPress={() => navigate('employer-verification')} style={s.verificationLink}><Text style={s.verificationText}>♧ Xem tình trạng thẩm định SDG 8  ›</Text></Pressable></Card><View style={s.metrics}>{['Vị trí đang mở', 'Ứng viên mới nộp', 'Lịch phỏng vấn', 'Tốc độ phản hồi'].map(v => <View style={s.metric} key={v}><Text style={s.caption}>{v}</Text><Text style={s.metricValue}>—</Text><Text style={s.caption}>Chưa có dữ liệu</Text></View>)}</View><View style={s.row}><View style={s.half}><Button title="⊕ Đăng tin mới" onPress={() => navigate('employer-create-one')} /></View><View style={s.half}><Button title="Lọc ứng viên demo" onPress={() => navigate('employer-candidate-filters')} secondary /></View></View><Card><Text style={s.sectionTitle}>Ứng viên và hồ sơ</Text><Text style={s.body}>Xem hồ sơ đã nộp từ tài khoản Web và gửi lịch phỏng vấn thật.</Text><Button title="Mở danh sách hồ sơ" onPress={() => navigate('employer-candidates')} secondary /></Card><Card><Text style={s.sectionTitle}>Tiến độ tuyển dụng theo chiến dịch</Text><Text style={s.body}>Chưa có chiến dịch tuyển dụng.</Text></Card><Note />
   </>);
 }
 

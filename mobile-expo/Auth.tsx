@@ -13,7 +13,7 @@ type Props = {
   navigate: (page: AuthPage | 'choose-role' | 'welcome') => void;
   onDemo: () => void;
   onLogin: (email: string, password: string, remember: boolean) => Promise<void>;
-  onRegister: (fullName: string, email: string, password: string) => Promise<void>;
+  onRegister: (fullName: string, email: string, password: string) => Promise<{ verificationSent: boolean }>;
   onResendVerification: (email: string) => Promise<void>;
   onRequestPasswordReset: (email: string) => Promise<void>;
   onResetPassword: (token: string, newPassword: string) => Promise<void>;
@@ -71,8 +71,10 @@ export default function Auth({ page, navigate, onDemo, onLogin, onRegister, onRe
     setWorking(true);
     setError('');
     try {
-      await onRegister(name, email, password);
-      setPassword(''); setConfirm(''); setResendIn(45); go('verify');
+      const result = await onRegister(name, email, password);
+      setPassword(''); setConfirm(''); setResendIn(result.verificationSent ? 45 : 0); go('verify');
+      if (result.verificationSent) Alert.alert('Kiểm tra email', 'CareerMatch đã yêu cầu gửi liên kết xác minh tới địa chỉ email bạn vừa đăng ký.');
+      else setError('Tài khoản đã được tạo nhưng chưa gửi được email xác minh. Kiểm tra kết nối, rồi dùng nút “Gửi lại liên kết”.');
     } catch (failure) {
       setError(actionErrorMessage(failure));
     } finally {
