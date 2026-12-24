@@ -11,6 +11,7 @@ import Admin, { AdminPage } from './Admin';
 import { figmaCanvas, figmaColors } from './theme/figmaTokens';
 import { welcomeIcons } from './theme/welcomeIcons';
 import Text from './theme/FigmaText';
+import { session } from './api/runtime';
 
 const colors = { background: figmaCanvas, navy: figmaColors.primary, blue: figmaColors.secondary, text: figmaColors.onSurfaceVariant, muted: figmaColors.outline };
 
@@ -57,13 +58,31 @@ export default function App() {
   const [fontsLoaded, fontError] = useFonts({ RobotoFlex: require('./assets/fonts/RobotoFlex.ttf') });
   const [ready, setReady] = useState(false);
   const [page, setPage] = useState<'welcome' | OnboardingPage | AuthPage | StudentPage | EmployerPage | AdminPage>('welcome');
+  useEffect(() => {
+    let active = true;
+    session.restore().then(result => {
+      if (!active || !result) return;
+      const target = result.user.role === 'ADMIN' ? 'admin-dashboard' : result.user.role === 'EMPLOYER' ? 'employer-dashboard' : 'student-home';
+      setPage(current => current === 'welcome' ? target : current);
+    }).catch(() => { /* Keep the welcome screen available if recovery fails. */ });
+    return () => { active = false; };
+  }, []);
+  const login = async (email: string, password: string, remember: boolean) => {
+    const result = await session.login(email, password, remember);
+    setPage(result.user.role === 'ADMIN' ? 'admin-dashboard' : result.user.role === 'EMPLOYER' ? 'employer-dashboard' : 'student-home');
+  };
+  const exitSession = async (target: 'welcome' | 'choose-role') => {
+    try { if (session.current()) await session.logout(); }
+    catch { Alert.alert('Không thể xác nhận đăng xuất', 'Phiên trên thiết bị đã được xóa, nhưng máy chủ có thể chưa thu hồi phiên.'); }
+    setPage(target);
+  };
   useEffect(() => { if (!fontsLoaded && !fontError) return; const timer = setTimeout(() => setReady(true), 2000); return () => clearTimeout(timer); }, [fontsLoaded, fontError]);
   const isOnboarding = page === 'onboarding-one' || page === 'onboarding-two' || page === 'choose-role';
   const isAdmin = page === 'admin-login' || page === 'admin-dashboard' || page === 'admin-companies' || page === 'admin-company-review' || page === 'admin-company-approve' || page === 'admin-company-reject' || page === 'admin-jobs' || page === 'admin-job-review' || page === 'admin-job-approve' || page === 'admin-job-reject' || page === 'admin-users' || page === 'admin-user-detail' || page === 'admin-reports' || page === 'admin-report-detail' || page === 'admin-skills' || page === 'admin-notifications' || page === 'admin-settings' || page === 'admin-empty' || page === 'admin-error' || page === 'admin-success';
   const isEmployer = page === 'employer-login' || page === 'employer-signup' || page === 'employer-setup' || page === 'employer-company' || page === 'employer-verification' || page === 'employer-dashboard' || page === 'employer-jobs' || page === 'employer-create-one' || page === 'employer-create-two' || page === 'employer-job-preview' || page === 'employer-job-submit' || page === 'employer-job-pending' || page === 'employer-job-detail' || page === 'employer-job-edit' || page === 'employer-candidates' || page === 'employer-candidate-filters' || page === 'employer-candidate-detail' || page === 'employer-shortlist' || page === 'employer-interview-invite' || page === 'employer-interviews';
   const isStudent = page === 'student-home' || page === 'profile-one' || page === 'profile-two' || page === 'education' || page === 'skills' || page === 'experience' || page === 'cv-upload' || page === 'cv-progress' || page === 'cv-result' || page === 'cv-skills' || page === 'jobs-home' || page === 'jobs-search' || page === 'jobs-suggestions' || page === 'jobs-results' || page === 'jobs-filters' || page === 'jobs-sort' || page === 'job-detail' || page === 'company-detail' || page === 'jobs-recommended' || page === 'job-match' || page === 'compare-skills' || page === 'jobs-saved' || page === 'save-confirmation' || page === 'apply-step' || page === 'apply-cv' || page === 'apply-review' || page === 'apply-success' || page === 'applications' || page === 'application-detail' || page === 'application-timeline' || page === 'career-home' || page === 'career-skills' || page === 'career-gap' || page === 'career-missing' || page === 'career-priority' || page === 'career-resources' || page === 'career-resource' || page === 'career-goals' || page === 'career-goal-detail' || page === 'career-roadmap' || page === 'career-milestones' || page === 'career-milestone-detail' || page === 'career-progress' || page === 'assessment-intro' || page === 'assessment-question' || page === 'assessment-result' || page === 'career-interview' || page === 'interview-question' || page === 'interview-feedback' || page === 'career-privacy';
   if (!fontsLoaded && !fontError) return null;
-  return <><StatusBar style="dark" />{!ready ? <Splash /> : page === 'welcome' ? <Welcome onStart={() => setPage('onboarding-one')} onLogin={() => setPage('login')} onAdmin={() => setPage('admin-login')} /> : isOnboarding ? <Onboarding page={page} navigate={setPage} onStudent={() => setPage('signup')} onEmployer={() => setPage('employer-login')} onAdmin={() => setPage('admin-login')} /> : isStudent ? <Student page={page} navigate={setPage} onExit={() => setPage('welcome')} /> : isEmployer ? <Employer page={page} navigate={setPage} onExit={() => setPage('choose-role')} /> : isAdmin ? <Admin page={page} navigate={setPage} onExit={() => setPage('welcome')} /> : <Auth page={page} navigate={setPage} onDemo={() => setPage('student-home')} />}</>;
+  return <><StatusBar style="dark" />{!ready ? <Splash /> : page === 'welcome' ? <Welcome onStart={() => setPage('onboarding-one')} onLogin={() => setPage('login')} onAdmin={() => setPage('admin-login')} /> : isOnboarding ? <Onboarding page={page} navigate={setPage} onStudent={() => setPage('signup')} onEmployer={() => setPage('employer-login')} onAdmin={() => setPage('admin-login')} /> : isStudent ? <Student page={page} navigate={setPage} onExit={() => exitSession('welcome')} /> : isEmployer ? <Employer page={page} navigate={setPage} onExit={() => exitSession('choose-role')} /> : isAdmin ? <Admin page={page} navigate={setPage} onExit={() => exitSession('welcome')} /> : <Auth page={page} navigate={setPage} onLogin={login} onDemo={() => setPage('student-home')} />}</>;
 }
 
 const styles = StyleSheet.create({
