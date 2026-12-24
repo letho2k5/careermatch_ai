@@ -59,13 +59,13 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | Page 1 | CG-11 - Roadmap Milestone | `85:7895` | `mobile-expo/CareerAssessment.tsx` | `career-milestones` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | CG-12 - Milestone Detail | `85:8108` | `mobile-expo/CareerAssessment.tsx` | `career-milestone-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | CG-13 - Progress Tracking | `85:8323` | `mobile-expo/CareerAssessment.tsx` | `career-progress` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | CG-14 - Skill Assessment Intro | `85:8795` | `mobile-expo/CareerAssessment.tsx` | `assessment-intro` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | CG-15 - Skill Assessment Question | `85:8633` | `mobile-expo/CareerAssessment.tsx` | `assessment-question` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | CG-16 - Skill Assessment Result | `85:8964` | `mobile-expo/CareerAssessment.tsx` | `assessment-result` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-14 - Skill Assessment Intro | `85:8795` | `mobile-expo/CareerAssessment.tsx` | `assessment-intro` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout revised; original assets and native visual verification remain |
+| Page 1 | CG-15 - Skill Assessment Question | `85:8633` | `mobile-expo/CareerAssessment.tsx` | `assessment-question` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout revised; original assets and native visual verification remain |
+| Page 1 | CG-16 - Skill Assessment Result | `85:8964` | `mobile-expo/CareerAssessment.tsx` | `assessment-result` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout revised; original assets and native visual verification remain |
 | Page 1 | CG-17 - Interview Practice Intro | `85:9137` | `mobile-expo/CareerInterview.tsx` | `career-interview` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | CG-18 - Interview Question | `85:9349` | `mobile-expo/CareerInterview.tsx` | `interview-question` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-18 - Interview Question | `85:9349` | `mobile-expo/CareerInterview.tsx` | `interview-question` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout revised; original assets and native visual verification remain |
 | Page 1 | CG-19 - Interview Feedback | `85:9502` | `mobile-expo/CareerInterview.tsx` | `interview-feedback` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | CG-20 - AI Limitations & Privacy | `85:9727` | `mobile-expo/CareerInterview.tsx` | `career-privacy` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | CG-20 - AI Limitations & Privacy | `85:9727` | `mobile-expo/CareerInterview.tsx` | `career-privacy` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout revised; original assets and native visual verification remain |
 | Page 1 | EM-01 - Employer Sign Up | `50:136` | `mobile-expo/Employer.tsx` | `employer-signup` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | EM-02 - Employer Login | `50:2` | `mobile-expo/Employer.tsx` | `employer-login` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | EM-03 - Company Setup | `50:560` | `mobile-expo/Employer.tsx` | `employer-setup` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
