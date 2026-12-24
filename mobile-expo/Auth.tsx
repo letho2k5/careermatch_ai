@@ -5,6 +5,7 @@ import { Image as ExpoImage } from 'expo-image';
 import Text from './theme/FigmaText';
 import { authIcons } from './theme/authIcons';
 import { welcomeIcons } from './theme/welcomeIcons';
+import { loginErrorMessage } from './api/loginErrors';
 
 export type AuthPage = 'signup' | 'verify' | 'login' | 'forgot' | 'reset';
 type Props = { page: AuthPage; navigate: (page: AuthPage | 'choose-role' | 'welcome') => void; onDemo: () => void; onLogin: (email: string, password: string, remember: boolean) => Promise<void> };
@@ -56,7 +57,7 @@ export default function Auth({ page, navigate, onDemo, onLogin }: Props) {
     setLoggingIn(true);
     setError('');
     try { await onLogin(email, password, remember); setPassword(''); }
-    catch { setError('Không thể đăng nhập. Kiểm tra thông tin tài khoản, kết nối hoặc trạng thái xác minh email.'); }
+    catch (error) { setError(loginErrorMessage(error)); }
     finally { setLoggingIn(false); }
   };
   const forgot = () => {
