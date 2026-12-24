@@ -12,12 +12,21 @@ export function profileToDraft(profile: StudentProfile, email: string) {
   const firstEducation = Array.isArray(profile.education) ? profile.education[0] : undefined;
   const values: Record<string, string> = { name: profile.fullName, email };
   if (firstEducation?.institution) values.school = firstEducation.institution;
+  if (firstEducation?.qualification) values.degree = firstEducation.qualification;
   if (firstEducation?.fieldOfStudy) values.major = firstEducation.fieldOfStudy;
+  if (firstEducation?.startDate) values.eduStart = firstEducation.startDate.slice(0, 7);
+  if (firstEducation?.endDate) values.eduEnd = firstEducation.endDate.slice(0, 7);
   if (profile.graduationYear != null) values.year = String(profile.graduationYear);
   if (profile.location) values.location = profile.location;
+  if (profile.careerGoal) {
+    const roles = profile.careerGoal.split(' · ').map(value => value.trim()).filter(Boolean);
+    values.role = roles[0] ?? profile.careerGoal;
+    values.roles = roles.join('|');
+  }
   return { values, skills: Array.isArray(profile.skills) ? profile.skills.map(skill => skill.name).filter(Boolean) : [] };
 }
-type ProfileChanges = Partial<Pick<StudentProfile, 'fullName' | 'headline' | 'biography' | 'careerGoal' | 'location' | 'graduationYear' | 'education' | 'experience'>>;
+export type ProfileChanges = Partial<Pick<StudentProfile, 'fullName' | 'headline' | 'biography' | 'careerGoal' | 'location' | 'graduationYear' | 'education' | 'experience'>>;
+export type WebSkill = { id: string; name: string; normalizedName: string };
 type Transport = { request<T>(path: string, options?: {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; accessToken?: string;
 }): Promise<T> };
@@ -25,9 +34,37 @@ type Transport = { request<T>(path: string, options?: {
 export function createStudentProfileApi(client: Transport) {
   return {
     get: (accessToken: string) => client.request<StudentProfile>('/students/me/profile', { accessToken }),
+    create: (accessToken: string, changes: ProfileChanges & { fullName: string }) =>
+      client.request<StudentProfile>('/students/me/profile', { method: 'POST', accessToken, body: changes }),
     update: (accessToken: string, expectedVersion: number, changes: ProfileChanges) =>
       client.request<StudentProfile>('/students/me/profile', { method: 'PATCH', accessToken, body: { ...changes, expectedVersion } }),
     replaceSkills: (accessToken: string, expectedVersion: number, skills: { skillId: string; level?: number | null }[]) =>
       client.request<StudentProfile>('/students/me/skills', { method: 'PUT', accessToken, body: { expectedVersion, skills } }),
+    catalog: (search: string) => client.request<WebSkill[]>(`/skills?search=${encodeURIComponent(search)}&page=1&limit=100`),
   };
+}
+
+export function parseGraduationYear(value: string): number | null {
+  const years = value.match(/(?:19|20|21)\d{2}/g);
+  if (!years?.length) return null;
+  const year = Number(years[years.length - 1]);
+  return year >= 1900 && year <= 2100 ? year : null;
+}
+
+export function parseEducationDate(value: string): string | null {
+  const text = value.trim();
+  const monthFirst = /^(\d{1,2})\/(\d{4})$/.exec(text);
+  if (monthFirst) {
+    const month = Number(monthFirst[1]);
+    if (month < 1 || month > 12) return null;
+    return `${monthFirst[2]}-${String(month).padStart(2, '0')}-01`;
+  }
+  const yearFirst = /^(\d{4})-(\d{1,2})$/.exec(text);
+  if (yearFirst) {
+    const month = Number(yearFirst[2]);
+    if (month < 1 || month > 12) return null;
+    return `${yearFirst[1]}-${String(month).padStart(2, '0')}-01`;
+  }
+  if (/^(19|20|21)\d{2}$/.test(text)) return `${text}-01-01`;
+  return null;
 }
