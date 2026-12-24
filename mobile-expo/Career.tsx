@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Text from './theme/FigmaText';
 import CareerLearning, { goals, LearningPage } from './CareerLearning';
 import CareerAssessment, { AssessmentPage } from './CareerAssessment';
@@ -24,6 +24,9 @@ function Header({ title, onBack }: { title: string; onBack: () => void }) {
 function Metric({ title, value, color = '#0051d5' }: { title: string; value: string; color?: string }) {
   return <View style={s.metric}><View style={[s.metricMark, { backgroundColor: color }]} /><Text style={[s.metricNumber, { color }]}>{value}</Text><Text style={s.metricLabel}>{title}</Text></View>;
 }
+function QuickTile({ glyph, title, note, onPress }: { glyph: string; title: string; note: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={s.tile}><View style={s.tileIcon}><Text style={s.tileGlyph}>{glyph}</Text></View><Text style={s.tileTitle}>{title}</Text><Text style={s.muted}>{note}</Text></Pressable>;
+}
 
 export default function Career({ page, navigate, skills, priority, setPriority, goalId, setGoalId, completed, setCompleted, answers, setAnswers, interviewAnswer, setInterviewAnswer, interviewSubmitted, setInterviewSubmitted }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
@@ -32,33 +35,35 @@ export default function Career({ page, navigate, skills, priority, setPriority, 
   const has = (skill: string) => skills.some(value => norm(value) === norm(skill));
   const missing = required.filter(skill => !has(skill));
   const matched = required.length - missing.length;
+  const roadmapIds = ['foundation', 'practice', 'quality', 'interview'];
+  const roadmapCompleted = roadmapIds.filter(id => completed.includes(id));
+  const roadmapNext = roadmapIds.find(id => !completed.includes(id));
   const select = (skill: string) => { setSelected(skill); navigate('career-missing'); };
   const togglePriority = (skill: string) => setPriority(old => old.includes(skill) ? old.filter(x => x !== skill) : [...old, skill]);
 
   return <>
     {page === 'career-home' && <>
       <View style={s.hero}>
-        <Badge text="Cập nhật trong phiên" />
-        <Text style={s.heroTitle}>Sẵn sàng nâng tầm sự nghiệp!</Text>
+        <Badge text="CẬP NHẬT TRONG PHIÊN" green />
+        <Text style={s.heroTitle}>Chào bạn, sẵn sàng nâng tầm sự nghiệp!</Text>
         <Text style={s.heroText}>Mục tiêu: <Text style={s.heroStrong}>{goal?.title ?? 'Chưa chọn'}</Text></Text>
-        <Text onPress={() => navigate('career-goals')} style={s.heroLink}>Thay đổi mục tiêu  →</Text>
-        <Text onPress={() => navigate('career-gap')} style={s.heroLink}>Xem khoảng trống kỹ năng  →</Text>
+        <Pressable accessibilityRole="button" onPress={() => navigate('career-goals')}><Text style={s.heroLink}>Thay đổi mục tiêu  →</Text></Pressable>
       </View>
       <Card onPress={() => navigate('career-skills')}>
-        <View style={s.rowBetween}><View style={s.grow}><Text style={s.caption}>HỒ SƠ KỸ NĂNG</Text><Text style={s.heading}>Chỉ số sẵn sàng nghề nghiệp</Text></View><Badge text="Dữ liệu phiên" /></View>
-        <View style={s.readinessRow}><View style={s.ring}><Text style={s.ringNumber}>{skills.length}</Text><Text style={s.ringLabel}>kỹ năng</Text></View><View style={s.grow}><View style={s.inset}><Text style={s.body}>Bạn đã nhập {skills.length} kỹ năng trong hồ sơ.</Text></View><Text style={s.muted}>Chưa có đánh giá AI thực tế.</Text><View style={s.track}><View style={[s.fill, { width: required.length ? `${matched / required.length * 100}%` : '0%' }]} /></View></View></View>
+        <View style={s.rowBetween}><View style={s.grow}><Text style={s.caption}>HỒ SƠ KỸ NĂNG</Text><Text style={s.heading}>Mức phù hợp mục tiêu</Text></View><Badge text="Trong phiên" /></View>
+        <View style={s.readinessRow}><View style={s.ring}><Text style={s.ringNumber}>{matched}/{required.length}</Text><Text style={s.ringLabel}>kỹ năng trùng</Text></View><View style={s.grow}><View style={s.inset}><Text style={s.body}>{required.length ? `Đã có ${matched} trên ${required.length} kỹ năng tham khảo của mục tiêu.` : 'Chọn mục tiêu để xem kỹ năng tham khảo.'}</Text></View><Text style={s.muted}>Đối chiếu tên kỹ năng đã nhập; không phải điểm AI.</Text><View style={s.track}><View style={[s.fill, { width: required.length ? `${matched / required.length * 100}%` : '0%' }]} /></View></View></View>
       </Card>
-      <View style={s.metrics}><Metric value={String(skills.length)} title="Kỹ năng đã nhập" color="#117248" /><Metric value={String(missing.length)} title="Kỹ năng còn thiếu theo mẫu" color="#ba1a1a" /><Metric value={String(completed.length)} title="Bước đã đánh dấu" /></View>
-      <View style={s.sdgPanel}><Text style={s.sdgTitle}>SDG 8 Focus · Việc làm bền vững</Text><Text style={s.sdgText}>Phát triển kỹ năng và định hướng nghề nghiệp.</Text></View>
-      <Card><Badge text="Học liệu minh họa" /><Text style={s.heading}>Kho học liệu cá nhân hóa</Text><Text style={s.body}>Khám phá các tài nguyên phù hợp với mục tiêu của bạn.</Text><Button title="Xem học liệu" onPress={() => navigate('career-resources')} /></Card>
-      <Card><View style={s.rowBetween}><Text style={s.heading}>Lộ trình đề xuất</Text><Text style={s.link} onPress={() => navigate('career-roadmap')}>Chi tiết</Text></View><Text style={s.body}>Theo dõi các bước phát triển kỹ năng theo mục tiêu đã chọn.</Text><Button title="Xem lộ trình" secondary onPress={() => navigate('career-roadmap')} /></Card>
-      <Text style={s.sectionHeading}>Khám phá nhanh</Text><View style={s.grid}>
-        <Pressable style={s.tile} onPress={() => navigate('assessment-intro')}><Text style={s.tileTitle}>Kiểm tra kỹ năng</Text><Text style={s.muted}>Đánh giá minh họa</Text></Pressable>
-        <Pressable style={s.tile} onPress={() => navigate('career-roadmap')}><Text style={s.tileTitle}>Lộ trình học</Text><Text style={s.muted}>Theo mục tiêu</Text></Pressable>
-        <Pressable style={s.tile} onPress={() => navigate('career-resources')}><Text style={s.tileTitle}>Tài nguyên học tập</Text><Text style={s.muted}>Khóa học minh họa</Text></Pressable>
-        <Pressable style={s.tile} onPress={() => navigate('career-interview')}><Text style={s.tileTitle}>Phỏng vấn</Text><Text style={s.muted}>Luyện tập demo</Text></Pressable>
+      <View style={s.metrics}><Metric value={String(skills.length)} title="Kỹ năng trong hồ sơ" color="#117248" /><Metric value={String(missing.length)} title="Kỹ năng mục tiêu còn thiếu" color="#ba1a1a" /><Metric value={`${roadmapCompleted.length}/4`} title="Chặng tự đánh dấu" /></View>
+      <View style={s.sdgPanel}><View style={s.sdgMark}><Text style={s.sdgMarkText}>8</Text></View><View style={s.grow}><Text style={s.sdgTitle}>SDG 8 Focus · Việc làm bền vững</Text><Text style={s.sdgText}>Phát triển kỹ năng và định hướng nghề nghiệp.</Text></View></View>
+      <Card><View style={s.rowBetween}><View style={s.grow}><Badge text="GỢI Ý MINH HỌA" green /><Text style={s.heading}>Học liệu cho mục tiêu</Text></View><Image source={require('./assets/career/docker.jpg')} resizeMode="cover" style={s.learningImage} /></View><Text style={s.label}>Docker 101 cho sinh viên CNTT</Text><Text style={s.muted}>Học liệu mẫu · Docker & Containerization</Text><Text style={s.body}>Nội dung gợi ý theo mục tiêu nghề nghiệp đã chọn. Tiến độ học chưa được theo dõi.</Text><Button title="Xem học liệu" onPress={() => navigate('career-resources')} /></Card>
+      <Card><View style={s.rowBetween}><View style={s.grow}><Text style={s.heading}>Lộ trình nghề nghiệp</Text><Text style={s.muted}>Các chặng mẫu theo mục tiêu</Text></View><Pressable accessibilityRole="button" onPress={() => navigate('career-roadmap')}><Text style={s.link}>Chi tiết  →</Text></Pressable></View><View style={s.track}><View style={[s.fill, { width: `${roadmapCompleted.length / 4 * 100}%` }]} /></View><Text style={s.muted}>Bạn đã tự đánh dấu {roadmapCompleted.length} trên 4 chặng trong phiên.</Text>{['foundation', 'practice', 'quality'].map((id, index) => { const done = roadmapCompleted.includes(id); const current = roadmapNext === id; return <View key={id} style={s.roadmapPreview}><View style={[s.roadmapDot, done && s.roadmapDone, current && s.roadmapCurrent]}><Text style={s.roadmapDotText}>{done ? '✓' : String(index + 1)}</Text></View><View style={s.grow}><Text style={s.label}>{['Nền tảng', 'Thực hành', 'Kiểm thử & hoàn thiện'][index]}</Text><Text style={s.muted}>{done ? 'Đã tự đánh dấu hoàn thành' : current ? 'Chặng tiếp theo' : 'Chưa bắt đầu'}</Text></View><Text style={[s.roadmapState, done && s.roadmapStateDone]}>{done ? 'Xong' : current ? 'Tiếp' : 'Sau'}</Text></View>; })}<Button title="Mở lộ trình" secondary onPress={() => navigate('career-roadmap')} /></Card>
+      <View style={s.rowBetween}><Text style={s.sectionHeading}>Khám phá nhanh</Text><Text style={s.muted}>Lối tắt</Text></View><View style={s.grid}>
+        <QuickTile glyph="✓" title="Kiểm tra kỹ năng" note="Bài đánh giá demo" onPress={() => navigate('assessment-intro')} />
+        <QuickTile glyph="⌁" title="Lộ trình học" note="Theo mục tiêu" onPress={() => navigate('career-roadmap')} />
+        <QuickTile glyph="▤" title="Tài nguyên học tập" note="Nội dung minh họa" onPress={() => navigate('career-resources')} />
+        <QuickTile glyph="✦" title="Luyện phỏng vấn" note="Thực hành demo" onPress={() => navigate('career-interview')} />
       </View>
-      <Text style={s.demo}>Dữ liệu gợi ý là mẫu cục bộ; chưa kết nối dịch vụ AI.</Text><Text style={s.link} onPress={() => navigate('career-privacy')}>Giới hạn AI và quyền riêng tư</Text>
+      <Text style={s.demo}>Dữ liệu và trạng thái trên trang này chỉ lưu trong phiên; chưa kết nối dịch vụ AI.</Text><Text style={s.link} onPress={() => navigate('career-privacy')}>Giới hạn AI và quyền riêng tư</Text>
     </>}
 
     {page === 'career-skills' && <>
@@ -126,6 +131,7 @@ const s = StyleSheet.create({
   inset: { backgroundColor: '#f1f3f5', borderRadius: 8, padding: 8 },
   track: { height: 6, backgroundColor: '#e6e8ea', borderRadius: 4, overflow: 'hidden' }, fill: { height: 6, backgroundColor: '#0051d5', borderRadius: 4 }, bigNumber: { fontSize: 24, color: '#002549', fontWeight: '700' },
   metrics: { flexDirection: 'row', gap: 8 }, metric: { flex: 1, minHeight: 105, backgroundColor: '#fff', borderRadius: 12, padding: 12, gap: 4 }, metricMark: { width: 14, height: 14, borderRadius: 4 }, metricNumber: { fontSize: 20, fontWeight: '700' }, metricLabel: { color: '#43474f', fontSize: 10, lineHeight: 14 },
-  sdgPanel: { backgroundColor: '#004423', borderRadius: 12, padding: 16, gap: 4 }, sdgTitle: { color: '#96f7b5', fontSize: 12, fontWeight: '700' }, sdgText: { color: '#fff', fontSize: 11, lineHeight: 16 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, tile: { width: '48%', minHeight: 76, backgroundColor: '#fff', padding: 14, borderRadius: 12, gap: 4 }, tileTitle: { color: '#002549', fontWeight: '700', fontSize: 12 },
+  sdgPanel: { backgroundColor: '#004423', borderRadius: 12, padding: 14, gap: 12, flexDirection: 'row', alignItems: 'center' }, sdgMark: { width: 38, height: 38, borderRadius: 9, backgroundColor: '#96f7b5', alignItems: 'center', justifyContent: 'center' }, sdgMarkText: { color: '#00522c', fontSize: 18, fontWeight: '800' }, sdgTitle: { color: '#96f7b5', fontSize: 12, fontWeight: '700' }, sdgText: { color: '#fff', fontSize: 11, lineHeight: 16, marginTop: 3 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, tile: { width: '48%', minHeight: 112, backgroundColor: '#fff', padding: 12, borderRadius: 12, gap: 5 }, tileIcon: { width: 28, height: 28, borderRadius: 7, backgroundColor: '#dbe7ff', alignItems: 'center', justifyContent: 'center', marginBottom: 2 }, tileGlyph: { color: '#0051d5', fontSize: 16, fontWeight: '700' }, tileTitle: { color: '#002549', fontWeight: '700', fontSize: 12 },
+  learningImage: { width: 58, height: 58, borderRadius: 10 }, roadmapPreview: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#e4e8ed', paddingVertical: 4 }, roadmapDot: { width: 27, height: 27, borderRadius: 14, backgroundColor: '#e6e8ea', alignItems: 'center', justifyContent: 'center' }, roadmapDone: { backgroundColor: '#27a66a' }, roadmapCurrent: { backgroundColor: '#0051d5' }, roadmapDotText: { color: '#fff', fontSize: 11, fontWeight: '700' }, roadmapState: { color: '#68717a', fontSize: 10, fontWeight: '600' }, roadmapStateDone: { color: '#117248' },
 });
