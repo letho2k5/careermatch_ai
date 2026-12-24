@@ -28,8 +28,8 @@ export function createApiClient(baseUrl: string | undefined, transport: typeof f
   const base = baseUrl?.trim().replace(/\/+$/, '') ?? '';
   return {
     async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-      if (!/^https?:\/\/[^/?#@\s]+\/api\/v1$/i.test(base)) {
-        throw new ApiError('configuration', 'EXPO_PUBLIC_API_URL must be an HTTP(S) URL ending in /api/v1.');
+      if (!/^https:\/\/[^/?#@\s]+\/api\/v1$/i.test(base)) {
+        throw new ApiError('configuration', 'EXPO_PUBLIC_API_URL must be an HTTPS URL ending in /api/v1.');
       }
       if (!path.startsWith('/') || path.startsWith('//') || path.includes('..')) {
         throw new ApiError('configuration', 'Invalid API path.');

@@ -35,4 +35,4 @@ Paths below are relative to `/api/v1`. Listing an endpoint establishes only that
 
 ## Expo client configuration
 
-The client reads `EXPO_PUBLIC_API_URL`, which must include `/api/v1`. Configure it in the local Expo environment with an address reachable from the phone, then restart Metro to load it. Expo public variables are bundled into the app: never put tokens, passwords or other secrets there. HTTPS is needed to protect credentials and tokens in transit; LAN HTTP does not provide that protection. Client transport tests use mocks and do not verify the deployed API or phone connectivity.
+The client reads `EXPO_PUBLIC_API_URL`, which must be an HTTPS URL ending in `/api/v1`. Configure it in the local Expo environment with an address reachable from the phone and a certificate trusted by iOS, then restart Metro to load it. Expo public variables are bundled into the app: never put tokens, passwords or other secrets there. Client transport tests use mocks and do not verify the deployed API or phone connectivity.

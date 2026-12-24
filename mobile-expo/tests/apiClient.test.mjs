@@ -15,6 +15,7 @@ test('sends JSON and bearer tokens only to the configured API', async () => {
 
 test('handles missing configuration and preserves only safe server error codes', async () => {
   await assert.rejects(createApiClient(undefined).request('/health'), error => error instanceof ApiError && error.kind === 'configuration');
+  await assert.rejects(createApiClient('http://example.invalid/api/v1').request('/health'), error => error instanceof ApiError && error.kind === 'configuration');
   const client = createApiClient('https://example.invalid/api/v1', async () => new Response('{"code":"FORBIDDEN"}', { status: 403 }));
   await assert.rejects(client.request('/auth/me'), error => error.kind === 'http' && error.status === 403 && error.code === 'FORBIDDEN');
   await assert.rejects(client.request('//other-host'), error => error.kind === 'configuration');
