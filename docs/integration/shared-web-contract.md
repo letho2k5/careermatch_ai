@@ -36,3 +36,22 @@ Paths below are relative to `/api/v1`. Listing an endpoint establishes only that
 ## Expo client configuration
 
 The client reads `EXPO_PUBLIC_API_URL`, ending in `/api/v1`. HTTPS is required in production. In development only, `EXPO_PUBLIC_ALLOW_INSECURE_HTTP=true` permits an HTTP URL with a private IPv4 address (10/8, 172.16/12 or 192.168/16). HTTP does not protect credentials or tokens; use only test accounts on a trusted network. Configure these values locally and restart Metro to load them. Expo public variables are bundled into the app: never put tokens, passwords or other secrets there. Client transport tests use mocks and do not verify phone connectivity.
+
+## Career API revalidation against the shared Web source
+
+Read-only source check on 2026-12-24 at shared Web checkout `41d5ec17a4f57c29916c348eaf80c9ab1213c417`. No Web files, database, containers, or services were changed or called for this check. Deployment parity with this source revision is not established.
+
+`apps/api/src/students/students.controller.ts` is guarded for the `STUDENT` role and currently exposes profile GET/POST/PATCH, skill replacement, ranked job recommendations, per-job AI advice, job comparison, and comparison AI advice. The Expo recommendations adapter already calls the ranked recommendations endpoint. AI advice is not invoked automatically; the Web controller accepts explicit external-processing consent and the configured provider may be `mock`.
+
+Source search found no shared-Web controller/module routes for student career goals, goal-based skill-gap summaries, student roadmaps or roadmap task progress, learning-resource catalog/details, career assessments/results, or interview-practice feedback. The Web `interviews` module is for recruitment interviews and is not evidence of a student coaching/feedback API. Therefore the corresponding Career screens remain local/demo UI and must not be presented as persisted or AI-backed. The `docs/backend/openapi-inventory.md` in this App repository describes a different backend checkout and is not evidence that these routes exist in the shared Web source.
+
+### API contracts needed before those Career screens can be integrated
+
+- Career goals: authenticated student list/create/update/delete, including target role/category and an owned active-goal identifier.
+- Skill gap: an authenticated response for a selected goal or published job, based on the current profile and skill catalog, with matched/required/missing skills, calculation provenance, and unavailable states.
+- Roadmaps: create/list/detail/regenerate plus owned task status and progress operations, with concurrency and duplicate-generation behavior defined.
+- Learning resources: catalog/detail queries and explicit links to skills or goals; no local course list should be described as Web content.
+- Assessments: available assessment metadata, attempt/answer submission, server-calculated result, and the student’s own history.
+- Interview practice: prompt and feedback operations with consent, provider provenance, and retention rules. Recruitment interview scheduling does not satisfy this contract.
+
+These are proposed contract needs, not an implementation plan for the Web. No Backend change is authorized by this audit.
