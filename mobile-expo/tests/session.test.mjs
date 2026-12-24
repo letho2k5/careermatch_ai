@@ -43,3 +43,29 @@ test('login without remember keeps refresh token only in memory', async () => {
   await session.logout();
   assert.equal(revoked, 'r');
 });
+
+test('revoked refresh token clears local session while temporary failures preserve it', async () => {
+  let stored = null;
+  const user = { id: '1', email: 's@example.com', role: 'STUDENT', status: 'ACTIVE', emailVerified: null };
+  const storage = { get: async () => stored, set: async token => { stored = token; }, clear: async () => { stored = null; } };
+  let refreshError = null;
+  const session = createSession({
+    login: async () => ({ user, accessToken: 'a1', refreshToken: 'r1' }),
+    refresh: async () => {
+      if (refreshError) throw refreshError;
+      return { accessToken: 'a2', refreshToken: 'r2' };
+    },
+    me: async () => user,
+  }, storage);
+
+  await session.login('s@example.com', 'password');
+  refreshError = Object.assign(new Error('temporarily unavailable'), { status: 503 });
+  await assert.rejects(session.restore(), /temporarily unavailable/);
+  assert.equal(stored, 'r1');
+  assert.equal(session.current().accessToken, 'a1');
+
+  refreshError = Object.assign(new Error('refresh token expired'), { status: 401 });
+  await assert.rejects(session.restore(), /refresh token expired/);
+  assert.equal(stored, null);
+  assert.equal(session.current(), null);
+});

@@ -37,11 +37,24 @@ export function createSession(auth: Auth, storage: SecureStorage) {
       const token = refreshInMemory ?? await storage.get();
       if (!token) { current = null; return null; }
       if (!refreshInMemory) persistRefresh = true;
-      const result = await auth.refresh(token);
-      await saveRotatedToken(result.refreshToken);
-      const user = await auth.me(result.accessToken);
-      current = { user, accessToken: result.accessToken };
-      return current;
+      try {
+        const result = await auth.refresh(token);
+        await saveRotatedToken(result.refreshToken);
+        const user = await auth.me(result.accessToken);
+        current = { user, accessToken: result.accessToken };
+        return current;
+      } catch (error) {
+        const status = typeof error === 'object' && error !== null && 'status' in error
+          ? (error as { status?: unknown }).status
+          : undefined;
+        if (status === 401 || status === 403) {
+          current = null;
+          refreshInMemory = null;
+          persistRefresh = false;
+          await storage.clear();
+        }
+        throw error;
+      }
     }),
     logout: () => serial(async () => {
       const token = refreshInMemory ?? await storage.get();
