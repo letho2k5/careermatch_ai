@@ -297,6 +297,7 @@ function ProfileTwo({ navigate, values, setValues, onSave }: { navigate: Props['
   const items:Item[] =(()=>{try{const value=JSON.parse(values.expItems??'[]') as unknown;return Array.isArray(value)?value as Item[]:[];}catch{return [];}})();
   const hasDraft=Boolean([values.expTitle,values.expRole,values.expOrg,values.expTime,values.expDesc].some(value=>value?.trim()));
   const saveDraft=async(finish:boolean)=>{
+    if(saving) return;
     const submittedDraft={expTitle:values.expTitle??'',expRole:values.expRole??'',expOrg:values.expOrg??'',expTime:values.expTime??'',expDesc:values.expDesc??''};
     const title=values.expTitle?.trim()??'';
     const role=values.expRole?.trim()??'';
@@ -311,7 +312,7 @@ function ProfileTwo({ navigate, values, setValues, onSave }: { navigate: Props['
       await onSave({experience:experienceDraftsToProfile(next)});
       setValues(old=>{
         const draftKeys:Array<keyof typeof submittedDraft>=['expTitle','expRole','expOrg','expTime','expDesc'];
-        const unchanged=draftKeys.every(key=>old[key]===submittedDraft[key]);
+        const unchanged=draftKeys.every(key=>(old[key]??'')===submittedDraft[key]);
         return {...old,expItems:JSON.stringify(next),...(unchanged?{expTitle:'',expRole:'',expOrg:'',expTime:'',expDesc:''}:{})};
       });
       if(finish) navigate('cv-upload');
@@ -320,6 +321,7 @@ function ProfileTwo({ navigate, values, setValues, onSave }: { navigate: Props['
     } finally { setSaving(false); }
   };
   const remove=async(id:string)=>{
+    if(saving) return;
     const next=items.filter(item=>item.id!==id);
     setSaving(true);
     try { await onSave({experience:experienceDraftsToProfile(next)}); setValues(old=>({...old,expItems:JSON.stringify(next)})); }

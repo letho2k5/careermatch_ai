@@ -26,7 +26,7 @@ export function profileToDraft(profile: StudentProfile, email: string) {
   }
   return { values, skills: Array.isArray(profile.skills) ? profile.skills.map(skill => skill.name).filter(Boolean) : [] };
 }
-export type ExperienceDraft = { id: string; title: string; role: string; org: string; time: string; description: string };
+export type ExperienceDraft = { id: string; title: string; role: string; org: string; time: string; description: string; original?: StudentExperience };
 
 function monthLabel(value: string): string {
   const match = /^(\d{4})-(\d{2})/.exec(value);
@@ -50,12 +50,16 @@ export function experienceToDrafts(experience: StudentExperience[] = []): Experi
       org: item.employer,
       time: `${monthLabel(item.startDate)} - ${end}`,
       description: remaining,
+      original: item,
     };
   });
 }
 
 export function experienceDraftsToProfile(drafts: ExperienceDraft[]): StudentExperience[] {
   return drafts.map((draft, index) => {
+    // Existing entries are displayed but cannot be edited in this form. Sending
+    // their original values avoids truncating dates or rewriting Web descriptions.
+    if (draft.original) return draft.original;
     const title = draft.title.trim();
     const role = draft.role.trim();
     const employer = draft.org.trim();

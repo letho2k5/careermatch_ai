@@ -36,7 +36,19 @@ test('experience entries map to the Web profile contract and back without losing
   assert.deepEqual(experienceToDrafts(profileExperience), [{
     id: 'experience-0', title: 'Career club project', role: 'Team lead', org: 'University club',
     time: '09/2024 - Hiện tại', description: 'Coordinated a student project.',
+    original: profileExperience[0],
   }]);
+});
+
+test('adding or removing another experience preserves existing Web entries exactly', () => {
+  const existing = [
+    { employer: 'Club', title: 'Lead', startDate: '2022-09-17', endDate: '2023-08-29', description: null },
+    { employer: 'Company', title: 'Intern', startDate: '2024-03-14', endDate: null, description: 'Existing Web description' },
+  ];
+  const drafts = experienceToDrafts(existing);
+  const added = { id: 'new', title: 'Project', role: 'Developer', org: 'Club', time: '09/2024 - Hiện tại', description: '' };
+  assert.deepEqual(experienceDraftsToProfile([...drafts, added]).slice(0, 2), existing);
+  assert.deepEqual(experienceDraftsToProfile([drafts[1]]), [existing[1]]);
 });
 
 test('experience validation rejects missing Web-required fields and invalid periods', () => {
