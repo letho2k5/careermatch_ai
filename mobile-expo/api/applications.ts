@@ -1,4 +1,5 @@
 export type ApplicationStatus = 'SUBMITTED' | 'REVIEWING' | 'SHORTLISTED' | 'INTERVIEW' | 'ACCEPTED' | 'REJECTED' | 'DECLINED' | 'WITHDRAWN';
+export type InterviewRecord = { id: string; status: string; scheduledAt: string | null; title?: string | null };
 export type ApplicationRecord = {
   id: string;
   status: ApplicationStatus;
@@ -8,7 +9,7 @@ export type ApplicationRecord = {
   job: { id: string; title: string; salary: string | null; company: { name: string } };
   cv: { id: string; originalName: string; mimeType: string; sizeBytes: number } | null;
   history: Array<{ fromStatus: ApplicationStatus | null; toStatus: ApplicationStatus; reason: string | null; createdAt: string }>;
-  interviews: Array<{ id: string; status: string; scheduledAt: string | null; title?: string | null }>;
+  interviews: InterviewRecord[];
 };
 export type ApplicationPage = { data: ApplicationRecord[]; meta: { total: number; page: number; pageSize: number; totalPages: number } };
 export type CreatedApplication = { id: string; status: ApplicationStatus; submittedAt: string };
@@ -29,6 +30,8 @@ export function createApplicationsApi(client: Transport) {
       client.request<WithdrawnApplication>(`/applications/${encodeURIComponent(id)}/withdraw`, {
         method: 'POST', accessToken: token, body: reason?.trim() ? { reason: reason.trim() } : {},
       }),
+    acceptInterview: (token: string, interviewId: string) => client.request<InterviewRecord>(`/interviews/${encodeURIComponent(interviewId)}/accept`, { method: 'POST', accessToken: token }),
+    declineInterview: (token: string, interviewId: string, reason?: string) => client.request<InterviewRecord>(`/interviews/${encodeURIComponent(interviewId)}/decline`, { method: 'POST', accessToken: token, body: reason?.trim() ? { reason: reason.trim() } : {} }),
   };
 }
 
