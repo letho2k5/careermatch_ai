@@ -3,6 +3,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollV
 import { Image } from 'expo-image';
 import AdminMore, { AdminMorePage } from './AdminMore';
 import AdminOverview from './AdminOverview';
+import type { DemoUserFlags } from './adminDemoUsers';
 import Text from './theme/FigmaText';
 
 export type AdminPage = 'admin-login' | 'admin-dashboard' | 'admin-companies' | 'admin-company-review' | 'admin-company-approve' | 'admin-company-reject' | 'admin-jobs' | 'admin-job-review' | 'admin-job-approve' | 'admin-job-reject' | AdminMorePage;
@@ -20,6 +21,7 @@ export default function Admin({ page, navigate, onExit }: { page: AdminPage; nav
   const [remember, setRemember] = useState(false);
   const [companies, setCompanies] = useState<Item[]>(initialCompanies);
   const [jobs, setJobs] = useState<Item[]>(initialJobs);
+  const [demoUserFlags, setDemoUserFlags] = useState<Record<string, DemoUserFlags>>({});
   const [id, setId] = useState('');
   const [query, setQuery] = useState('');
   const [queueStatus, setQueueStatus] = useState<Item['status'] | 'Tất cả'>('Tất cả');
@@ -41,7 +43,7 @@ export default function Admin({ page, navigate, onExit }: { page: AdminPage; nav
     <View style={s.row}><Text style={s.muted}>Chỉ trong phiên demo</Text><Pressable onPress={() => open(kind === 'company' ? 'admin-company-review' : 'admin-job-review', v.id)} style={{ backgroundColor: '#0051d5', paddingHorizontal: 22, paddingVertical: 13, borderRadius: 8 }}><Text style={s.buttonText}>{kind === 'company' ? 'Xem xét' : 'Xem tin'}  →</Text></Pressable></View>
   </Card>;
 
-  if (page === 'admin-users' || page === 'admin-user-detail' || page === 'admin-reports' || page === 'admin-report-detail' || page === 'admin-skills' || page === 'admin-notifications' || page === 'admin-settings' || page === 'admin-empty' || page === 'admin-error' || page === 'admin-success') return <AdminMore page={page} navigate={navigate} />;
+  if (page === 'admin-users' || page === 'admin-user-detail' || page === 'admin-reports' || page === 'admin-report-detail' || page === 'admin-skills' || page === 'admin-notifications' || page === 'admin-settings' || page === 'admin-empty' || page === 'admin-error' || page === 'admin-success') return <AdminMore page={page} navigate={navigate} userFlags={demoUserFlags} setUserFlags={setDemoUserFlags} />;
 
   if (page === 'admin-login') return shell(<>
     <Pressable accessibilityRole="button" onPress={onExit}><Text style={s.link}>‹ Quay lại</Text></Pressable>

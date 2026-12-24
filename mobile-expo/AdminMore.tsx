@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import Text from './theme/FigmaText';
+import { DemoUserAction, DemoUserFlags, emptyDemoUserFlags, updateDemoUserFlags } from './adminDemoUsers';
 
 export type AdminMorePage = 'admin-users' | 'admin-user-detail' | 'admin-reports' | 'admin-report-detail' | 'admin-skills' | 'admin-notifications' | 'admin-settings' | 'admin-empty' | 'admin-error' | 'admin-success';
 type Target = AdminMorePage | 'admin-dashboard' | 'admin-companies' | 'admin-jobs' | 'admin-login';
@@ -12,7 +13,7 @@ function Card({ children }: { children: React.ReactNode }) { return <View style=
 function Button({ title, onPress, secondary = false }: { title: string; onPress: () => void; secondary?: boolean }) { return <Pressable onPress={onPress} style={[s.button, secondary && s.secondary]}><Text style={[s.buttonText, secondary && s.secondaryText]}>{title}</Text></Pressable>; }
 function Header({ title, back }: { title: string; back: () => void }) { return <View style={s.header}><Pressable onPress={back}><Text style={s.back}>‹</Text></Pressable><Image source={require('./assets/figma-icons/admin-logo.png')} style={{ width: 82, height: 28 }} contentFit="contain" /><View style={s.flex}><Text style={s.caption}>ADMIN CONSOLE</Text><Text style={s.headerTitle}>{title}</Text></View><Text style={s.icon}>◉</Text></View>; }
 const unsupported = () => Alert.alert('Chưa hỗ trợ', 'Chức năng này chưa được kết nối backend.');
-export default function AdminMore({ page, navigate }: { page: AdminMorePage; navigate: (page: Target) => void }) {
+export default function AdminMore({ page, navigate, userFlags, setUserFlags }: { page: AdminMorePage; navigate: (page: Target) => void; userFlags: Record<string, DemoUserFlags>; setUserFlags: React.Dispatch<React.SetStateAction<Record<string, DemoUserFlags>>> }) {
   const [selectedUser, setSelectedUser] = useState('');
   const [selectedReport, setSelectedReport] = useState('');
   const [search, setSearch] = useState('');
@@ -25,6 +26,11 @@ export default function AdminMore({ page, navigate }: { page: AdminMorePage; nav
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [settings, setSettings] = useState<string[]>([]);
   const user = users.find(v => v.id === selectedUser);
+  const flags = userFlags[selectedUser] ?? emptyDemoUserFlags;
+  const updateUser = (action: DemoUserAction) => {
+    if (!user) return;
+    setUserFlags(old => ({ ...old, [user.id]: updateDemoUserFlags(old[user.id] ?? emptyDemoUserFlags, action) }));
+  };
   const report = reports.find(v => v.id === selectedReport);
   const open = (destination: AdminMorePage, id?: string) => { if (destination === 'admin-user-detail' && id) setSelectedUser(id); if (destination === 'admin-report-detail' && id) setSelectedReport(id); navigate(destination); };
   const shell = (body: React.ReactNode) => <SafeAreaView style={s.safe}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>{body}</ScrollView>{['admin-users', 'admin-reports', 'admin-settings'].includes(page) && nav}</SafeAreaView>;
@@ -36,7 +42,7 @@ export default function AdminMore({ page, navigate }: { page: AdminMorePage; nav
       <View style={s.row}><Text style={[s.heading,s.flex]}>Quản lý người dùng</Text><Text style={u.count}>{users.length} mẫu</Text></View>
       <TextInput accessibilityLabel="Tìm người dùng" style={u.search} value={search} onChangeText={setSearch} placeholder="Tìm theo tên hoặc vai trò..." />
       <View style={u.filters}>{['Tất cả', 'Sinh viên', 'Nhà tuyển dụng'].map(v => <Pressable accessibilityRole="button" accessibilityState={{selected:v===filter}} key={v} onPress={() => setFilter(v)} style={[u.filter, v === filter && s.active]}><Text style={v === filter ? s.activeText : s.body}>{v}</Text></Pressable>)}</View>
-      {list.map(v => <Card key={v.id}><View style={u.userRow}><Text style={s.avatar}>{v.name[0]}</Text><View style={s.flex}><Text style={s.cardTitle}>{v.name}</Text><Text style={s.muted}>{v.school}</Text></View></View><View style={u.userTags}><Text style={s.badge}>{v.role}</Text><Text style={u.demoBadge}>Dữ liệu mẫu</Text></View><Button title="Xem chi tiết →" onPress={() => open('admin-user-detail', v.id)} /></Card>)}
+      {list.map(v => <Card key={v.id}><View style={u.userRow}><Text style={s.avatar}>{v.name[0]}</Text><View style={s.flex}><Text style={s.cardTitle}>{v.name}</Text><Text style={s.muted}>{v.school}</Text></View></View><View style={u.userTags}><Text style={s.badge}>{v.role}</Text><Text style={u.demoBadge}>Dữ liệu mẫu</Text>{userFlags[v.id]?.suspended && <Text style={s.badge}>Tạm khóa demo</Text>}{userFlags[v.id]?.tagged && <Text style={s.badge}>Có nhãn demo</Text>}</View><Button title="Xem chi tiết →" onPress={() => open('admin-user-detail', v.id)} /></Card>)}
       {list.length === 0 && <Card><Text style={s.body}>Không có kết quả phù hợp.</Text></Card>}<Text style={u.listFooter}>Hiển thị {list.length} trong {users.length} hồ sơ mẫu</Text>{notice}</>);
   }
   if (page === 'admin-user-detail') return shell(<><Header title="Chi tiết người dùng" back={() => navigate('admin-users')} />
@@ -51,7 +57,7 @@ export default function AdminMore({ page, navigate }: { page: AdminMorePage; nav
       <Card><Text style={d.sectionTitle}>Học vấn & Đào tạo</Text><Text style={d.label}>CƠ SỞ GIÁO DỤC</Text><Text style={s.cardTitle}>{user.school}</Text><View style={d.inset}><Text style={s.muted}>Thông tin học vấn là dữ liệu mẫu.</Text></View></Card>
       <Card><Text style={d.sectionTitle}>Năng lực & Mục tiêu SDG 8</Text><View style={d.blueInset}><Text style={d.label}>ĐỊNH HƯỚNG NGHỀ NGHIỆP</Text><Text style={s.body}>Chưa có dữ liệu năng lực được xác minh.</Text></View><View style={d.inset}><Text style={s.body}>Chuẩn Việc làm bền vững</Text><Text style={s.muted}>Thông tin minh họa, chưa được đánh giá.</Text></View></Card>
       <Card><Text style={d.sectionTitle}>Ứng tuyển gần đây</Text><View style={d.inset}><Text style={s.body}>Chưa kết nối hồ sơ ứng tuyển.</Text></View></Card>
-      <Card><Text style={d.sectionTitle}>Thao tác Quản trị viên</Text><View style={d.actionRow}><View style={s.flex}><Button title="Phân quyền / Nhãn" onPress={unsupported} secondary /></View><View style={s.flex}><Button title="Gửi cảnh báo" onPress={unsupported} secondary /></View></View><Pressable accessibilityRole="button" style={d.dangerButton} onPress={unsupported}><Text style={d.dangerText}>Tạm khóa tài khoản</Text></Pressable></Card>
+      <Card><Text style={d.sectionTitle}>Thao tác Quản trị viên • demo</Text><Text style={s.muted}>Chỉ thay đổi nhãn trong phiên; không phân quyền, gửi cảnh báo hay khóa tài khoản thật.</Text><Text style={s.body}>Nhãn: {flags.tagged ? 'Đã gắn' : 'Chưa gắn'} • Cảnh báo demo: {flags.warnings}</Text><View style={d.actionRow}><View style={s.flex}><Button title={flags.tagged ? 'Bỏ nhãn demo' : 'Gắn nhãn demo'} onPress={() => updateUser('toggle-tag')} secondary /></View><View style={s.flex}><Button title="Ghi cảnh báo demo" onPress={() => updateUser('add-warning')} secondary /></View></View><Pressable accessibilityRole="button" style={d.dangerButton} onPress={() => updateUser('toggle-suspension')}><Text style={d.dangerText}>{flags.suspended ? 'Bỏ tạm khóa demo' : 'Tạm khóa demo'}</Text></Pressable></Card>
     </> : <Card><Text style={s.body}>Không tìm thấy người dùng.</Text></Card>}{notice}</>);
   if (page === 'admin-reports') {
     const reportStatus = (id: string) => !reportStates[id] ? 'Chưa xử lý' : reportStates[id] === 'Đánh dấu đang xử lý' ? 'Đang xử lý' : 'Đã xử lý demo';
