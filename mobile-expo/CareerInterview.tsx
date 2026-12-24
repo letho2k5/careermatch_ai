@@ -4,11 +4,11 @@ import Text from './theme/FigmaText';
 import type { CareerPage } from './Career';
 
 export type InterviewPage = 'career-interview' | 'interview-question' | 'interview-feedback' | 'career-privacy';
-type Props = { page: InterviewPage; navigate: (page:CareerPage)=>void; answer:string; setAnswer:React.Dispatch<React.SetStateAction<string>>; submitted:string; setSubmitted:React.Dispatch<React.SetStateAction<string>> };
+type Props = { page: InterviewPage; navigate: (page:CareerPage)=>void; privacyBack: CareerPage; answer:string; setAnswer:React.Dispatch<React.SetStateAction<string>>; submitted:string; setSubmitted:React.Dispatch<React.SetStateAction<string>> };
 const prompt='Hãy kể về một lần bạn tối ưu truy vấn cơ sở dữ liệu. Bạn đã xác định vấn đề, cân nhắc các lựa chọn và đo lường kết quả như thế nào?';
 function Card({children}:{children:React.ReactNode}){return <View style={s.card}>{children}</View>;}
 function Button({title,onPress}:{title:string;onPress:()=>void}){return <Pressable accessibilityRole="button" onPress={onPress} style={s.button}><Text style={s.buttonText}>{title}  →</Text></Pressable>;}
-export default function CareerInterview({page,navigate,answer,setAnswer,submitted,setSubmitted}:Props){
+export default function CareerInterview({page,navigate,privacyBack,answer,setAnswer,submitted,setSubmitted}:Props){
  const [agreed,setAgreed]=useState(false);const words=answer.trim().split(/\s+/).filter(Boolean).length;
  const normalized=submitted.toLocaleLowerCase();
  const technical=/index|chỉ mục|truy vấn|query|explain|cache|connection|pool/.test(normalized);
@@ -34,7 +34,7 @@ export default function CareerInterview({page,navigate,answer,setAnswer,submitte
  </>}
  {page==='interview-feedback'&&<><Text style={s.back} onPress={()=>navigate('interview-question')}>‹  Phản hồi luyện tập</Text>{!submitted?<Card><Text style={s.heading}>Chưa có câu trả lời.</Text><Text style={s.link} onPress={()=>navigate('interview-question')}>Quay lại câu hỏi</Text></Card>:<><View style={s.hero}><Text style={s.heroTitle}>Phản hồi demo</Text><Text style={s.heroText}>Nhận xét dựa trên độ dài và từ khóa; không phải đánh giá AI hay tuyển dụng.</Text></View><Card><Text style={s.heading}>Câu trả lời đã gửi</Text><Text style={s.body}>{submitted}</Text></Card><Card><Text style={s.heading}>Gợi ý tự xem lại</Text><Text style={s.small}>{technical?'✓ Phát hiện từ khóa kỹ thuật liên quan đến truy vấn hoặc cơ sở dữ liệu.':'• Có thể bổ sung cách xác định nguyên nhân và giải pháp kỹ thuật.'}</Text><Text style={s.small}>{measurement?'✓ Phát hiện nội dung liên quan đến kết quả hoặc đo lường.':'• Có thể bổ sung cách đo kết quả và tác động.'}</Text><Text style={s.small}>{submitted.split(/\s+/).filter(Boolean).length>=30?'✓ Câu trả lời đã có phần trình bày chi tiết.':'• Cân nhắc mô tả rõ bối cảnh, hành động và kết quả hơn.'}</Text></Card><Button title="Luyện tập lại" onPress={()=>navigate('interview-question')}/><Text style={s.link} onPress={()=>navigate('career-privacy')}>Xem giới hạn AI và quyền riêng tư →</Text></>}</>}
  {page==='career-privacy'&&<>
-  <Text style={s.back} onPress={()=>navigate(submitted?'interview-feedback':'career-interview')}>‹  Giới hạn AI & Quyền riêng tư</Text>
+  <Text style={s.back} onPress={()=>navigate(privacyBack)}>‹  Giới hạn AI & Quyền riêng tư</Text>
   <View style={s.hero}><Text style={s.heroTitle}>Minh bạch giải thích • Bạn quyết định</Text><Text style={s.heroText}>Các chức năng hướng nghiệp trong bản Expo này đang dùng dữ liệu minh họa.</Text><View style={s.heroBadge}><Text style={s.heroBadgeText}>Bản demo • Dữ liệu trong phiên</Text></View></View>
   <Card><Text style={s.heading}>Ứng dụng đang xử lý gì?</Text><Text style={s.small}>Kỹ năng và mục tiêu được giữ trong trạng thái phiên. Các mốc tự đánh dấu và câu trả lời chỉ nằm trong bộ nhớ ứng dụng.</Text><View style={s.hint}><Text style={s.small}>Các màn hướng nghiệp demo này không gửi nội dung đến backend hay nhà tuyển dụng.</Text></View></Card>
   <Text style={s.heading}>Giới hạn hiện tại</Text>

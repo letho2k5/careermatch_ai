@@ -4,6 +4,7 @@ import Text from './theme/FigmaText';
 import CareerLearning, { goals, LearningPage } from './CareerLearning';
 import CareerAssessment, { AssessmentPage } from './CareerAssessment';
 import CareerInterview, { InterviewPage } from './CareerInterview';
+import { privacyOrigin } from './careerNavigation';
 
 export type CareerPage = 'career-home' | 'career-skills' | 'career-gap' | 'career-missing' | 'career-priority' | LearningPage | AssessmentPage | InterviewPage;
 type Props = { page: CareerPage; navigate: (page: CareerPage | 'student-home') => void; skills: string[]; priority: string[]; setPriority: React.Dispatch<React.SetStateAction<string[]>>; goalId: string; setGoalId: (id: string) => void; completed: string[]; setCompleted: React.Dispatch<React.SetStateAction<string[]>>; answers: Record<number, number>; setAnswers: React.Dispatch<React.SetStateAction<Record<number, number>>>; interviewAnswer: string; setInterviewAnswer: React.Dispatch<React.SetStateAction<string>>; interviewSubmitted: string; setInterviewSubmitted: React.Dispatch<React.SetStateAction<string>> };
@@ -31,6 +32,11 @@ function QuickTile({ glyph, title, note, onPress }: { glyph: string; title: stri
 export default function Career({ page, navigate, skills, priority, setPriority, goalId, setGoalId, completed, setCompleted, answers, setAnswers, interviewAnswer, setInterviewAnswer, interviewSubmitted, setInterviewSubmitted }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [missingOrigin, setMissingOrigin] = useState<'career-gap' | 'career-priority'>('career-gap');
+  const [privacyBack, setPrivacyBack] = useState<CareerPage>('career-home');
+  const navigateInterview = (next: CareerPage) => {
+    if (next === 'career-privacy') setPrivacyBack(current => privacyOrigin(page, current));
+    navigate(next);
+  };
   const goal = goals.find(x => x.id === goalId);
   const required = goal?.skills ?? [];
   const has = (skill: string) => skills.some(value => norm(value) === norm(skill));
@@ -64,7 +70,7 @@ export default function Career({ page, navigate, skills, priority, setPriority, 
         <QuickTile glyph="▤" title="Tài nguyên học tập" note="Nội dung minh họa" onPress={() => navigate('career-resources')} />
         <QuickTile glyph="✦" title="Luyện phỏng vấn" note="Thực hành demo" onPress={() => navigate('career-interview')} />
       </View>
-      <Text style={s.demo}>Dữ liệu và trạng thái trên trang này chỉ lưu trong phiên; chưa kết nối dịch vụ AI.</Text><Text style={s.link} onPress={() => navigate('career-privacy')}>Giới hạn AI và quyền riêng tư</Text>
+      <Text style={s.demo}>Dữ liệu và trạng thái trên trang này chỉ lưu trong phiên; chưa kết nối dịch vụ AI.</Text><Text style={s.link} onPress={() => navigateInterview('career-privacy')}>Giới hạn AI và quyền riêng tư</Text>
     </>}
 
     {page === 'career-skills' && <>
@@ -106,7 +112,7 @@ export default function Career({ page, navigate, skills, priority, setPriority, 
     {(page === 'career-resources' || page === 'career-resource' || page === 'career-goals' || page === 'career-goal-detail' || page === 'career-roadmap') && <CareerLearning page={page} navigate={navigate} goalId={goalId} setGoalId={setGoalId} completed={completed} setCompleted={setCompleted} />}
     {(page === 'career-milestones' || page === 'career-milestone-detail' || page === 'career-progress' || page === 'assessment-intro' || page === 'assessment-question' || page === 'assessment-result') && <CareerAssessment page={page} navigate={navigate} completed={completed} setCompleted={setCompleted} answers={answers} setAnswers={setAnswers} />}
     {page === 'assessment-result' && <Button title="Luyện phỏng vấn demo" onPress={() => navigate('career-interview')} />}
-    {(page === 'career-interview' || page === 'interview-question' || page === 'interview-feedback' || page === 'career-privacy') && <CareerInterview page={page} navigate={navigate} answer={interviewAnswer} setAnswer={setInterviewAnswer} submitted={interviewSubmitted} setSubmitted={setInterviewSubmitted} />}
+    {(page === 'career-interview' || page === 'interview-question' || page === 'interview-feedback' || page === 'career-privacy') && <CareerInterview page={page} navigate={navigateInterview} privacyBack={privacyBack} answer={interviewAnswer} setAnswer={setInterviewAnswer} submitted={interviewSubmitted} setSubmitted={setInterviewSubmitted} />}
   </>;
 }
 
