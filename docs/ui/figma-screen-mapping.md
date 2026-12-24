@@ -10,9 +10,9 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Page 1 | ST-01 - Splash | `12:93` | `mobile-expo/App.tsx` | `splash (startup)` | IMPLEMENTED | Not captured | Figma screenshot reviewed; runtime screenshot and pixel comparison remain unavailable |
 | Page 1 | ST-02 - Welcome | `12:2` | `mobile-expo/App.tsx` | `welcome` | IMPLEMENTED | Not captured | Figma screenshot reviewed; runtime screenshot and pixel comparison remain unavailable |
-| Page 1 | ST-03 - Onboarding 1 | `12:285` | `mobile-expo/Onboarding.tsx` | `onboarding-one` | PARTIALLY IMPLEMENTED | Chưa chụp | Progress control and Figma icon assets revised; runtime screenshot comparison remains |
-| Page 1 | ST-04 - Onboarding 2 | `12:142` | `mobile-expo/Onboarding.tsx` | `onboarding-two` | PARTIALLY IMPLEMENTED | Chưa chụp | Progress steps, feature chips and icon hint revised from Figma screenshot; runtime comparison remains |
-| Page 1 | ST-05 - Choose Role | `12:388` | `mobile-expo/Onboarding.tsx` | `choose-role` | PARTIALLY IMPLEMENTED | Chưa chụp | Role cards expose selected state and Figma SVG icons; runtime screenshot comparison remains |
+| Page 1 | ST-03 - Onboarding 1 | `12:285` | `mobile-expo/Onboarding.tsx` | `onboarding-one` | IMPLEMENTED | Not captured | Figma hierarchy retained; all profile and job details are explicitly illustrative; runtime screenshot not captured |
+| Page 1 | ST-04 - Onboarding 2 | `12:142` | `mobile-expo/Onboarding.tsx` | `onboarding-two` | IMPLEMENTED | Not captured | Skill values and learning module are labeled illustrative; no real assessment or course verification; runtime screenshot not captured |
+| Page 1 | ST-05 - Choose Role | `12:388` | `mobile-expo/Onboarding.tsx` | `choose-role` | IMPLEMENTED | Not captured | Role selection and student/employer paths remain; advisor path reports unavailable; runtime screenshot not captured |
 | Page 1 | ST-06 - Student Sign Up | `12:495` | `mobile-expo/Auth.tsx` | `signup` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout and assets revised; demo behavior and native visual verification remain |
 | Page 1 | ST-07 - Email Verification | `12:727` | `mobile-expo/Auth.tsx` | `verify` | PARTIALLY IMPLEMENTED | Chưa chụp | Six-digit validation and resend countdown added; email confirmation remains demo-only |
 | Page 1 | ST-08 - Student Login | `12:636` | `mobile-expo/Auth.tsx` | `login` | PARTIALLY IMPLEMENTED | Expo Web 390×844 | Layout and assets revised; demo behavior and native visual verification remain |
