@@ -6,6 +6,9 @@ import AdminOverview from './AdminOverview';
 import DemoRecovery from './DemoRecovery';
 import type { DemoUserFlags } from './adminDemoUsers';
 import Text from './theme/FigmaText';
+import AdminModeration from './AdminModeration';
+import { ApiError } from './api/client';
+import { session } from './api/runtime';
 
 export type AdminPage = 'admin-login' | 'admin-dashboard' | 'admin-companies' | 'admin-company-review' | 'admin-company-approve' | 'admin-company-reject' | 'admin-jobs' | 'admin-job-review' | 'admin-job-approve' | 'admin-job-reject' | AdminMorePage;
 type Item = { id: string; title: string; detail: string; status: 'Chờ duyệt' | 'Đã duyệt demo' | 'Đã từ chối demo' };
@@ -41,6 +44,17 @@ export default function Admin({ page, navigate, onExit }: { page: AdminPage; nav
   const nav = <View style={s.nav}><Pressable onPress={() => navigate('admin-dashboard')}><Text style={s.link}>Tổng quan</Text></Pressable><Pressable onPress={() => navigate('admin-companies')}><Text style={s.link}>Duyệt</Text></Pressable><Pressable onPress={() => navigate('admin-users')}><Text style={s.link}>Người dùng</Text></Pressable><Pressable onPress={() => navigate('admin-reports')}><Text style={s.link}>Báo cáo</Text></Pressable><Pressable onPress={() => navigate('admin-settings')}><Text style={s.link}>Cài đặt</Text></Pressable></View>;
   const apply = (status: Item['status']) => { if (!item) { Alert.alert('Không tìm thấy', 'Bản ghi mẫu không tồn tại.'); return; } if (status === 'Đã duyệt demo' && !checked) { Alert.alert('Xác nhận kiểm tra', 'Vui lòng xác nhận đã kiểm tra thông tin mẫu.'); return; } if (status === 'Đã từ chối demo' && (!reason || !note.trim())) { Alert.alert('Thiếu thông tin', 'Chọn lý do và nhập ghi chú.'); return; } const setter = isCompany ? setCompanies : setJobs; setter(old => old.map(v => v.id === item.id ? { ...v, status } : v)); Alert.alert('Cập nhật demo', 'Trạng thái chỉ thay đổi trong phiên này; không duyệt hồ sơ thật hoặc gửi email.'); navigate(queue); };
   const demoNotice = <Text style={s.note}>Dữ liệu minh họa lưu trong phiên. Chưa kết nối backend hoặc thực hiện kiểm duyệt thật.</Text>;
+  const loginAdmin = async () => {
+    try {
+      const auth = await session.login(email, password, remember);
+      if (auth.user.role !== 'ADMIN') { await session.logout(); Alert.alert('Sai vai trò', 'Tài khoản hiện tại không có quyền Admin.'); return; }
+      setPassword(''); navigate('admin-dashboard');
+    } catch (error) {
+      Alert.alert('Không thể đăng nhập Admin', error instanceof ApiError ? error.message : 'Kiểm tra email, mật khẩu và kết nối Backend.');
+    }
+  };
+  const moderationPages: AdminPage[] = ['admin-dashboard', 'admin-companies', 'admin-company-review', 'admin-company-approve', 'admin-company-reject', 'admin-jobs', 'admin-job-review', 'admin-job-approve', 'admin-job-reject'];
+  if (moderationPages.includes(page)) return <AdminModeration page={page as Extract<AdminPage, 'admin-dashboard' | 'admin-companies' | 'admin-company-review' | 'admin-company-approve' | 'admin-company-reject' | 'admin-jobs' | 'admin-job-review' | 'admin-job-approve' | 'admin-job-reject'>} navigate={navigate} onExit={onExit} />;
   const renderItem = (v: Item, kind: 'company' | 'job') => <Card key={v.id}>
     <View style={s.row}><View style={s.avatar}><Text style={s.avatarText}>{v.title.slice(0, 2).toUpperCase()}</Text></View><View style={s.flex}><Text style={s.cardTitle}>{v.title}</Text><Text style={s.muted}>{v.detail}</Text></View><Text style={s.badge}>{v.status}</Text></View>
     <View style={{ backgroundColor: '#f0f2f4', borderRadius: 8, padding: 12 }}><Text style={s.caption}>{kind === 'company' ? 'THÔNG TIN DOANH NGHIỆP MẪU' : 'THÔNG TIN VIỆC LÀM MẪU'}</Text><Text style={s.body}>{v.detail}</Text></View>
@@ -68,8 +82,8 @@ export default function Admin({ page, navigate, onExit }: { page: AdminPage; nav
         <View style={login.inputRow}><Image source={require('./assets/figma-icons/admin-lock.svg')} style={{ width: 13.333, height: 17.5 }} contentFit="contain" /><TextInput accessibilityLabel="Mật khẩu" style={login.input} value={password} onChangeText={setPassword} placeholder="Mật khẩu" secureTextEntry /></View>
       </View>
       <View style={s.row}><Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => setRemember(!remember)} style={login.remember}><View style={[login.checkbox, remember && login.checked]} /> <Text style={s.body}>Ghi nhớ đăng nhập</Text></Pressable><Pressable accessibilityRole="button" onPress={() => setRecoveryOpen(true)}><Text style={s.link}>Quên mật khẩu?</Text></Pressable></View>
-      <Button title="Mở khu vực quản trị demo  →" onPress={() => { setPassword(''); navigate('admin-dashboard'); }} />
-      <View style={login.info}><Text style={s.note}>Không xác thực tài khoản hoặc lưu mật khẩu. Đây là bản demo.</Text></View>
+      <Button title="Admin sign in" onPress={() => { void loginAdmin(); }} />
+      <View style={login.info}><Text style={s.note}>Admin access is verified by CareerMatch Web.</Text></View>
       <DemoRecovery visible={recoveryOpen} onClose={() => setRecoveryOpen(false)} />
     </View>
   </>);
