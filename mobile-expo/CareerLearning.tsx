@@ -36,18 +36,22 @@ function Tag({ children, green = false }: { children: React.ReactNode; green?: b
 
 export default function CareerLearning({ page, navigate, goalId, setGoalId, completed, setCompleted }: Props) {
   const [resourceId, setResourceId] = useState<string | null>(null);
+  const [resourceFilter, setResourceFilter] = useState<'Tất cả' | 'Docker' | 'Kiểm thử' | 'CI/CD' | 'Cơ sở dữ liệu'>('Tất cả');
   const goal = goals.find(x => x.id === goalId);
   const resource = resources.find(x => x.id === resourceId);
   const openResource = (id: string) => { setResourceId(id); navigate('career-resource'); };
   const toggle = (id: string) => setCompleted(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
   const count = steps.filter(step => completed.includes(step.id)).length;
+  const nextStep = steps.find(step => !completed.includes(step.id))?.id;
+  const filteredResources = resources.filter(item => resourceFilter === 'Tất cả' || (resourceFilter === 'Docker' && item.id === 'docker') || (resourceFilter === 'Kiểm thử' && item.id === 'pytest') || (resourceFilter === 'CI/CD' && item.id === 'cicd') || (resourceFilter === 'Cơ sở dữ liệu' && item.id === 'postgres'));
 
   return <>
     {page === 'career-resources' && <>
       <Header title="Kho học liệu" onPress={() => navigate('career-home')} />
       <Card><View style={s.rowBetween}><Tag green>SDG 8 Aligned</Tag><Tag>Nội dung demo</Tag></View><Text style={s.heading}>Kho Học Liệu Cá Nhân Hóa</Text><Text style={s.body}>Danh sách khóa học dưới đây là nội dung demo, chưa kết nối nền tảng học tập.</Text><View style={s.inset}><Text style={s.label}>Kỹ năng theo mục tiêu</Text><Text style={s.muted}>{goal?.skills.join(' · ') ?? 'Chưa chọn mục tiêu'}</Text></View></Card>
-      <View style={s.sectionRow}><Text style={s.section}>Tài nguyên học tập</Text><Tag>{resources.length} học liệu</Tag></View>
-      {resources.map((item, index) => <Card key={item.id}><View style={s.rowBetween}><Tag>{index === 0 ? 'Khuyên dùng' : 'Học liệu minh họa'}</Tag><Tag green>Nội dung demo</Tag></View><View style={s.resourceRow}><Image source={pictures[item.id]} style={s.resourceImage} /><View style={s.flex}><Text style={s.label}>{item.title}</Text><Text style={s.caption}>{item.provider}</Text><Text style={s.muted}>{item.duration} · {item.skill}</Text></View></View><Text style={s.body}>{item.description}</Text><Button title="Xem khóa học" secondary onPress={() => openResource(item.id)} /></Card>)}
+      <View style={s.filterRow}>{(['Tất cả','Docker','Kiểm thử','CI/CD','Cơ sở dữ liệu'] as const).map(filter=><Pressable key={filter} accessibilityRole="radio" accessibilityState={{checked:resourceFilter===filter}} onPress={()=>setResourceFilter(filter)} style={[s.filterChip,resourceFilter===filter&&s.filterActive]}><Text style={[s.filterText,resourceFilter===filter&&s.filterActiveText]}>{filter}</Text></Pressable>)}</View>
+      <View style={s.sectionRow}><Text style={s.section}>Tài nguyên học tập</Text><Tag>{filteredResources.length} học liệu</Tag></View>
+      {filteredResources.map(item => <Card key={item.id}><View style={s.rowBetween}><Tag>Học liệu minh họa</Tag><Tag green>Nội dung demo</Tag></View><View style={s.resourceRow}><Image source={pictures[item.id]} style={s.resourceImage} /><View style={s.flex}><Text style={s.label}>{item.title}</Text><Text style={s.caption}>{item.provider}</Text><Text style={s.muted}>{item.duration} · {item.skill}</Text></View></View><Text style={s.body}>{item.description}</Text><Button title="Xem khóa học" secondary onPress={() => openResource(item.id)} /></Card>)}
       <View style={s.green}><Text style={s.greenTitle}>Cam kết SDG 8 vì tương lai người học</Text><Text style={s.greenText}>Tài nguyên trong phiên này là nội dung minh họa; hãy tự kiểm tra thông tin học liệu trước khi đăng ký.</Text></View>
     </>}
 
@@ -83,13 +87,14 @@ export default function CareerLearning({ page, navigate, goalId, setGoalId, comp
       <Card><View style={s.rowBetween}><View style={s.flex}><Text style={s.caption}>TIẾN ĐỘ TỔNG HỢP</Text><Text style={s.label}>Đã đánh dấu {count}/{steps.length} chặng</Text></View><Text style={s.progressText}>{Math.round(count / steps.length * 100)}%</Text></View><View style={s.track}><View style={[s.fill, { width: `${count / steps.length * 100}%` }]} /></View><Text style={s.muted}>Tiến độ do bạn tự đánh dấu trong phiên.</Text></Card>
       <View style={s.greenLight}><Text style={s.greenLightText}>CAM KẾT SDG 8 · Việc làm bền vững</Text></View>
       <View style={s.sectionRow}><Text style={s.section}>Lộ trình học tập chi tiết</Text><Text style={s.caption}>{steps.length} chặng</Text></View>
-      {steps.map((step, index) => <View key={step.id} style={s.roadmapRow}><View style={[s.stepNumber, completed.includes(step.id) && s.stepDone]}><Text style={s.stepNumberText}>{completed.includes(step.id) ? '✓' : index + 1}</Text></View><View style={[s.roadmapCard, index === 1 && s.activeRoadmapCard]}><View style={s.rowBetween}><Text style={s.caption}>{`CHẶNG 0${index + 1}`}</Text><Tag green={completed.includes(step.id)}>{completed.includes(step.id) ? 'Hoàn thành' : 'Trong phiên'}</Tag></View><Text style={s.heading}>{step.title}</Text><Text style={s.body}>{step.description}</Text><Button title={step.id === 'practice' ? 'Xem nhiệm vụ trong chặng' : completed.includes(step.id) ? 'Bỏ đánh dấu hoàn thành' : 'Đánh dấu hoàn thành'} secondary={index !== 1} onPress={() => step.id === 'practice' ? navigate('career-milestones') : toggle(step.id)} /></View></View>)}
+      {steps.map((step, index) => <View key={step.id} style={s.roadmapRow}><View style={[s.stepNumber, completed.includes(step.id) && s.stepDone]}><Text style={s.stepNumberText}>{completed.includes(step.id) ? '✓' : index + 1}</Text></View><View style={[s.roadmapCard, step.id === nextStep && s.activeRoadmapCard]}><View style={s.rowBetween}><Text style={s.caption}>{`CHẶNG 0${index + 1}`}</Text><Tag green={completed.includes(step.id)}>{completed.includes(step.id) ? 'Hoàn thành' : 'Trong phiên'}</Tag></View><Text style={s.heading}>{step.title}</Text><Text style={s.body}>{step.description}</Text><Button title={step.id === 'practice' ? 'Xem nhiệm vụ trong chặng' : completed.includes(step.id) ? 'Bỏ đánh dấu hoàn thành' : 'Đánh dấu hoàn thành'} secondary={step.id !== nextStep} onPress={() => step.id === 'practice' ? navigate('career-milestones') : toggle(step.id)} /></View></View>)}
       <Text style={s.demo}>Tiến độ là thao tác tự đánh dấu, chưa đồng bộ máy chủ.</Text><Button title="Xem học liệu minh họa" onPress={() => navigate('career-resources')} />
     </> : <Card><Text style={s.heading}>Không tìm thấy mục tiêu.</Text><Text style={s.link} onPress={() => navigate('career-goals')}>Chọn mục tiêu</Text></Card>)}
   </>;
 }
 
 const s = StyleSheet.create({
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 }, filterChip: { backgroundColor: '#eceef0', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 8 }, filterActive: { backgroundColor: '#002549' }, filterText: { fontSize: 10, color: '#43474f', fontWeight: '600' }, filterActiveText: { color: '#fff' },
   card: { padding: 16, backgroundColor: '#fff', borderRadius: 12, gap: 10, shadowColor: '#000', shadowOpacity: .05, shadowRadius: 2, elevation: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 }, back: { fontSize: 28, lineHeight: 32, color: '#002549' },
   hero: { padding: 16, backgroundColor: '#002549', borderRadius: 12, gap: 9 }, heroTitle: { fontSize: 19, lineHeight: 25, fontWeight: '700', color: '#fff' }, heroText: { fontSize: 12, lineHeight: 18, color: '#d4e3ff' }, heroCaption: { fontSize: 11, color: '#85a6d6', fontWeight: '700' },
