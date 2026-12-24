@@ -22,10 +22,28 @@ export default function CareerAssessment({page,navigate,completed,setCompleted,a
  const score=questions.reduce((total,q,i)=>total+(answers[i]===q.correct?1:0),0);
  const question=questions[index];
  return <>
- {page==='career-milestones'&&<><Text style={s.back} onPress={()=>navigate('career-roadmap')}>‹  Chặng lộ trình</Text><View style={s.hero}><Text style={s.heroTitle}>Container hóa & DevOps</Text><Text style={s.heroText}>Tiến độ tự đánh dấu: {taskCount}/{tasks.length} nhiệm vụ</Text></View><Text style={s.heading}>Nhiệm vụ & Bài học</Text>{tasks.map((task,i)=><Card key={task}><Text style={s.label}>{i+1}. {task}</Text><Text style={s.small}>{completed.includes(`task-${i}`)?'Đã đánh dấu hoàn thành':'Chưa hoàn thành'}</Text><Text style={s.link} onPress={()=>{setIndex(i);navigate('career-milestone-detail');}}>Xem chi tiết →</Text><Text style={s.link} onPress={()=>toggleTask(i)}>{completed.includes(`task-${i}`)?'☑ Bỏ hoàn thành':'☐ Đánh dấu hoàn thành'}</Text></Card>)}<Button title="Xem tiến độ" onPress={()=>navigate('career-progress')}/><Text style={s.demo}>Nhiệm vụ là nội dung minh họa, trạng thái chỉ lưu trong phiên.</Text></>}
- {page==='career-milestone-detail'&&<><Text style={s.back} onPress={()=>navigate('career-milestones')}>‹  Chi tiết nhiệm vụ</Text><View style={s.hero}><Text style={s.heroTitle}>{tasks[index]}</Text><Text style={s.heroText}>Nhiệm vụ minh họa • Không gửi bài lên máy chủ</Text></View><Card><Text style={s.heading}>Yêu cầu tham khảo</Text><Text style={s.small}>Tìm hiểu nội dung, thực hành trong môi trường của bạn và tự đánh dấu khi hoàn thành.</Text><Text style={s.link} onPress={()=>toggleTask(index)}>{completed.includes(`task-${index}`)?'☑ Đã hoàn thành':'☐ Đánh dấu hoàn thành'}</Text></Card><Button title="Xem tiến độ" onPress={()=>navigate('career-progress')}/></>}
- {page==='career-progress'&&<><Text style={s.back} onPress={()=>navigate('career-milestones')}>‹  Theo dõi tiến độ</Text><View style={s.hero}><Text style={s.heroTitle}>Tiến độ học tập demo</Text><Text style={s.heroText}>{taskCount}/{tasks.length} nhiệm vụ được bạn đánh dấu</Text></View><Card><Text style={s.heading}>Container hóa & DevOps</Text><View style={s.track}><View style={[s.fill,{width:`${taskCount/tasks.length*100}%`}]}/></View><Text style={s.small}>Tiến độ chỉ phản ánh các lựa chọn trong phiên này.</Text></Card><Button title="Làm bài đánh giá demo" onPress={()=>navigate('assessment-intro')}/></>}
-
+ {page==='career-milestones'&&<>
+  <Text style={s.back} onPress={()=>navigate('career-roadmap')}>‹  Chặng lộ trình</Text>
+  <View style={s.hero}><Text style={s.heroTitle}>Container hóa & DevOps</Text><Text style={s.heroText}>Xây dựng nền tảng và thực hành theo các nhiệm vụ minh họa.</Text><View style={s.spread}><Text style={s.heroText}>Tiến độ tự đánh dấu</Text><Text style={s.heroText}>{Math.round(taskCount/tasks.length*100)}% ({taskCount}/{tasks.length})</Text></View><View style={s.track}><View style={[s.fill,{width:`${taskCount/tasks.length*100}%`}]}/></View></View>
+  <View style={s.infoBand}><View style={s.infoDot}><Text style={s.infoDotText}>i</Text></View><View style={s.flex}><Text style={s.label}>Nhiệm vụ trong phiên</Text><Text style={s.small}>Bạn tự đánh dấu tiến độ; ứng dụng chưa chấm bài hay xác thực năng lực.</Text></View></View>
+  <View style={s.spread}><Text style={s.heading}>Nhiệm vụ & Bài học</Text><Text style={s.small}>{taskCount}/{tasks.length} hoàn thành</Text></View>
+  {tasks.map((task,i)=><Card key={task}><View style={s.spread}><View style={s.flex}><Text style={s.label}>{i+1}. {task}</Text><Text style={s.small}>{completed.includes(`task-${i}`)?'Đã tự đánh dấu hoàn thành':'Chưa hoàn thành'}</Text></View><Pressable accessibilityRole="checkbox" accessibilityState={{checked:completed.includes(`task-${i}`)}} accessibilityLabel={'Hoàn thành '+task} onPress={()=>toggleTask(i)} style={[s.checkBox,completed.includes(`task-${i}`)&&s.checkBoxOn]}><Text style={s.checkMark}>{completed.includes(`task-${i}`)?'✓':''}</Text></Pressable></View><Pressable accessibilityRole="button" onPress={()=>{setIndex(i);navigate('career-milestone-detail');}}><Text style={s.link}>Xem chi tiết →</Text></Pressable></Card>)}
+  <Button title="Xem tiến độ" onPress={()=>navigate('career-progress')}/><Text style={s.demo}>Nhiệm vụ là nội dung minh họa, trạng thái chỉ lưu trong phiên.</Text>
+ </>}
+ {page==='career-milestone-detail'&&<>
+  <Text style={s.back} onPress={()=>navigate('career-milestones')}>‹  Chi tiết nhiệm vụ</Text>
+  <View style={s.hero}><Text style={s.heroTitle}>{tasks[index]}</Text><Text style={s.heroText}>Nhiệm vụ minh họa • Không gửi bài lên máy chủ</Text></View>
+  <Card><Text style={s.heading}>Yêu cầu tham khảo</Text><Text style={s.small}>Tìm hiểu nội dung, thực hành trong môi trường của bạn và tự đánh dấu khi hoàn thành.</Text><Pressable accessibilityRole="checkbox" accessibilityState={{checked:completed.includes(`task-${index}`)}} onPress={()=>toggleTask(index)}><Text style={s.link}>{completed.includes(`task-${index}`)?'☑ Đã hoàn thành':'☐ Đánh dấu hoàn thành'}</Text></Pressable></Card>
+  <Card><Text style={s.heading}>Bài thực hành</Text><Text style={s.small}>Chức năng nhận bài và kiểm tra tự động chưa được kết nối. Bạn có thể tự thực hành và quay lại cập nhật tiến độ.</Text></Card>
+  <Button title="Xem tiến độ" onPress={()=>navigate('career-progress')}/>
+ </>}
+ {page==='career-progress'&&<>
+  <Text style={s.back} onPress={()=>navigate('career-milestones')}>‹  Theo dõi tiến độ</Text>
+  <View style={s.hero}><Text style={s.heroTitle}>Tiến độ học tập demo</Text><Text style={s.heroText}>{taskCount}/{tasks.length} nhiệm vụ được bạn đánh dấu</Text></View>
+  <View style={s.statsGrid}><View style={s.statCard}><Text style={s.statIcon}>✓</Text><Text style={s.statValue}>{taskCount}</Text><Text style={s.small}>Nhiệm vụ đã tự đánh dấu</Text></View><View style={s.statCard}><Text style={s.statIcon}>◷</Text><Text style={s.statValue}>{tasks.length-taskCount}</Text><Text style={s.small}>Nhiệm vụ còn lại</Text></View></View>
+  <Card><Text style={s.heading}>Container hóa & DevOps</Text><View style={s.track}><View style={[s.fill,{width:`${taskCount/tasks.length*100}%`}]}/></View><Text style={s.small}>Tiến độ chỉ phản ánh các lựa chọn trong phiên này, không phải thời gian học hoặc đánh giá đã xác thực.</Text></Card>
+  <Button title="Làm bài đánh giá demo" onPress={()=>navigate('assessment-intro')}/>
+ </>}
  {page==='assessment-intro'&&<>
   <Text style={s.back} onPress={()=>navigate('career-progress')}>‹  Đánh giá kỹ năng</Text>
   <View style={s.assessmentHero}>
