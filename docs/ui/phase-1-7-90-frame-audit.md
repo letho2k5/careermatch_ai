@@ -169,3 +169,8 @@ Source audited: mobile-expo at HEAD 310d0cbb39d35c90f99cfc9507c38fd14c3f5c02.
 5. Admin Workspace — connect role-guarded actions to verified admin routes.
 6. Figma UI Verification — capture the 90 frames at matched iPhone width/state and update mapping only with evidence.
 7. Final QA — TypeScript, tests, Expo iOS export, safe read-only live checks, offline/empty/error behavior, diff check and Git sync.
+
+## Follow-up implementation after the baseline audit
+
+- ST-16 now maps Web profile `experience` records into the existing form draft and persists additions/removals through profile PATCH with `expectedVersion`. The Web DTO has no separate activity-name field, so the activity name is kept in the supported description; organization, role and date period are validated before sending. GitHub import remains unsupported. Contract tests cover round-trip mapping and invalid/missing values.
+- ST-16 remains PARTIALLY IMPLEMENTED: runtime/visual evidence is absent, GitHub import is not supported, and the live persistence flow has not been exercised on iPhone in this pass.

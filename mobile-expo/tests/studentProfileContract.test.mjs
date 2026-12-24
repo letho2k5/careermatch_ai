@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudentProfileApi, parseEducationDate, parseGraduationYear, profileToDraft } from '../api/studentProfile.ts';
+import { createStudentProfileApi, experienceDraftsToProfile, experienceToDrafts, parseEducationDate, parseGraduationYear, profileToDraft } from '../api/studentProfile.ts';
 
 test('profile operations use Web paths, authorization and optimistic version', async () => {
   const calls = [];
@@ -21,7 +21,28 @@ test('profile operations use Web paths, authorization and optimistic version', a
 
 test('profile mapping uses existing fields and does not invent missing values', () => {
   const result = profileToDraft({ fullName: 'An', education: [{ institution: 'University', fieldOfStudy: null }], graduationYear: null, location: null, skills: [{ name: 'Python' }] }, 'an@example.com');
-  assert.deepEqual(result, { values: { name: 'An', email: 'an@example.com', school: 'University' }, skills: ['Python'] });
+  assert.deepEqual(result, { values: { name: 'An', email: 'an@example.com', school: 'University', expItems: '[]' }, skills: ['Python'] });
+});
+
+test('experience entries map to the Web profile contract and back without losing activity details', () => {
+  const profileExperience = experienceDraftsToProfile([{
+    id: 'local-1', title: 'Career club project', role: 'Team lead', org: 'University club',
+    time: '09/2024 - Hiện tại', description: 'Coordinated a student project.',
+  }]);
+  assert.deepEqual(profileExperience, [{
+    employer: 'University club', title: 'Team lead', startDate: '2024-09-01', endDate: null,
+    description: 'Hoạt động: Career club project\nCoordinated a student project.',
+  }]);
+  assert.deepEqual(experienceToDrafts(profileExperience), [{
+    id: 'experience-0', title: 'Career club project', role: 'Team lead', org: 'University club',
+    time: '09/2024 - Hiện tại', description: 'Coordinated a student project.',
+  }]);
+});
+
+test('experience validation rejects missing Web-required fields and invalid periods', () => {
+  assert.throws(() => experienceDraftsToProfile([{ id: '1', title: 'Project', role: 'Lead', org: '', time: '09/2024 - 12/2024', description: '' }]), /đơn vị/);
+  assert.throws(() => experienceDraftsToProfile([{ id: '1', title: 'Project', role: 'Lead', org: 'Club', time: '13/2024 - 12/2024', description: '' }]), /tháng\/năm/);
+  assert.throws(() => experienceDraftsToProfile([{ id: '1', title: 'Project', role: 'Lead', org: 'Club', time: '09/2024 - 08/2024', description: '' }]), /kết thúc phải sau/);
 });
 
 test('profile form dates map to Web DTO dates without guessing invalid months', () => {

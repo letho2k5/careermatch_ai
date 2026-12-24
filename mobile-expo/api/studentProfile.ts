@@ -1,9 +1,9 @@
 type Education = { institution: string; qualification: string; fieldOfStudy?: string | null; startDate: string; endDate?: string | null; description?: string | null };
-type Experience = { employer: string; title: string; startDate: string; endDate?: string | null; description?: string | null };
+export type StudentExperience = { employer: string; title: string; startDate: string; endDate?: string | null; description?: string | null };
 export type StudentProfile = {
   id: string; fullName: string; headline: string | null; biography: string | null;
   careerGoal: string | null; location: string | null; graduationYear: number | null;
-  education: Education[]; experience: Experience[]; version: number;
+  education: Education[]; experience: StudentExperience[]; version: number;
   skills: { skillId: string; name: string; level: number | null; source: string }[];
 };
 
@@ -18,12 +18,67 @@ export function profileToDraft(profile: StudentProfile, email: string) {
   if (firstEducation?.endDate) values.eduEnd = firstEducation.endDate.slice(0, 7);
   if (profile.graduationYear != null) values.year = String(profile.graduationYear);
   if (profile.location) values.location = profile.location;
+  values.expItems = JSON.stringify(experienceToDrafts(profile.experience));
   if (profile.careerGoal) {
     const roles = profile.careerGoal.split(' · ').map(value => value.trim()).filter(Boolean);
     values.role = roles[0] ?? profile.careerGoal;
     values.roles = roles.join('|');
   }
   return { values, skills: Array.isArray(profile.skills) ? profile.skills.map(skill => skill.name).filter(Boolean) : [] };
+}
+export type ExperienceDraft = { id: string; title: string; role: string; org: string; time: string; description: string };
+
+function monthLabel(value: string): string {
+  const match = /^(\d{4})-(\d{2})/.exec(value);
+  return match ? `${match[2]}/${match[1]}` : value;
+}
+
+const activityPrefix = 'Hoạt động: ';
+
+export function experienceToDrafts(experience: StudentExperience[] = []): ExperienceDraft[] {
+  return experience.map((item, index) => {
+    const description = item.description ?? '';
+    const newline = description.indexOf('\n');
+    const firstLine = newline < 0 ? description : description.slice(0, newline);
+    const activity = firstLine.startsWith(activityPrefix) ? firstLine.slice(activityPrefix.length) : item.title;
+    const remaining = firstLine.startsWith(activityPrefix) && newline >= 0 ? description.slice(newline + 1) : (firstLine.startsWith(activityPrefix) ? '' : description);
+    const end = item.endDate ? monthLabel(item.endDate) : 'Hiện tại';
+    return {
+      id: `experience-${index}`,
+      title: activity,
+      role: item.title,
+      org: item.employer,
+      time: `${monthLabel(item.startDate)} - ${end}`,
+      description: remaining,
+    };
+  });
+}
+
+export function experienceDraftsToProfile(drafts: ExperienceDraft[]): StudentExperience[] {
+  return drafts.map((draft, index) => {
+    const title = draft.title.trim();
+    const role = draft.role.trim();
+    const employer = draft.org.trim();
+    const period = draft.time.trim();
+    if (!title || !role || !employer || !period) {
+      throw new Error(`Hoạt động ${index + 1}: cần có tên hoạt động, vai trò, đơn vị và thời gian để đồng bộ với hồ sơ Web.`);
+    }
+    const parts = period.split(/\s+(?:-|–|—|đến|to)\s+/i);
+    if (parts.length !== 2) {
+      throw new Error(`Hoạt động ${index + 1}: nhập thời gian theo dạng MM/YYYY - MM/YYYY hoặc MM/YYYY - Hiện tại.`);
+    }
+    const startDate = parseEducationDate(parts[0]);
+    const ongoing = /^(hiện tại|nay|present|current)$/i.test(parts[1].trim());
+    const endDate = ongoing ? null : parseEducationDate(parts[1]);
+    if (!startDate || (!ongoing && !endDate)) {
+      throw new Error(`Hoạt động ${index + 1}: tháng/năm chưa hợp lệ.`);
+    }
+    if (endDate && endDate < startDate) {
+      throw new Error(`Hoạt động ${index + 1}: thời gian kết thúc phải sau thời gian bắt đầu.`);
+    }
+    const description = [`${activityPrefix}${title}`, draft.description.trim()].filter(Boolean).join('\n');
+    return { employer, title: role, startDate, endDate, description };
+  });
 }
 export type ProfileChanges = Partial<Pick<StudentProfile, 'fullName' | 'headline' | 'biography' | 'careerGoal' | 'location' | 'graduationYear' | 'education' | 'experience'>>;
 export type WebSkill = { id: string; name: string; normalizedName: string };
