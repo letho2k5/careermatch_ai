@@ -1,0 +1,132 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+import ts from 'typescript';
+
+const require = createRequire(import.meta.url);
+
+// Render the real component with a small hook host and mocked transport. This
+// keeps retry tests offline and never writes to the shared Web database.
+function mount(page, responses, applications = [], applicationId = null) {
+  const values = [];
+  const dependencies = [];
+  let index = 0;
+  let effects = [];
+  const react = {
+    createElement(type, props, ...children) { return { type, props: props || {}, children: children.flat() }; },
+    useState(initial) {
+      const slot = index++;
+      if (!(slot in values)) values[slot] = initial;
+      return [values[slot], next => { values[slot] = typeof next === 'function' ? next(values[slot]) : next; }];
+    },
+    useRef(initial) {
+      const slot = index++;
+      if (!(slot in values)) values[slot] = { current: initial };
+      return values[slot];
+    },
+    useEffect(effect, deps) {
+      const slot = index++;
+      const old = dependencies[slot];
+      if (!old || deps.some((value, i) => !Object.is(value, old[i]))) {
+        dependencies[slot] = deps;
+        effects.push(effect);
+      }
+    },
+  };
+  const list = async () => {
+    const result = responses.shift();
+    if (result instanceof Error) throw result;
+    return result;
+  };
+  const apiClient = { ApiError: class ApiError extends Error {}, api: {} };
+  const modules = {
+    react: { __esModule: true, default: react, ...react },
+    'react-native': { ActivityIndicator: 'ActivityIndicator', Alert: {}, Pressable: 'Pressable', StyleSheet: { create: value => value }, TextInput: 'TextInput', View: 'View' },
+    './theme/FigmaText': { __esModule: true, default: 'Text' },
+    './api/client': apiClient,
+    './api/applications': { createApplicationsApi: () => ({ list, detail: list }), applicationErrorMessage: () => '' },
+    './api/cvs': { createCvsApi: () => ({ list }) },
+    './api/runtime': { session: { current: () => ({ accessToken: 'token', user: { role: 'STUDENT', email: '' } }) } },
+  };
+  const source = fs.readFileSync(require.resolve('../Apply.tsx'), 'utf8');
+  const output = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
+  const module = { exports: {} };
+  vm.runInNewContext(output, { module, exports: module.exports, require: name => {
+    if (!(name in modules)) throw new Error(`Unexpected module: ${name}`);
+    return modules[name];
+  }, console, Error });
+  const props = { page, job: { id: 'job', title: 'Job', company: 'Company', salary: '' }, profile: null, applications, setApplications: update => { props.applications = typeof update === 'function' ? update(props.applications) : update; }, applicationId, setApplicationId() {}, navigate() {} };
+  return () => {
+    index = 0;
+    effects = [];
+    const tree = module.exports.default(props);
+    effects.forEach(effect => effect());
+    return tree;
+  };
+}
+
+function find(node, predicate) {
+  if (!node || typeof node !== 'object') return undefined;
+  if (predicate(node)) return node;
+  for (const child of node.children || []) {
+    if (Array.isArray(child)) {
+      for (const nested of child) { const found = find(nested, predicate); if (found) return found; }
+    } else { const found = find(child, predicate); if (found) return found; }
+  }
+}
+const hasText = (node, text) => !!find(node, item => item.type === 'Text' && item.children.includes(text));
+const retry = node => find(node, item => item.type === 'Pressable' && hasText(item, 'Thử lại'));
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+test('CV load error offers retry and then shows the returned CV', async () => {
+  const render = mount('apply-cv', [new Error('network failed'), { data: [{ id: 'cv-1', originalName: 'My CV.pdf', sizeBytes: 1000, latestAnalysis: null }] }]);
+  render();
+  await flush();
+  let tree = render();
+  assert.ok(hasText(tree, 'Không thể tải CV'));
+  assert.ok(!hasText(tree, 'Chưa có CV trong tài khoản'));
+  assert.ok(retry(tree));
+  retry(tree).props.onPress();
+  render();
+  await flush();
+  tree = render();
+  assert.ok(hasText(tree, 'My CV.pdf'));
+  assert.ok(!hasText(tree, 'Không thể tải CV'));
+});
+
+test('application load retry fetches again and clears the previous error', async () => {
+  const render = mount('applications', [new Error('network failed'), { data: [] }]);
+  render();
+  await flush();
+  let tree = render();
+  assert.ok(hasText(tree, 'Không thể tải hồ sơ'));
+  assert.ok(retry(tree));
+  retry(tree).props.onPress();
+  render();
+  await flush();
+  tree = render();
+  assert.ok(hasText(tree, 'Chưa có hồ sơ ứng tuyển'));
+  assert.ok(!hasText(tree, 'Không thể tải hồ sơ'));
+});
+
+for (const page of ['application-detail', 'application-timeline']) {
+  test(`${page} hides cached data after a failed refresh and retries`, async () => {
+    const cached = { id: 'app-1', jobId: 'job-1', title: 'Cached job', company: 'Company', name: '', email: '', phone: '', university: '', availability: '', cvName: 'CV', cvSize: 0, cvId: null, cover: '', createdAt: '2026-01-01T00:00:00.000Z', status: 'SUBMITTED', history: [], interviews: [] };
+    const fresh = { id: 'app-1', status: 'REVIEWING', submittedAt: '2026-01-01T00:00:00.000Z', coverLetter: null, job: { id: 'job-1', title: 'Fresh job', company: { name: 'Company' } }, cv: null, history: [], interviews: [] };
+    const render = mount(page, [new Error('refresh failed'), fresh], [cached], 'app-1');
+    render();
+    await flush();
+    let tree = render();
+    assert.ok(hasText(tree, 'refresh failed'));
+    assert.ok(!hasText(tree, 'Cached job'));
+    assert.ok(retry(tree));
+    retry(tree).props.onPress();
+    render();
+    await flush();
+    tree = render();
+    assert.ok(hasText(tree, 'Fresh job'));
+    assert.ok(!hasText(tree, 'refresh failed'));
+  });
+}
