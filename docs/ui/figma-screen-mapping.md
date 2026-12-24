@@ -8,9 +8,9 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Page 1 | ST-01 - Splash | `12:93` | `mobile-expo/App.tsx` | `splash (startup)` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | ST-02 - Welcome | `12:2` | `mobile-expo/App.tsx` | `welcome` | IN PROGRESS | Expo Web 390×844 | Chưa so sánh cùng chiều cao frame và trạng thái; chưa kiểm tra iPhone |
-| Page 1 | ST-03 - Onboarding 1 | `12:285` | `mobile-expo/Onboarding.tsx` | `onboarding-one` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-04 - Onboarding 2 | `12:142` | `mobile-expo/Onboarding.tsx` | `onboarding-two` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
-| Page 1 | ST-05 - Choose Role | `12:388` | `mobile-expo/Onboarding.tsx` | `choose-role` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | ST-03 - Onboarding 1 | `12:285` | `mobile-expo/Onboarding.tsx` | `onboarding-one` | PARTIALLY IMPLEMENTED | Chưa chụp | Progress control and Figma icon assets revised; runtime screenshot comparison remains |
+| Page 1 | ST-04 - Onboarding 2 | `12:142` | `mobile-expo/Onboarding.tsx` | `onboarding-two` | PARTIALLY IMPLEMENTED | Chưa chụp | Progress steps, feature chips and icon hint revised from Figma screenshot; runtime comparison remains |
+| Page 1 | ST-05 - Choose Role | `12:388` | `mobile-expo/Onboarding.tsx` | `choose-role` | PARTIALLY IMPLEMENTED | Chưa chụp | Role cards expose selected state and Figma SVG icons; runtime screenshot comparison remains |
 | Page 1 | ST-06 - Student Sign Up | `12:495` | `mobile-expo/Auth.tsx` | `signup` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout and assets revised; demo behavior and native visual verification remain |
 | Page 1 | ST-07 - Email Verification | `12:727` | `mobile-expo/Auth.tsx` | `verify` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout and assets revised; demo behavior and native visual verification remain |
 | Page 1 | ST-08 - Student Login | `12:636` | `mobile-expo/Auth.tsx` | `login` | PARTIALLY IMPLEMENTED | Expo Web 390×844 | Layout and assets revised; demo behavior and native visual verification remain |
