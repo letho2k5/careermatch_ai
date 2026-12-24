@@ -7,6 +7,7 @@ import { cvUploadIcon } from './theme/cvIcons';
 import { api, ApiError } from './api/client';
 import { createCvsApi, isCvPending, type CvAnalysis, type CvRecord } from './api/cvs';
 import { createCvActionGate, createCvConfirmation, openExistingCvAnalysis, runCvSubmission } from './api/cvFlow';
+import { createCvListLoader, emptyCvList } from './api/cvList';
 import { session } from './api/runtime';
 
 export type CvPage = 'cv-upload' | 'cv-progress' | 'cv-result' | 'cv-skills';
@@ -19,7 +20,10 @@ function UploadGraphic() { return <View style={s.uploadCircle}><ExpoImage source
 
 export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSkills }: Props) {
   const [file, setFile] = useState<FileInfo | null>(null);
-  const [cvs, setCvs] = useState<CvRecord[]>([]);
+  const [cvList, setCvList] = useState(emptyCvList);
+  const [listRevision, setListRevision] = useState(0);
+  const cvListLoader = useRef<ReturnType<typeof createCvListLoader> | null>(null);
+  const cvs = cvList.data;
   const [selectedCv, setSelectedCv] = useState<CvRecord | null>(null);
   const [analysis, setAnalysis] = useState<CvAnalysis | null>(null);
   const [apiError, setApiError] = useState('');
@@ -50,11 +54,12 @@ export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSk
   };
   useEffect(() => {
     if (page !== 'cv-upload') return;
-    let active = true;
-    withStudentToken(token => cvApi.list(token)).then(result => { if (active) setCvs(result.data); })
-      .catch(error => { if (active) setApiError(error instanceof Error ? error.message : 'Không thể tải danh sách CV.'); });
-    return () => { active = false; };
-  }, [page]);
+    const loader = createCvListLoader(number => withStudentToken(token => cvApi.list(token, number)), setCvList);
+    cvListLoader.current = loader;
+    setCvList(emptyCvList());
+    void loader.refresh();
+    return () => { loader.dispose(); if (cvListLoader.current === loader) cvListLoader.current = null; };
+  }, [page, listRevision]);
   useEffect(() => {
     if (page !== 'cv-progress' || !selectedCv || !analysis) return;
     let active = true;
@@ -106,7 +111,7 @@ export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSk
         return withStudentToken(token=>cvApi.upload(token,file.uri!,file.name,file.mimeType));
       },
       startAnalysis: id => withStudentToken(token=>cvApi.startAnalysis(token,id,true)),
-      onUploaded: currentCv => { setSelectedCv(currentCv);setCvs(old=>[currentCv,...old]); },
+      onUploaded: currentCv => { setSelectedCv(currentCv);setListRevision(value=>value+1); },
       onStored: () => Alert.alert('CV đã tải lên', 'CV được lưu trong tài khoản Web. Bạn chưa đồng ý xử lý bằng AI bên ngoài nên chưa chạy phân tích.'),
       onAnalysis: queued => { setAnalysis(queued);navigateRef.current('cv-progress'); },
     }).catch(error=>{
@@ -180,8 +185,12 @@ export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSk
       {file&&<Pressable accessibilityRole="button" accessibilityLabel="Xóa tệp đã chọn" disabled={busy} onPress={()=>{if(actionGate.current.isBusy())return;setFile(null);setSelectedCv(null);}} style={s.removeFile}><Text style={s.removeFileText}>×</Text></Pressable>}
     </View>
     {apiError&&<View style={s.infoBlue}><Text style={s.small}>{apiError}</Text><Text accessibilityRole="button" onPress={()=>setApiError('')} style={s.link}>Đóng</Text></View>}
-    <View style={s.sectionHeading}><Text style={s.overline}>CV TRONG TÀI KHOẢN</Text><Text style={s.validText}>{cvs.length} tệp</Text></View>
-    {cvs.length?cvs.map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityState={{selected:selectedCv?.id===item.id,disabled:busy}} disabled={busy} onPress={()=>{if(actionGate.current.isBusy())return;setSelectedCv(item);setFile({name:item.originalName,size:item.sizeBytes,mimeType:item.mimeType});setAnalysis(null);}} style={s.fileCard}><View style={s.fileIcon}><Text style={s.fileIconText}>CV</Text></View><View style={s.stepCopy}><Text numberOfLines={1} style={s.label}>{item.originalName}</Text><Text style={s.small}>{(item.sizeBytes/1024/1024).toFixed(2)} MB · {item.latestAnalysis?.status??'Chưa phân tích'}</Text></View></Pressable>):<Text style={s.small}>Chưa có CV lưu trong tài khoản Web.</Text>}
+    <View style={s.sectionHeading}><Text style={s.overline}>CV TRONG TÀI KHOẢN</Text><Text style={s.validText}>{cvList.page ? `${cvs.length} / ${cvList.total} tệp` : ''}</Text></View>
+    {cvs.map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityState={{selected:selectedCv?.id===item.id,disabled:busy}} disabled={busy} onPress={()=>{if(actionGate.current.isBusy())return;setSelectedCv(item);setFile({name:item.originalName,size:item.sizeBytes,mimeType:item.mimeType});setAnalysis(null);}} style={s.fileCard}><View style={s.fileIcon}><Text style={s.fileIconText}>CV</Text></View><View style={s.stepCopy}><Text numberOfLines={1} style={s.label}>{item.originalName}</Text><Text style={s.small}>{(item.sizeBytes/1024/1024).toFixed(2)} MB · {item.latestAnalysis?.status??'Chưa phân tích'}</Text></View></Pressable>)}
+    {cvList.loading&&<Text style={s.small}>Đang tải danh sách CV…</Text>}
+    {!!cvList.error&&<View style={s.infoBlue}><Text style={s.small}>{cvList.error}</Text><Text accessibilityRole="button" onPress={()=>void cvListLoader.current?.retry()} style={s.link}>Thử lại</Text></View>}
+    {!cvList.loading&&!cvList.error&&cvList.page>0&&cvs.length===0&&<Text style={s.small}>Chưa có CV lưu trong tài khoản Web.</Text>}
+    {!cvList.loading&&!cvList.error&&cvList.page*cvList.pageSize<cvList.total&&<Pressable accessibilityRole="button" onPress={()=>void cvListLoader.current?.more()}><Text style={s.link}>Tải thêm CV</Text></Pressable>}
     {!!selectedCv?.latestAnalysis&&<Action secondary disabled={busy} title="Xem trạng thái / kết quả phân tích" onPress={openExistingAnalysis}/>}
     <Action disabled={busy} title={busy?'Đang gửi yêu cầu…':selectedCv?'Phân tích CV đã chọn':'Tải CV lên & tiếp tục'} onPress={startFlow}/>
     <Card><View style={s.sectionHeading}><Text style={s.title}>Gợi ý tối ưu hóa CV</Text><Text style={s.link}>Thông tin</Text></View>
