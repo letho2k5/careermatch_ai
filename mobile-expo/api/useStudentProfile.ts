@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { api, ApiError } from './client';
 import { session } from './runtime';
-import { createStudentProfileApi, profileToDraft, type ProfileChanges, type StudentProfile } from './studentProfile';
+import { createStudentProfileApi, profileToDraft, selectedProfileSkill, type ProfileChanges, type StudentProfile } from './studentProfile';
 
 const profiles = createStudentProfileApi(api);
 
@@ -73,17 +73,17 @@ export function useStudentProfile(
 
   const saveSkills = useCallback(async (names: string[]) => {
     if (!profile) throw new Error('Chưa tải được hồ sơ mới nhất. Hãy thử tải lại trước khi lưu.');
-    const currentByName = new Map(profile.skills.map(item => [item.name.trim().toLocaleLowerCase(), item.skillId]));
+    const currentByName = new Map(profile.skills.map(item => [item.name.trim().toLocaleLowerCase(), item]));
     const resolved = await Promise.all(names.map(async name => {
       const current = currentByName.get(name.trim().toLocaleLowerCase());
-      if (current) return { skillId: current };
+      if (current) return selectedProfileSkill(current);
       const catalog = await profiles.catalog(name.trim());
       const match = catalog.find(item => item.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase());
       return match ? { skillId: match.id } : null;
     }));
     const missing = names.filter((_, index) => !resolved[index]);
     if (missing.length) throw new Error(`Không tìm thấy trong danh mục kỹ năng của Web: ${missing.join(', ')}. Các kỹ năng này vẫn còn trong form.`);
-    const result = await withToken(token => profiles.replaceSkills(token, profile.version, resolved as { skillId: string }[]));
+    const result = await withToken(token => profiles.replaceSkills(token, profile.version, resolved as { skillId: string; level?: number | null }[]));
     setProfile(result);
     setSkills(result.skills.map(item => item.name));
     return result;

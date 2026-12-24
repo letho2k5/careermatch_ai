@@ -86,6 +86,9 @@ export function experienceDraftsToProfile(drafts: ExperienceDraft[]): StudentExp
 }
 export type ProfileChanges = Partial<Pick<StudentProfile, 'fullName' | 'headline' | 'biography' | 'careerGoal' | 'location' | 'graduationYear' | 'education' | 'experience'>>;
 export type WebSkill = { id: string; name: string; normalizedName: string };
+export function selectedProfileSkill(skill: StudentProfile['skills'][number]): { skillId: string; level: number | null } {
+  return { skillId: skill.skillId, level: skill.level };
+}
 type Transport = { request<T>(path: string, options?: {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; accessToken?: string;
 }): Promise<T> };

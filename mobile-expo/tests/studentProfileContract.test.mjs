@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudentProfileApi, experienceDraftsToProfile, experienceToDrafts, parseEducationDate, parseGraduationYear, profileToDraft } from '../api/studentProfile.ts';
+import { createStudentProfileApi, experienceDraftsToProfile, experienceToDrafts, parseEducationDate, parseGraduationYear, profileToDraft, selectedProfileSkill } from '../api/studentProfile.ts';
 
 test('profile operations use Web paths, authorization and optimistic version', async () => {
   const calls = [];
@@ -55,6 +55,11 @@ test('experience validation rejects missing Web-required fields and invalid peri
   assert.throws(() => experienceDraftsToProfile([{ id: '1', title: 'Project', role: 'Lead', org: '', time: '09/2024 - 12/2024', description: '' }]), /đơn vị/);
   assert.throws(() => experienceDraftsToProfile([{ id: '1', title: 'Project', role: 'Lead', org: 'Club', time: '13/2024 - 12/2024', description: '' }]), /tháng\/năm/);
   assert.throws(() => experienceDraftsToProfile([{ id: '1', title: 'Project', role: 'Lead', org: 'Club', time: '09/2024 - 08/2024', description: '' }]), /kết thúc phải sau/);
+});
+
+test('existing selected skills retain their Web proficiency level when replacing the list', () => {
+  assert.deepEqual(selectedProfileSkill({ skillId: 'skill-1', name: 'Python', level: 4, source: 'CV' }), { skillId: 'skill-1', level: 4 });
+  assert.deepEqual(selectedProfileSkill({ skillId: 'skill-2', name: 'Git', level: null, source: 'MANUAL' }), { skillId: 'skill-2', level: null });
 });
 
 test('profile form dates map to Web DTO dates without guessing invalid months', () => {
