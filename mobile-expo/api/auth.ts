@@ -38,5 +38,17 @@ export function createAuthApi(client: Transport) {
       client.request<Account>('/auth/register', {
         method: 'POST', body: { fullName: fullName.trim(), email: email.trim().toLowerCase(), password, role },
       }),
+    resendVerification: (email: string) => client.request<void>('/auth/resend-verification', {
+      method: 'POST', body: { email: email.trim().toLowerCase() },
+    }),
+    requestPasswordReset: (email: string) => client.request<void>('/auth/forgot-password', {
+      method: 'POST', body: { email: email.trim().toLowerCase() },
+    }),
+    verifyEmail: (token: string) => client.request<void>('/auth/verify-email', {
+      method: 'POST', body: { token },
+    }),
+    resetPassword: (token: string, newPassword: string) => client.request<void>('/auth/reset-password', {
+      method: 'POST', body: { token, newPassword },
+    }),
   };
 }

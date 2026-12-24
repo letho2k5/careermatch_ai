@@ -1,8 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { Image as ExpoImage } from 'expo-image';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Image, Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
 import Onboarding, { OnboardingPage } from './Onboarding';
 import Auth, { AuthPage } from './Auth';
 import Student, { StudentPage } from './Student';
@@ -11,7 +11,8 @@ import Admin, { AdminPage } from './Admin';
 import { figmaCanvas, figmaColors } from './theme/figmaTokens';
 import { welcomeIcons } from './theme/welcomeIcons';
 import Text from './theme/FigmaText';
-import { session } from './api/runtime';
+import { authApi, session } from './api/runtime';
+import { parseEmailAuthLink } from './api/authDeepLink';
 
 const colors = { background: figmaCanvas, navy: figmaColors.primary, blue: figmaColors.secondary, text: figmaColors.onSurfaceVariant, muted: figmaColors.outline };
 
@@ -58,6 +59,8 @@ export default function App() {
   const [fontsLoaded, fontError] = useFonts({ RobotoFlex: require('./assets/fonts/RobotoFlex.ttf') });
   const [ready, setReady] = useState(false);
   const [page, setPage] = useState<'welcome' | OnboardingPage | AuthPage | StudentPage | EmployerPage | AdminPage>('welcome');
+  const [resetToken, setResetToken] = useState<string | null>(null);
+  const handledAuthLinks = useRef(new Set<string>());
   useEffect(() => {
     let active = true;
     session.restore().then(result => {
@@ -67,9 +70,41 @@ export default function App() {
     }).catch(() => { /* Keep the welcome screen available if recovery fails. */ });
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    let active = true;
+    const handleUrl = (url: string) => {
+      const link = parseEmailAuthLink(url);
+      if (!link || handledAuthLinks.current.has(url)) return;
+      if (link.action === 'reset') {
+        setResetToken(link.token);
+        setPage('reset');
+        return;
+      }
+      handledAuthLinks.current.add(url);
+      setPage('login');
+      void authApi.verifyEmail(link.token).then(() => {
+        if (active) Alert.alert('Email đã được xác minh', 'Bạn có thể đăng nhập bằng tài khoản của mình.');
+      }).catch(() => {
+        if (active) Alert.alert('Không thể xác minh email', 'Liên kết có thể đã hết hạn hoặc không hợp lệ. Hãy yêu cầu gửi lại liên kết và kiểm tra kết nối.');
+      }).finally(() => {
+        handledAuthLinks.current.delete(url);
+      });
+    };
+    void Linking.getInitialURL().then(url => { if (active && url) handleUrl(url); }).catch(() => {});
+    const subscription = Linking.addEventListener('url', event => handleUrl(event.url));
+    return () => { active = false; subscription.remove(); };
+  }, []);
   const login = async (email: string, password: string, remember: boolean) => {
     const result = await session.login(email, password, remember);
     setPage(result.user.role === 'ADMIN' ? 'admin-dashboard' : result.user.role === 'EMPLOYER' ? 'employer-dashboard' : 'student-home');
+  };
+  const registerStudent = async (fullName: string, email: string, password: string) => {
+    await authApi.register(fullName, email, password, 'STUDENT');
+  };
+  const resetPassword = async (token: string, newPassword: string) => {
+    await authApi.resetPassword(token, newPassword);
+    setResetToken(null);
+    setPage('login');
   };
   const exitSession = async (target: 'welcome' | 'choose-role') => {
     try { if (session.current()) await session.logout(); }
@@ -82,7 +117,7 @@ export default function App() {
   const isEmployer = page === 'employer-login' || page === 'employer-signup' || page === 'employer-setup' || page === 'employer-company' || page === 'employer-verification' || page === 'employer-dashboard' || page === 'employer-jobs' || page === 'employer-create-one' || page === 'employer-create-two' || page === 'employer-job-preview' || page === 'employer-job-submit' || page === 'employer-job-pending' || page === 'employer-job-detail' || page === 'employer-job-edit' || page === 'employer-candidates' || page === 'employer-candidate-filters' || page === 'employer-candidate-detail' || page === 'employer-shortlist' || page === 'employer-interview-invite' || page === 'employer-interviews';
   const isStudent = page === 'student-home' || page === 'profile-one' || page === 'profile-two' || page === 'education' || page === 'skills' || page === 'experience' || page === 'cv-upload' || page === 'cv-progress' || page === 'cv-result' || page === 'cv-skills' || page === 'jobs-home' || page === 'jobs-search' || page === 'jobs-suggestions' || page === 'jobs-results' || page === 'jobs-filters' || page === 'jobs-sort' || page === 'job-detail' || page === 'company-detail' || page === 'jobs-recommended' || page === 'job-match' || page === 'compare-skills' || page === 'jobs-saved' || page === 'save-confirmation' || page === 'apply-step' || page === 'apply-cv' || page === 'apply-review' || page === 'apply-success' || page === 'applications' || page === 'application-detail' || page === 'application-timeline' || page === 'career-home' || page === 'career-skills' || page === 'career-gap' || page === 'career-missing' || page === 'career-priority' || page === 'career-resources' || page === 'career-resource' || page === 'career-goals' || page === 'career-goal-detail' || page === 'career-roadmap' || page === 'career-milestones' || page === 'career-milestone-detail' || page === 'career-progress' || page === 'assessment-intro' || page === 'assessment-question' || page === 'assessment-result' || page === 'career-interview' || page === 'interview-question' || page === 'interview-feedback' || page === 'career-privacy';
   if (!fontsLoaded && !fontError) return null;
-  return <><StatusBar style="dark" />{!ready ? <Splash /> : page === 'welcome' ? <Welcome onStart={() => setPage('onboarding-one')} onLogin={() => setPage('login')} onAdmin={() => setPage('admin-login')} /> : isOnboarding ? <Onboarding page={page} navigate={setPage} onStudent={() => setPage('signup')} onEmployer={() => setPage('employer-login')} onAdmin={() => setPage('admin-login')} /> : isStudent ? <Student page={page} navigate={setPage} onExit={() => exitSession('welcome')} /> : isEmployer ? <Employer page={page} navigate={setPage} onExit={() => exitSession('choose-role')} /> : isAdmin ? <Admin page={page} navigate={setPage} onExit={() => exitSession('welcome')} /> : <Auth page={page} navigate={setPage} onLogin={login} onDemo={() => setPage('student-home')} />}</>;
+  return <><StatusBar style="dark" />{!ready ? <Splash /> : page === 'welcome' ? <Welcome onStart={() => setPage('onboarding-one')} onLogin={() => setPage('login')} onAdmin={() => setPage('admin-login')} /> : isOnboarding ? <Onboarding page={page} navigate={setPage} onStudent={() => setPage('signup')} onEmployer={() => setPage('employer-login')} onAdmin={() => setPage('admin-login')} /> : isStudent ? <Student page={page} navigate={setPage} onExit={() => exitSession('welcome')} /> : isEmployer ? <Employer page={page} navigate={setPage} onExit={() => exitSession('choose-role')} /> : isAdmin ? <Admin page={page} navigate={setPage} onExit={() => exitSession('welcome')} /> : <Auth page={page} navigate={setPage} onLogin={login} onRegister={registerStudent} onResendVerification={email => authApi.resendVerification(email)} onRequestPasswordReset={email => authApi.requestPasswordReset(email)} onResetPassword={resetPassword} resetToken={resetToken} onDemo={() => setPage('student-home')} />}</>;
 }
 
 const styles = StyleSheet.create({

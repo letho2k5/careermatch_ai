@@ -8,7 +8,17 @@ import { welcomeIcons } from './theme/welcomeIcons';
 import { loginErrorMessage } from './api/loginErrors';
 
 export type AuthPage = 'signup' | 'verify' | 'login' | 'forgot' | 'reset';
-type Props = { page: AuthPage; navigate: (page: AuthPage | 'choose-role' | 'welcome') => void; onDemo: () => void; onLogin: (email: string, password: string, remember: boolean) => Promise<void> };
+type Props = {
+  page: AuthPage;
+  navigate: (page: AuthPage | 'choose-role' | 'welcome') => void;
+  onDemo: () => void;
+  onLogin: (email: string, password: string, remember: boolean) => Promise<void>;
+  onRegister: (fullName: string, email: string, password: string) => Promise<void>;
+  onResendVerification: (email: string) => Promise<void>;
+  onRequestPasswordReset: (email: string) => Promise<void>;
+  onResetPassword: (token: string, newPassword: string) => Promise<void>;
+  resetToken: string | null;
+};
 
 function Input({ label, value, onChange, placeholder, secure, numeric, white, hint, caption }: { label: string; value: string; onChange: (value: string) => void; placeholder: string; secure?: boolean; numeric?: boolean; white?: boolean; hint?: string; caption?: string }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -26,17 +36,25 @@ function Heading({ title, description, center }: { title: string; description: s
 const emailValid = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 const passwordValid = (value: string) => value.length >= 8 && /[A-Z]/.test(value) && /\d/.test(value);
 
-export default function Auth({ page, navigate, onDemo, onLogin }: Props) {
+function actionErrorMessage(error: unknown): string {
+  const failure = typeof error === 'object' && error !== null ? error as { kind?: string; status?: number } : {};
+  if (failure.kind === 'network' || failure.kind === 'timeout') return 'Không kết nối được máy chủ. Hãy kiểm tra Wi-Fi rồi thử lại.';
+  if (failure.kind === 'configuration') return 'Ứng dụng chưa được cấu hình địa chỉ API phù hợp.';
+  if (failure.status === 429) return 'Bạn thao tác quá nhanh. Hãy đợi một lúc rồi thử lại.';
+  return 'Không thể hoàn tất yêu cầu. Hãy kiểm tra thông tin và thử lại.';
+}
+
+export default function Auth({ page, navigate, onDemo, onLogin, onRegister, onResendVerification, onRequestPasswordReset, onResetPassword, resetToken }: Props) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [code, setCode] = useState('');
   const [resendIn, setResendIn] = useState(0);
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
   const [remember, setRemember] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
+  const [working, setWorking] = useState(false);
   useEffect(() => {
     if (page !== 'verify' || resendIn <= 0) return;
     const timer = setTimeout(() => setResendIn(value => Math.max(0, value - 1)), 1000);
@@ -44,12 +62,22 @@ export default function Auth({ page, navigate, onDemo, onLogin }: Props) {
   }, [page, resendIn]);
   const go = (next: AuthPage | 'choose-role' | 'welcome') => { setError(''); navigate(next); };
   const demo = () => Alert.alert('Chưa kết nối', 'Chức năng này chưa kết nối backend trong bản React Native.');
-  const signup = () => {
+  const signup = async () => {
     if (!name.trim() || !emailValid(email)) return setError('Vui lòng nhập họ tên và email hợp lệ.');
     if (!passwordValid(password)) return setError('Mật khẩu cần ít nhất 8 ký tự, có chữ hoa và chữ số.');
     if (password !== confirm) return setError('Mật khẩu xác nhận không trùng khớp.');
     if (!agreed) return setError('Vui lòng đồng ý với điều khoản.');
-    setPassword(''); setConfirm(''); setCode(''); setResendIn(45); go('verify');
+    if (working) return;
+    setWorking(true);
+    setError('');
+    try {
+      await onRegister(name, email, password);
+      setPassword(''); setConfirm(''); setResendIn(45); go('verify');
+    } catch (failure) {
+      setError(actionErrorMessage(failure));
+    } finally {
+      setWorking(false);
+    }
   };
   const login = async () => {
     if (!emailValid(email) || !password) return setError('Vui lòng nhập email hợp lệ và mật khẩu.');
@@ -60,36 +88,62 @@ export default function Auth({ page, navigate, onDemo, onLogin }: Props) {
     catch (error) { setError(loginErrorMessage(error)); }
     finally { setLoggingIn(false); }
   };
-  const forgot = () => {
+  const forgot = async () => {
     if (!emailValid(email)) return setError('Vui lòng nhập email hợp lệ.');
-    Alert.alert('Bản demo', 'Chưa gửi email khôi phục. Bạn có thể xem màn hình đặt lại mật khẩu.', [{ text: 'Tiếp tục', onPress: () => go('reset') }]);
+    if (working) return;
+    setWorking(true);
+    setError('');
+    try {
+      await onRequestPasswordReset(email);
+      Alert.alert('Kiểm tra email', 'Nếu địa chỉ email tồn tại, hệ thống sẽ gửi liên kết đặt lại mật khẩu.');
+    } catch (failure) {
+      setError(actionErrorMessage(failure));
+    } finally {
+      setWorking(false);
+    }
   };
-  const reset = () => {
+  const reset = async () => {
+    if (!resetToken) return setError('Hãy mở liên kết đặt lại mật khẩu trong email trước.');
     if (!passwordValid(password)) return setError('Mật khẩu cần ít nhất 8 ký tự, có chữ hoa và chữ số.');
     if (password !== confirm) return setError('Mật khẩu xác nhận không trùng khớp.');
-    setPassword(''); setConfirm(''); Alert.alert('Bản demo', 'Mật khẩu chưa được thay đổi trên máy chủ.', [{ text: 'Đăng nhập', onPress: () => go('login') }]);
-  };
-  const verify = () => {
-    if (code.length !== 6) return setError('Nhập đủ 6 chữ số để tiếp tục.');
+    if (working) return;
+    setWorking(true);
     setError('');
-    Alert.alert('Bản demo', 'Mã chưa được gửi hoặc xác minh qua email. Tiếp tục đến màn hình đăng nhập.', [{ text: 'Tiếp tục', onPress: () => go('login') }]);
+    try {
+      await onResetPassword(resetToken, password);
+      setPassword(''); setConfirm('');
+      Alert.alert('Đã cập nhật mật khẩu', 'Bạn có thể đăng nhập bằng mật khẩu mới.', [{ text: 'Đăng nhập', onPress: () => go('login') }]);
+    } catch (failure) {
+      setError(actionErrorMessage(failure));
+    } finally {
+      setWorking(false);
+    }
   };
-  const resend = () => {
+  const resend = async () => {
     if (resendIn > 0) return;
-    setCode('');
-    setResendIn(45);
-    Alert.alert('Bản demo', 'Không gửi mã xác thực thật trong phiên này.');
+    if (working) return;
+    setWorking(true);
+    setError('');
+    try {
+      await onResendVerification(email);
+      setResendIn(45);
+      Alert.alert('Kiểm tra email', 'Nếu tài khoản cần xác minh, hệ thống sẽ gửi liên kết mới.');
+    } catch (failure) {
+      setError(actionErrorMessage(failure));
+    } finally {
+      setWorking(false);
+    }
   };
   const back = page === 'signup' ? 'choose-role' : page === 'verify' ? 'signup' : page === 'forgot' ? 'login' : page === 'reset' ? 'forgot' : 'welcome';
   return <SafeAreaView style={s.safe}><KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
-    {page !== 'login' && <View style={s.top}><Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={() => go(back)} style={s.back}><ExpoImage source={{ uri: authIcons['auth-back'] }} style={s.backIcon} /></Pressable><Text style={[s.tag, page === 'signup' && s.stepTag]}>{page === 'signup' ? 'Bước 1/2' : page === 'forgot' ? 'Khôi phục · demo' : page === 'reset' ? 'Đặt lại · demo' : 'Email chưa xác minh'}</Text></View>}
-    {page === 'signup' && <><View style={s.progress}><View style={s.progressBar} /></View><View style={s.campus}><Image source={require('./assets/figma-campus.png')} style={s.campusImage}/><View style={s.flex}><Text style={s.campusTag}>EMAIL TRƯỜNG</Text><Text style={s.small}>Ảnh minh họa · email chưa được xác minh</Text></View></View><Heading title="Tạo tài khoản sinh viên" description="Nhập thông tin để xem luồng đăng ký trong bản demo. Tài khoản và email chưa được xác minh hoặc lưu lên máy chủ." />
+    {page !== 'login' && <View style={s.top}><Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={() => go(back)} style={s.back}><ExpoImage source={{ uri: authIcons['auth-back'] }} style={s.backIcon} /></Pressable><Text style={[s.tag, page === 'signup' && s.stepTag]}>{page === 'signup' ? 'Bước 1/2' : page === 'forgot' ? 'Khôi phục email' : page === 'reset' ? 'Đặt lại mật khẩu' : 'Email chưa xác minh'}</Text></View>}
+    {page === 'signup' && <><View style={s.progress}><View style={s.progressBar} /></View><View style={s.campus}><Image source={require('./assets/figma-campus.png')} style={s.campusImage}/><View style={s.flex}><Text style={s.campusTag}>EMAIL TRƯỜNG</Text><Text style={s.small}>Ảnh minh họa · xác minh qua email</Text></View></View><Heading title="Tạo tài khoản sinh viên" description="Nhập thông tin để tạo tài khoản. Sau đó, mở liên kết xác minh được gửi tới email của bạn." />
       <Input label="Họ và tên" value={name} onChange={setName} placeholder="Nguyễn Văn An" white hint="Bắt buộc" /><Input label="Email trường (.edu.vn)" value={email} onChange={setEmail} placeholder="an.nguyen@hcmut.edu.vn" white hint="Email dùng trong demo" caption="Bản demo chỉ kiểm tra cú pháp email, không xác minh trường học." /><Input label="Mật khẩu" value={password} onChange={setPassword} placeholder="Tối thiểu 8 ký tự" secure white caption="Tối thiểu 8 ký tự, bao gồm chữ hoa và số" /><Input label="Xác nhận mật khẩu" value={confirm} onChange={setConfirm} placeholder="Nhập lại mật khẩu" secure white />
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={s.checkRow}><View style={[s.checkBox, agreed && s.checkBoxActive]}>{agreed && <Text style={s.checkMark}>✓</Text>}</View><Text style={[s.small, s.flex]}>Tôi đồng ý với <Text style={s.inlineLink}>Điều khoản dịch vụ</Text> và <Text style={s.inlineLink}>Chính sách quyền riêng tư dữ liệu CV</Text></Text></Pressable>{!!error && <Text style={s.error}>{error}</Text>}<Button title="Tạo tài khoản" onPress={signup} /><Text style={s.demo}>Bản demo: chưa tạo tài khoản hoặc gửi email thật.</Text><Text style={s.separator}>────────  Hoặc đăng ký bằng  ────────</Text><SocialButtons onPress={demo} white /><View style={s.commitment}><View style={s.commitmentIcon}><ExpoImage source={require('./assets/figma-icons/auth-sdg-trend.svg')} style={{width:16.667,height:10}} /></View><View style={s.flex}><Text style={s.commitmentTitle}>SDG 8 · NGUYÊN TẮC THAM KHẢO</Text><Text style={s.small}>Không phải xác nhận quyền lợi hay việc làm.</Text></View></View><Text style={s.bottom}>Đã có tài khoản?  <Text style={s.link} onPress={() => go('login')}>Đăng nhập ngay</Text></Text></>}
-    {page === 'verify' && <><HeroIcon icon={authIcons['auth-mail']} /><Heading center title="Xác thực email của bạn" description="Nhập mã 6 chữ số để xem bước tiếp theo trong luồng đăng ký demo." /><Text style={s.emailPill}>{email || 'email của bạn'}</Text><View style={s.codeArea}><View style={s.codeBoxes} pointerEvents="none">{Array.from({ length: 6 }, (_, index) => <View key={index} style={[s.codeBox, index === code.length && s.codeBoxCurrent]}><Text style={[s.codeDigit, !code[index] && s.codePlaceholder]}>{code[index] || '•'}</Text></View>)}</View><TextInput accessibilityLabel="Mã xác thực demo gồm 6 chữ số" value={code} onChangeText={value => setCode(value.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} caretHidden style={s.codeInput} /></View><View style={z.resendRow}><Text style={s.small}>◷ Gửi lại mã sau 00:{String(resendIn).padStart(2, '0')}</Text><Pressable accessibilityRole="button" disabled={resendIn > 0} onPress={resend}><Text style={[s.link, resendIn > 0 && z.disabledLink]}>Gửi lại</Text></Pressable></View><Text style={s.demo}>Bản demo: không gửi hoặc xác minh mã thật.</Text><View style={s.verifyTip}><Text style={s.tipTitle}>Mẹo kiểm tra hộp thư</Text><Text style={s.small}>Mã xác thực không được gửi trong bản demo này.</Text></View><View style={s.verifyProfile}><View style={s.profileBadge}><ExpoImage source={require('./assets/figma-icons/auth-profile-badge.svg')} style={{width:16.5,height:15.75}} /></View><View style={s.flex}><Text style={s.profileTitle}>Hồ sơ sinh viên</Text><Text style={s.small}>Chưa xác minh · dữ liệu trong phiên</Text></View><Text style={s.campusTag}>DEMO</Text></View>{!!error && <Text style={s.error}>{error}</Text>}<Button title="Tiếp tục demo" onPress={verify} /><Text style={[s.bottom,s.link]} onPress={() => go('signup')}>Đổi địa chỉ email khác</Text></>}
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={s.checkRow}><View style={[s.checkBox, agreed && s.checkBoxActive]}>{agreed && <Text style={s.checkMark}>✓</Text>}</View><Text style={[s.small, s.flex]}>Tôi đồng ý với <Text style={s.inlineLink}>Điều khoản dịch vụ</Text> và <Text style={s.inlineLink}>Chính sách quyền riêng tư dữ liệu CV</Text></Text></Pressable>{!!error && <Text style={s.error}>{error}</Text>}<Button title="Tạo tài khoản" onPress={signup} /><Text style={s.demo}>Sau khi tạo tài khoản, hãy xác minh qua liên kết nhận được trong email.</Text><Text style={s.separator}>────────  Hoặc đăng ký bằng  ────────</Text><SocialButtons onPress={demo} white /><View style={s.commitment}><View style={s.commitmentIcon}><ExpoImage source={require('./assets/figma-icons/auth-sdg-trend.svg')} style={{width:16.667,height:10}} /></View><View style={s.flex}><Text style={s.commitmentTitle}>SDG 8 · NGUYÊN TẮC THAM KHẢO</Text><Text style={s.small}>Không phải xác nhận quyền lợi hay việc làm.</Text></View></View><Text style={s.bottom}>Đã có tài khoản?  <Text style={s.link} onPress={() => go('login')}>Đăng nhập ngay</Text></Text></>}
+    {page === 'verify' && <><HeroIcon icon={authIcons['auth-mail']} /><Heading center title="Xác thực email của bạn" description="Mở liên kết xác minh trong email. Ứng dụng sẽ xử lý token bảo mật từ liên kết." /><Text style={s.emailPill}>{email || 'email của bạn'}</Text><View style={s.verifyTip}><Text style={s.tipTitle}>Kiểm tra hộp thư</Text><Text style={s.small}>Mở email xác minh trên điện thoại rồi chạm vào liên kết. Không chia sẻ liên kết này với người khác.</Text></View><View style={z.resendRow}><Text style={s.small}>◷ Gửi lại sau 00:{String(resendIn).padStart(2, '0')}</Text><Pressable accessibilityRole="button" disabled={resendIn > 0 || working} onPress={resend}><Text style={[s.link, (resendIn > 0 || working) && z.disabledLink]}>Gửi lại liên kết</Text></Pressable></View><View style={s.verifyProfile}><View style={s.profileBadge}><ExpoImage source={require('./assets/figma-icons/auth-profile-badge.svg')} style={{width:16.5,height:15.75}} /></View><View style={s.flex}><Text style={s.profileTitle}>Hồ sơ sinh viên</Text><Text style={s.small}>Chờ xác minh qua email</Text></View><Text style={s.campusTag}>EMAIL</Text></View>{!!error && <Text style={s.error}>{error}</Text>}<Button title="Quay lại đăng nhập" onPress={() => go('login')} /><Text style={[s.bottom,s.link]} onPress={() => go('signup')}>Đổi địa chỉ email khác</Text></>}
     {page === 'login' && <><Image source={require('./assets/figma-logo.png')} style={s.logo}/><Text style={s.brand}>CAREERMATCH AI ● <Text style={s.brandRole}>Sinh Viên</Text></Text><Heading center title="Chào mừng trở lại! 👋" description="Đăng nhập để tiếp tục theo dõi tiến độ ứng tuyển và cơ hội việc làm." /><View style={s.panel}><Input label="Email sinh viên" value={email} onChange={setEmail} placeholder="an.nguyen@hcmut.edu.vn" /><Input label="Mật khẩu" value={password} onChange={setPassword} placeholder="Mật khẩu" secure /><View style={s.row}><Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => setRemember(!remember)} style={s.rememberRow}><View style={[s.checkBox, remember && s.checkBoxActive]}>{remember && <Text style={s.checkMark}>✓</Text>}</View><Text style={s.small}>Ghi nhớ</Text></Pressable><Text style={s.link} onPress={() => go('forgot')}>Quên mật khẩu?</Text></View>{!!error && <Text style={s.error}>{error}</Text>}<Button title="Đăng nhập" onPress={login} /><Text style={s.demo}>Đăng nhập bằng tài khoản Web; dữ liệu các màn hình khác có thể còn là demo.</Text><Text style={s.separator}>──────  HOẶC TIẾP TỤC VỚI  ──────</Text><SocialButtons onPress={demo} /></View><Text style={s.bottom}>Chưa có tài khoản?  <Text style={s.link} onPress={() => go('signup')}>Đăng ký ngay</Text></Text><Text style={s.sdg}>UN SDG 8: Việc làm bền vững & Tăng trưởng kinh tế</Text></>}
-    {page === 'forgot' && <><HeroIcon icon={authIcons['auth-recover']} /><Heading center title="Quên mật khẩu?" description="Đừng lo lắng! Nhập địa chỉ email trường của bạn để xem bước khôi phục." /><View style={s.panel}><Input label="Email đã đăng ký" value={email} onChange={setEmail} placeholder="ví dụ: an.nguyen@hcmut.edu.vn" hint="Edu Mail" /><View style={s.recoveryInfo}><Text style={s.small}>Liên kết đặt lại có hiệu lực trong vòng 15 phút khi dịch vụ được kết nối.</Text></View>{!!error && <Text style={s.error}>{error}</Text>}<Button title="Gửi liên kết khôi phục" onPress={forgot} /></View><Text style={[s.bottom,s.link]} onPress={() => go('login')}>← Quay lại Đăng nhập</Text><Text style={s.footerNote}>Giao diện khôi phục mật khẩu minh họa</Text></>}
-    {page === 'reset' && <><View style={s.resetHero}><HeroIcon icon={authIcons['auth-reset']} /><Heading center title="Thiết lập mật khẩu mới" description="Nhập mật khẩu đáp ứng quy tắc bên dưới. Đây là bước minh họa và chưa cập nhật tài khoản trên máy chủ." /></View><View style={s.panel}><Input label="Mật khẩu mới" value={password} onChange={setPassword} placeholder="Nhập mật khẩu mới" secure /><View style={s.strengthPanel}><View style={s.fieldHeading}><Text style={s.strengthTitle}>ĐỘ MẠNH MẬT KHẨU</Text><Text style={s.strengthTitle}>{passwordValid(password) ? 'Mạnh' : password ? 'Chưa đạt' : 'Chưa nhập'}</Text></View><View style={s.strengthTrack}>{[password.length >= 8, /[A-Z]/.test(password), /\d/.test(password)].map((met, index) => <View key={index} style={[s.strengthBar, met && s.strengthBarActive]} />)}</View><Text style={s.small}>Tối thiểu 8 ký tự, có chữ hoa và chữ số.</Text></View><Text style={s.rulesTitle}>Quy chuẩn mật khẩu</Text>{[[password.length >= 8, 'Tối thiểu 8 ký tự'], [/[A-Z]/.test(password), 'Chứa ít nhất một chữ hoa'], [/\d/.test(password), 'Chứa ít nhất một chữ số']].map(([met, label]) => <View key={String(label)} style={s.ruleRow}><View style={[s.ruleIcon, !!met && s.ruleIconActive]}><Text style={s.ruleCheck}>{met ? '✓' : '•'}</Text></View><Text style={s.ruleText}>{label}</Text></View>)}<Input label="Xác nhận mật khẩu mới" value={confirm} onChange={setConfirm} placeholder="Nhập lại mật khẩu mới" secure />{ !!error && <Text style={s.error}>{error}</Text>}<Button title="Cập nhật mật khẩu" onPress={reset} /></View><Text style={s.footerNote}>Giao diện demo · mật khẩu không được lưu</Text></>}
+    {page === 'forgot' && <><HeroIcon icon={authIcons['auth-recover']} /><Heading center title="Quên mật khẩu?" description="Nhập email để nhận liên kết đặt lại mật khẩu nếu tài khoản tồn tại." /><View style={s.panel}><Input label="Email đã đăng ký" value={email} onChange={setEmail} placeholder="ví dụ: an.nguyen@hcmut.edu.vn" hint="Edu Mail" /><View style={s.recoveryInfo}><Text style={s.small}>Liên kết đặt lại có hiệu lực trong vòng 15 phút.</Text></View>{!!error && <Text style={s.error}>{error}</Text>}<Button title="Gửi liên kết khôi phục" onPress={forgot} /></View><Text style={[s.bottom,s.link]} onPress={() => go('login')}>← Quay lại Đăng nhập</Text><Text style={s.footerNote}>Nếu email tồn tại, hệ thống sẽ gửi liên kết an toàn.</Text></>}
+    {page === 'reset' && <><View style={s.resetHero}><HeroIcon icon={authIcons['auth-reset']} /><Heading center title="Thiết lập mật khẩu mới" description="Nhập mật khẩu đáp ứng quy tắc bên dưới để cập nhật tài khoản." /></View><View style={s.panel}><Input label="Mật khẩu mới" value={password} onChange={setPassword} placeholder="Nhập mật khẩu mới" secure /><View style={s.strengthPanel}><View style={s.fieldHeading}><Text style={s.strengthTitle}>ĐỘ MẠNH MẬT KHẨU</Text><Text style={s.strengthTitle}>{passwordValid(password) ? 'Mạnh' : password ? 'Chưa đạt' : 'Chưa nhập'}</Text></View><View style={s.strengthTrack}>{[password.length >= 8, /[A-Z]/.test(password), /\d/.test(password)].map((met, index) => <View key={index} style={[s.strengthBar, met && s.strengthBarActive]} />)}</View><Text style={s.small}>Tối thiểu 8 ký tự, có chữ hoa và chữ số.</Text></View><Text style={s.rulesTitle}>Quy chuẩn mật khẩu</Text>{[[password.length >= 8, 'Tối thiểu 8 ký tự'], [/[A-Z]/.test(password), 'Chứa ít nhất một chữ hoa'], [/\d/.test(password), 'Chứa ít nhất một chữ số']].map(([met, label]) => <View key={String(label)} style={s.ruleRow}><View style={[s.ruleIcon, !!met && s.ruleIconActive]}><Text style={s.ruleCheck}>{met ? '✓' : '•'}</Text></View><Text style={s.ruleText}>{label}</Text></View>)}<Input label="Xác nhận mật khẩu mới" value={confirm} onChange={setConfirm} placeholder="Nhập lại mật khẩu mới" secure />{ !!error && <Text style={s.error}>{error}</Text>}<Button title="Cập nhật mật khẩu" onPress={reset} /></View><Text style={s.footerNote}>Mật khẩu chỉ được gửi bảo mật tới API và không lưu trên thiết bị.</Text></>}
     {page === 'login' && <Text style={[s.bottom,s.link]} onPress={onDemo}>Xem trang chủ sinh viên (demo)</Text>}
   </ScrollView></KeyboardAvoidingView></SafeAreaView>;
 }
