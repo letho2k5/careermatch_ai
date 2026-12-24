@@ -28,6 +28,20 @@ test('handles empty responses and timeouts', async () => {
   await assert.rejects(delayed.request('/health', { timeoutMs: 1 }), error => error.kind === 'timeout');
 });
 
+test('multipart requests preserve the platform boundary and bearer authorization', async () => {
+  let call;
+  const client = createApiClient('https://example.invalid/api/v1', async (...args) => {
+    call = args;
+    return new Response('{"id":"cv-id"}', { status: 201 });
+  });
+  const body = new FormData();
+  body.append('file', new Blob(['test bytes'], { type: 'application/pdf' }), 'resume.pdf');
+  assert.deepEqual(await client.request('/students/me/cvs', { method: 'POST', accessToken: 'token', body }), { id: 'cv-id' });
+  assert.equal(call[1].headers.Authorization, 'Bearer token');
+  assert.equal(call[1].headers['Content-Type'], undefined);
+  assert.equal(call[1].body, body);
+});
+
 test('private LAN HTTP requires an explicit development opt-in', async () => {
   const previous = process.env.EXPO_PUBLIC_ALLOW_INSECURE_HTTP;
   const transport = async () => new Response('{"ok":true}');

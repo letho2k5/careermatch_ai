@@ -43,12 +43,13 @@ export function createApiClient(baseUrl: string | undefined, transport: typeof f
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 15000);
       try {
+        const multipart = options.body !== undefined && typeof FormData !== 'undefined' && options.body instanceof FormData;
         const headers: Record<string, string> = { Accept: 'application/json' };
-        if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+        if (options.body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
         if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
         const response = await transport(base + path, {
           method: options.method ?? 'GET', headers,
-          body: options.body === undefined ? undefined : JSON.stringify(options.body),
+          body: options.body === undefined ? undefined : multipart ? options.body as FormData : JSON.stringify(options.body),
           signal: controller.signal,
         });
         const text = await response.text();
