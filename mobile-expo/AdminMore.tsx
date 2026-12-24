@@ -13,7 +13,13 @@ function Card({ children }: { children: React.ReactNode }) { return <View style=
 function Button({ title, onPress, secondary = false }: { title: string; onPress: () => void; secondary?: boolean }) { return <Pressable onPress={onPress} style={[s.button, secondary && s.secondary]}><Text style={[s.buttonText, secondary && s.secondaryText]}>{title}</Text></Pressable>; }
 function Header({ title, back }: { title: string; back: () => void }) { return <View style={s.header}><Pressable onPress={back}><Text style={s.back}>‹</Text></Pressable><Image source={require('./assets/figma-icons/admin-logo.png')} style={{ width: 82, height: 28 }} contentFit="contain" /><View style={s.flex}><Text style={s.caption}>ADMIN CONSOLE</Text><Text style={s.headerTitle}>{title}</Text></View><Text style={s.icon}>◉</Text></View>; }
 const unsupported = () => Alert.alert('Chưa hỗ trợ', 'Chức năng này chưa được kết nối backend.');
-export default function AdminMore({ page, navigate, userFlags, setUserFlags }: { page: AdminMorePage; navigate: (page: Target) => void; userFlags: Record<string, DemoUserFlags>; setUserFlags: React.Dispatch<React.SetStateAction<Record<string, DemoUserFlags>>> }) {
+export default function AdminMore({ page, navigate, userFlags, setUserFlags, reportStates, setReportStates, read, setRead, settings, setSettings }: {
+  page: AdminMorePage; navigate: (page: Target) => void;
+  userFlags: Record<string, DemoUserFlags>; setUserFlags: React.Dispatch<React.SetStateAction<Record<string, DemoUserFlags>>>;
+  reportStates: Record<string, string>; setReportStates: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  read: string[]; setRead: React.Dispatch<React.SetStateAction<string[]>>;
+  settings: string[]; setSettings: React.Dispatch<React.SetStateAction<string[]>>;
+}) {
   const [selectedUser, setSelectedUser] = useState('');
   const [selectedReport, setSelectedReport] = useState('');
   const [search, setSearch] = useState('');
@@ -21,10 +27,7 @@ export default function AdminMore({ page, navigate, userFlags, setUserFlags }: {
   const [reportFilter, setReportFilter] = useState('Tất cả');
   const [reportAction, setReportAction] = useState('Đánh dấu đang xử lý');
   const [reportNote, setReportNote] = useState('');
-  const [reportStates, setReportStates] = useState<Record<string, string>>({});
-  const [read, setRead] = useState<string[]>([]);
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const [settings, setSettings] = useState<string[]>([]);
   const user = users.find(v => v.id === selectedUser);
   const flags = userFlags[selectedUser] ?? emptyDemoUserFlags;
   const updateUser = (action: DemoUserAction) => {
