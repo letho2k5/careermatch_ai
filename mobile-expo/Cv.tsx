@@ -6,12 +6,13 @@ import Text from './theme/FigmaText';
 import { cvUploadIcon } from './theme/cvIcons';
 import { api, ApiError } from './api/client';
 import { createCvsApi, isCvPending, type CvAnalysis, type CvRecord } from './api/cvs';
+import { createCvActionGate, createCvConfirmation, runCvSubmission } from './api/cvFlow';
 import { session } from './api/runtime';
 
 export type CvPage = 'cv-upload' | 'cv-progress' | 'cv-result' | 'cv-skills';
 type Props = { page: CvPage; navigate: (page: CvPage | 'experience' | 'student-home') => void; onBack: () => void; skills: string[]; setSkills: React.Dispatch<React.SetStateAction<string[]>>; onSaveSkills: (names: string[]) => Promise<unknown> };
 type FileInfo = { name: string; size: number; uri?: string; mimeType: string };
-function Action({ title, onPress, secondary }: { title: string; onPress: () => void; secondary?: boolean }) { return <Pressable accessibilityRole="button" onPress={onPress} style={[s.button,secondary&&s.buttonBlue]}><Text style={s.buttonText}>{title}</Text></Pressable>; }
+function Action({ title, onPress, secondary, disabled }: { title: string; onPress: () => void; secondary?: boolean; disabled?: boolean }) { return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{disabled:!!disabled}} onPress={onPress} style={[s.button,secondary&&s.buttonBlue]}><Text style={s.buttonText}>{title}</Text></Pressable>; }
 function Card({ children }: { children: React.ReactNode }) { return <View style={s.card}>{children}</View>; }
 function ScreenTitle({ title, onBack }: { title: string; onBack: () => void }) { return <View style={s.titleRow}><Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack} style={s.backButton}><Text style={s.back}>‹</Text></Pressable><Text style={[s.heading,s.titleCenter]}>{title}</Text><View style={s.titleSpacer}/></View>; }
 function UploadGraphic() { return <View style={s.uploadCircle}><ExpoImage source={{uri:cvUploadIcon}} style={s.uploadGraphic} contentFit="contain" /></View>; }
@@ -26,7 +27,13 @@ export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSk
   const [input, setInput] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const navigateRef = useRef(navigate);
+  const actionGate = useRef(createCvActionGate());
   navigateRef.current = navigate;
+  useEffect(() => {
+    const gate = createCvActionGate();
+    actionGate.current = gate;
+    return () => gate.dispose();
+  }, []);
   const cvApi = createCvsApi(api);
   const withStudentToken = async <T,>(operation: (token: string) => Promise<T>): Promise<T> => {
     let auth = session.current();
@@ -67,11 +74,12 @@ export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSk
     return () => { active = false; };
   }, [page, selectedCv?.id, analysis?.id]);
   const pick = async () => {
-    if (busy) return;
+    const gate = actionGate.current;
+    if (!gate.begin()) return;
     setBusy(true);
     try {
       const result = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], multiple: false, copyToCacheDirectory: true });
-      if (result.canceled) return;
+      if (!gate.isActive() || result.canceled) return;
       const selected = result.assets?.[0];
       if (!selected || !selected.name?.trim()) { Alert.alert('Không chọn được tệp', 'Tệp không có tên hợp lệ.'); return; }
       const name = selected.name.trim();
@@ -80,39 +88,49 @@ export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSk
       if (selected.size <= 0 || selected.size > 10 * 1024 * 1024) { Alert.alert('Dung lượng không hợp lệ', 'Tệp phải có dữ liệu và không vượt quá 10 MiB.'); return; }
       const mimeType = selected.mimeType || (/\.pdf$/i.test(name) ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       setSelectedCv(null);setFile({ name, size: selected.size, uri: selected.uri, mimeType });setApiError('');
-    } catch (_) { Alert.alert('Không thể chọn tệp', 'Vui lòng thử lại.'); }
-    finally { setBusy(false); }
+    } catch (_) { if (gate.isActive()) Alert.alert('Không thể chọn tệp', 'Vui lòng thử lại.'); }
+    finally { gate.release(); if (gate.isActive()) setBusy(false); }
   };
   const addSkill = () => { const value=input.trim(); if (!value) return; if (!skills.some(x=>x.toLowerCase()===value.toLowerCase())) setSkills(old=>[...old,value]); setInput(''); setConfirmed(false); };
-  const submitCv = (consentToExternalProcessing: boolean) => {
-    if (!selectedCv && !file) { Alert.alert('Chưa chọn CV', 'Chọn tệp hoặc chọn một CV đã có trên tài khoản.'); return; }
-    setBusy(true);setApiError('');
-    void (async()=>{
-      let currentCv=selectedCv;
-      if(!currentCv) {
-        if(!file?.uri) throw new Error('Không thể đọc tệp đã chọn. Hãy chọn lại tệp.');
-        const created=await withStudentToken(token=>cvApi.upload(token,file.uri!,file.name,file.mimeType));
-        currentCv={...created,latestAnalysis:null};
-        setSelectedCv(currentCv);setCvs(old=>[currentCv!,...old]);
-      }
-      if(!consentToExternalProcessing) {
-        Alert.alert('CV đã tải lên', 'CV được lưu trong tài khoản Web. Bạn chưa đồng ý xử lý bằng AI bên ngoài nên chưa chạy phân tích.');
-        return;
-      }
-      const queued=await withStudentToken(token=>cvApi.startAnalysis(token,currentCv!.id,true));
-      setAnalysis(queued);navigate('cv-progress');
-    })().catch(error=>Alert.alert('Không thể hoàn tất yêu cầu',error instanceof Error?error.message:'Kiểm tra kết nối. Nếu upload bị timeout, hãy tải lại danh sách CV trước khi gửi lại.'))
-      .finally(()=>setBusy(false));
+  const submitCv = (consentToExternalProcessing: boolean, gate: ReturnType<typeof createCvActionGate>) => {
+    if (!gate.isActive()) { gate.release(); return; }
+    setApiError('');
+    void runCvSubmission({
+      selectedCv,
+      consent: consentToExternalProcessing,
+      isActive: gate.isActive,
+      upload: () => {
+        if (!file?.uri) throw new Error('Không thể đọc tệp đã chọn. Hãy chọn lại tệp.');
+        return withStudentToken(token=>cvApi.upload(token,file.uri!,file.name,file.mimeType));
+      },
+      startAnalysis: id => withStudentToken(token=>cvApi.startAnalysis(token,id,true)),
+      onUploaded: currentCv => { setSelectedCv(currentCv);setCvs(old=>[currentCv,...old]); },
+      onStored: () => Alert.alert('CV đã tải lên', 'CV được lưu trong tài khoản Web. Bạn chưa đồng ý xử lý bằng AI bên ngoài nên chưa chạy phân tích.'),
+      onAnalysis: queued => { setAnalysis(queued);navigateRef.current('cv-progress'); },
+    }).catch(error=>{
+      if (!gate.isActive()) return;
+      const message = error instanceof Error ? error.message : 'Kiểm tra kết nối.';
+      Alert.alert('Không thể hoàn tất yêu cầu', selectedCv ? message : `${message}\n\nNếu quá trình tải đã được gửi, hãy kiểm tra lại danh sách CV trên Web trước khi thử lại để tránh tải trùng.`);
+    }).finally(()=>{ gate.release(); if (gate.isActive()) setBusy(false); });
   };
-  const startFlow = () => Alert.alert(
+  const startFlow = () => {
+    const gate = actionGate.current;
+    if (!gate.begin()) return;
+    if (!selectedCv && !file) { gate.release(); Alert.alert('Chưa chọn CV', 'Chọn tệp hoặc chọn một CV đã có trên tài khoản.'); return; }
+    setBusy(true);
+    const cancel = () => { gate.release(); if (gate.isActive()) setBusy(false); };
+    const confirmation = createCvConfirmation(consent => submitCv(consent, gate), cancel);
+    Alert.alert(
     'Tải CV lên CareerMatch Web',
     'Bạn có thể chỉ lưu CV, hoặc đồng ý gửi nội dung CV cho dịch vụ AI bên ngoài để phân tích. Chỉ chọn phân tích nếu bạn đồng ý.',
     [
-      { text: 'Hủy', style: 'cancel' },
-      { text: 'Chỉ tải lên', onPress: () => submitCv(false) },
-      { text: 'Đồng ý & phân tích', onPress: () => submitCv(true) },
+      { text: 'Hủy', style: 'cancel', onPress: confirmation.cancel },
+      { text: 'Chỉ tải lên', onPress: () => confirmation.confirm(false) },
+      { text: 'Đồng ý & phân tích', onPress: () => confirmation.confirm(true) },
     ],
-  );
+      { cancelable: true, onDismiss: confirmation.cancel },
+    );
+  };
 
   if (page === 'cv-upload') return <>
     <ScreenTitle title="Tải lên CV / Resume" onBack={onBack}/>
@@ -125,7 +143,7 @@ export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSk
       <UploadGraphic/>
       <Text style={[s.uploadTitle,s.center]}>Chạm để chọn tệp</Text>
       <Text style={[s.small,s.center]}>PDF hoặc DOCX • Tối đa 10 MiB</Text>
-      <Action secondary title={busy?'Đang mở bộ chọn…':'Chọn tệp từ thiết bị'} onPress={pick}/>
+      <Action secondary disabled={busy} title={busy?'Đang xử lý…':'Chọn tệp từ thiết bị'} onPress={pick}/>
       <View style={s.uploadHints}><Text style={s.small}>Lưu trong tài khoản Web</Text><Text style={s.small}>•</Text><Text style={s.small}>AI chạy sau khi bạn đồng ý</Text></View>
     </View>
     <View style={s.dividerRow}><View style={s.divider}/><Text style={s.overline}>HOẶC</Text><View style={s.divider}/></View>
@@ -138,12 +156,12 @@ export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSk
     <View style={s.fileCard}>
       <View style={s.fileIcon}><Text style={s.fileIconText}>CV</Text></View>
       <View style={s.stepCopy}>{file?<><Text numberOfLines={1} style={s.label}>{file.name}</Text><Text style={s.small}>{(file.size/1024/1024).toFixed(2)} MB • Hợp lệ</Text></>:<><Text style={s.label}>Chưa chọn tệp</Text><Text style={s.small}>Chọn CV từ thiết bị của bạn</Text></>}</View>
-      {file&&<Pressable accessibilityRole="button" accessibilityLabel="Xóa tệp đã chọn" onPress={()=>{setFile(null);setSelectedCv(null);}} style={s.removeFile}><Text style={s.removeFileText}>×</Text></Pressable>}
+      {file&&<Pressable accessibilityRole="button" accessibilityLabel="Xóa tệp đã chọn" disabled={busy} onPress={()=>{if(actionGate.current.isBusy())return;setFile(null);setSelectedCv(null);}} style={s.removeFile}><Text style={s.removeFileText}>×</Text></Pressable>}
     </View>
     {apiError&&<View style={s.infoBlue}><Text style={s.small}>{apiError}</Text><Text accessibilityRole="button" onPress={()=>setApiError('')} style={s.link}>Đóng</Text></View>}
     <View style={s.sectionHeading}><Text style={s.overline}>CV TRONG TÀI KHOẢN</Text><Text style={s.validText}>{cvs.length} tệp</Text></View>
-    {cvs.length?cvs.map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityState={{selected:selectedCv?.id===item.id}} onPress={()=>{setSelectedCv(item);setFile({name:item.originalName,size:item.sizeBytes,mimeType:item.mimeType});setAnalysis(null);}} style={s.fileCard}><View style={s.fileIcon}><Text style={s.fileIconText}>CV</Text></View><View style={s.stepCopy}><Text numberOfLines={1} style={s.label}>{item.originalName}</Text><Text style={s.small}>{(item.sizeBytes/1024/1024).toFixed(2)} MB · {item.latestAnalysis?.status??'Chưa phân tích'}</Text></View></Pressable>):<Text style={s.small}>Chưa có CV lưu trong tài khoản Web.</Text>}
-    <Action title={busy?'Đang gửi yêu cầu…':selectedCv?'Phân tích CV đã chọn':'Tải CV lên & tiếp tục'} onPress={startFlow}/>
+    {cvs.length?cvs.map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityState={{selected:selectedCv?.id===item.id,disabled:busy}} disabled={busy} onPress={()=>{if(actionGate.current.isBusy())return;setSelectedCv(item);setFile({name:item.originalName,size:item.sizeBytes,mimeType:item.mimeType});setAnalysis(null);}} style={s.fileCard}><View style={s.fileIcon}><Text style={s.fileIconText}>CV</Text></View><View style={s.stepCopy}><Text numberOfLines={1} style={s.label}>{item.originalName}</Text><Text style={s.small}>{(item.sizeBytes/1024/1024).toFixed(2)} MB · {item.latestAnalysis?.status??'Chưa phân tích'}</Text></View></Pressable>):<Text style={s.small}>Chưa có CV lưu trong tài khoản Web.</Text>}
+    <Action disabled={busy} title={busy?'Đang gửi yêu cầu…':selectedCv?'Phân tích CV đã chọn':'Tải CV lên & tiếp tục'} onPress={startFlow}/>
     <Card><View style={s.sectionHeading}><Text style={s.title}>Gợi ý tối ưu hóa CV</Text><Text style={s.link}>Thông tin</Text></View>
       <Text style={s.small}>•  Điền thông tin học vấn, dự án và kỹ năng rõ ràng để hồ sơ dễ đọc.</Text>
       <Text style={s.small}>•  Kết quả chỉ xuất hiện sau khi CareerMatch Web hoàn tất xử lý CV.</Text></Card>
