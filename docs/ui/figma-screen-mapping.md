@@ -19,9 +19,9 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | Page 1 | ST-11 - Student Home First Visit | `12:997` | `mobile-expo/Student.tsx` | `student-home` | PARTIALLY IMPLEMENTED | Chưa chụp | Đã chỉnh bố cục và icon; còn cần đối chiếu runtime và header |
 | Page 1 | ST-12 - Profile Setup 1 | `12:1465` | `mobile-expo/Student.tsx` | `profile-one` | PARTIALLY IMPLEMENTED | Chưa chụp | Đã cập nhật header, tiến độ và lựa chọn; còn cần hoàn thiện bố cục |
 | Page 1 | ST-13 - Profile Setup 2 | `12:1201` | `mobile-expo/Student.tsx` | `profile-two` | PARTIALLY IMPLEMENTED | Chưa chụp | Đã cập nhật header, tiến độ và lựa chọn; còn cần hoàn thiện bố cục |
-| Page 1 | ST-14 - Education Form | `12:1673` | `mobile-expo/Student.tsx` | `education` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
+| Page 1 | ST-14 - Education Form | `12:1673` | `mobile-expo/Student.tsx` | `education` | PARTIALLY IMPLEMENTED | Chưa chụp | Form được chia khu vực, giữ thông tin nhập trong phiên; chưa so sánh screenshot runtime |
 | Page 1 | ST-15 - Skills Form | `12:1877` | `mobile-expo/Student.tsx` | `skills` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout updated from Figma; demo data and runtime visual verification remain |
-| Page 1 | ST-16 - Experience Form | `12:2087` | `mobile-expo/Student.tsx` | `experience` | IN PROGRESS | Chưa chụp | Đã cập nhật font và điều hướng; còn cần hoàn thiện bố cục |
+| Page 1 | ST-16 - Experience Form | `12:2087` | `mobile-expo/Student.tsx` | `experience` | PARTIALLY IMPLEMENTED | Chưa chụp | Form có summary và vùng nhập có cấu trúc; chưa so sánh screenshot runtime |
 | Page 1 | ST-17 - Upload CV | `12:2294` | `mobile-expo/Cv.tsx` | `cv-upload` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout updated from Figma; demo data and runtime visual verification remain |
 | Page 1 | ST-18 - CV Upload Progress | `12:2483` | `mobile-expo/Cv.tsx` | `cv-progress` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout updated from Figma; demo data and runtime visual verification remain |
 | Page 1 | ST-19 - CV Analysis Result | `12:2706` | `mobile-expo/Cv.tsx` | `cv-result` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout updated from Figma; demo data and runtime visual verification remain |
@@ -35,7 +35,7 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | Page 1 | JB-07 - Job Detail | `13:4537` | `mobile-expo/Jobs.tsx` | `job-detail` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
 | Page 1 | JB-08 - Company Detail | `13:4911` | `mobile-expo/Jobs.tsx` | `company-detail` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
 | Page 1 | JB-09 - Recommended Jobs | `13:5130` | `mobile-expo/Jobs.tsx` | `jobs-recommended` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
-| Page 1 | JB-10 - Match Explanation | `13:5401` | `mobile-expo/Jobs.tsx` | `job-match` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
+| Page 1 | JB-10 - Match Explanation | `13:5401` | `mobile-expo/Jobs.tsx` | `job-match` | PARTIALLY IMPLEMENTED | Chưa chụp | Nội dung giải thích phân biệt dữ liệu mẫu và AI; chưa so sánh screenshot runtime |
 | Page 1 | JB-11 - Compare Skills | `13:5600` | `mobile-expo/Jobs.tsx` | `compare-skills` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
 | Page 1 | JB-12 - Saved Jobs | `13:5829` | `mobile-expo/Jobs.tsx` | `jobs-saved` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
 | Page 1 | JB-13 - Save Confirmation | `13:6075` | `mobile-expo/Jobs.tsx` | `save-confirmation` | IN PROGRESS | Chưa chụp | Typography and shared card spacing updated; layout and native visual verification pending |
@@ -81,7 +81,7 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | Page 1 | EM-13 - Job Detail Employer | `51:434` | `mobile-expo/EmployerJobs.tsx` | `employer-job-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | EM-14 - Edit Job | `50:2222` | `mobile-expo/EmployerJobs.tsx` | `employer-job-edit` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | EM-15 - Candidate List | `51:143` | `mobile-expo/EmployerCandidates.tsx` | `employer-candidates` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout and Figma assets revised; native visual verification and remaining fidelity pending |
-| Page 1 | EM-16 - Candidate Filters | `51:860` | `mobile-expo/EmployerCandidates.tsx` | `employer-candidate-filters` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-16 - Candidate Filters | `51:860` | `mobile-expo/EmployerCandidates.tsx` | `employer-candidate-filters` | PARTIALLY IMPLEMENTED | Chưa chụp | Kỹ năng, điểm mẫu và trường học lọc được danh sách trong phiên; chưa so sánh screenshot runtime |
 | Page 1 | EM-17 - Candidate Detail | `51:617` | `mobile-expo/EmployerCandidates.tsx` | `employer-candidate-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | EM-18 - Shortlist | `51:1610` | `mobile-expo/EmployerCandidates.tsx` | `employer-shortlist` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout and Figma assets revised; native visual verification and remaining fidelity pending |
 | Page 1 | EM-19 - Interview Invite | `51:1093` | `mobile-expo/EmployerCandidates.tsx` | `employer-interview-invite` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
@@ -97,12 +97,12 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | Page 1 | AD-09 – Phê duyệt tin tuyển dụng | `123:1516` | `mobile-expo/Admin.tsx` | `admin-job-approve` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | AD-10 – Từ chối tin tuyển dụng | `123:1652` | `mobile-expo/Admin.tsx` | `admin-job-reject` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | AD-11 – Quản lý người dùng | `123:1777` | `mobile-expo/AdminMore.tsx` | `admin-users` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout revised from Figma; demo-only behavior and native visual verification remain |
-| Page 1 | AD-12 - Chi tiết người dùng | `123:3237` | `mobile-expo/AdminMore.tsx` | `admin-user-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-12 - Chi tiết người dùng | `123:3237` | `mobile-expo/AdminMore.tsx` | `admin-user-detail` | PARTIALLY IMPLEMENTED | Chưa chụp | Thông tin mẫu được chia thành các thẻ; thao tác quản trị vẫn chưa kết nối backend |
 | Page 1 | AD-13 – Danh sách báo cáo | `123:2201` | `mobile-expo/AdminMore.tsx` | `admin-reports` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout revised from Figma; demo-only behavior and native visual verification remain |
-| Page 1 | AD-14 – Chi tiết báo cáo | `123:1996` | `mobile-expo/AdminMore.tsx` | `admin-report-detail` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-14 – Chi tiết báo cáo | `123:1996` | `mobile-expo/AdminMore.tsx` | `admin-report-detail` | PARTIALLY IMPLEMENTED | Chưa chụp | Ghi chú và lựa chọn xử lý lưu trong phiên demo; chưa so sánh screenshot runtime |
 | Page 1 | AD-15 – Danh mục kỹ năng | `123:2441` | `mobile-expo/AdminMore.tsx` | `admin-skills` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout revised from Figma; demo-only behavior and native visual verification remain |
 | Page 1 | AD-16 – Trung tâm thông báo | `123:2864` | `mobile-expo/AdminMore.tsx` | `admin-notifications` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout revised from Figma; demo-only behavior and native visual verification remain |
-| Page 1 | AD-17 – Cài đặt hệ thống | `123:2631` | `mobile-expo/AdminMore.tsx` | `admin-settings` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | AD-17 – Cài đặt hệ thống | `123:2631` | `mobile-expo/AdminMore.tsx` | `admin-settings` | PARTIALLY IMPLEMENTED | Chưa chụp | Các công tắc chỉ điều khiển trạng thái hiển thị trong phiên demo |
 | Page 1 | AD-18 – Empty State Template | `123:3025` | `mobile-expo/AdminMore.tsx` | `admin-empty` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | AD-19 – Error State Template | `123:3177` | `mobile-expo/AdminMore.tsx` | `admin-error` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | AD-20- Success State Template | `130:3497` | `mobile-expo/AdminMore.tsx` | `admin-success` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
