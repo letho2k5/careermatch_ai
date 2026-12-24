@@ -12,7 +12,7 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | Page 1 | ST-04 - Onboarding 2 | `12:142` | `mobile-expo/Onboarding.tsx` | `onboarding-two` | PARTIALLY IMPLEMENTED | Chưa chụp | Progress steps, feature chips and icon hint revised from Figma screenshot; runtime comparison remains |
 | Page 1 | ST-05 - Choose Role | `12:388` | `mobile-expo/Onboarding.tsx` | `choose-role` | PARTIALLY IMPLEMENTED | Chưa chụp | Role cards expose selected state and Figma SVG icons; runtime screenshot comparison remains |
 | Page 1 | ST-06 - Student Sign Up | `12:495` | `mobile-expo/Auth.tsx` | `signup` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout and assets revised; demo behavior and native visual verification remain |
-| Page 1 | ST-07 - Email Verification | `12:727` | `mobile-expo/Auth.tsx` | `verify` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout and assets revised; demo behavior and native visual verification remain |
+| Page 1 | ST-07 - Email Verification | `12:727` | `mobile-expo/Auth.tsx` | `verify` | PARTIALLY IMPLEMENTED | Chưa chụp | Six-digit validation and resend countdown added; email confirmation remains demo-only |
 | Page 1 | ST-08 - Student Login | `12:636` | `mobile-expo/Auth.tsx` | `login` | PARTIALLY IMPLEMENTED | Expo Web 390×844 | Layout and assets revised; demo behavior and native visual verification remain |
 | Page 1 | ST-09 - Forgot Password | `12:818` | `mobile-expo/Auth.tsx` | `forgot` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout and assets revised; demo behavior and native visual verification remain |
 | Page 1 | ST-10 - Reset Password | `12:887` | `mobile-expo/Auth.tsx` | `reset` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout and assets revised; demo behavior and native visual verification remain |
