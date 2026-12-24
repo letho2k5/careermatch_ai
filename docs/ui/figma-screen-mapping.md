@@ -68,7 +68,7 @@ Các route dưới đây là giá trị state nội bộ, không phải URL ho�
 | Page 1 | CG-18 - Interview Question | `85:9349` | `mobile-expo/CareerInterview.tsx` | `interview-question` | PARTIALLY IMPLEMENTED | Not captured | Figma and prototype reviewed; microphone and live interviewer unavailable, runtime not compared |
 | Page 1 | CG-19 - Interview Feedback | `85:9502` | `mobile-expo/CareerInterview.tsx` | `interview-feedback` | PARTIALLY IMPLEMENTED | Not captured | Figma and prototype reviewed; feedback uses local rules rather than AI, runtime not compared |
 | Page 1 | CG-20 - AI Limitations & Privacy | `85:9727` | `mobile-expo/CareerInterview.tsx` | `career-privacy` | PARTIALLY IMPLEMENTED | Not captured | Figma and prototype reviewed; privacy copy describes session-only demo, runtime not compared |
-| Page 1 | EM-01 - Employer Sign Up | `50:136` | `mobile-expo/Employer.tsx` | `employer-signup` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
+| Page 1 | EM-01 - Employer Sign Up | `50:136` | `mobile-expo/Employer.tsx` | `employer-signup` | PARTIALLY IMPLEMENTED | Not captured | Figma frame and prototype reviewed; SSO unavailable and signup is a local demo. Runtime screenshot not captured. |
 | Page 1 | EM-02 - Employer Login | `50:2` | `mobile-expo/Employer.tsx` | `employer-login` | PARTIALLY IMPLEMENTED | Chưa chụp | Layout and Figma assets revised; native visual verification and remaining fidelity pending |
 | Page 1 | EM-03 - Company Setup | `50:560` | `mobile-expo/Employer.tsx` | `employer-setup` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
 | Page 1 | EM-04 - Company Profile | `50:318` | `mobile-expo/Employer.tsx` | `employer-company` | Bản đầu | Chưa chụp | Chưa so sánh runtime |
