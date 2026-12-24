@@ -6,7 +6,7 @@ import Text from './theme/FigmaText';
 import { cvUploadIcon } from './theme/cvIcons';
 import { api, ApiError } from './api/client';
 import { createCvsApi, isCvPending, type CvAnalysis, type CvRecord } from './api/cvs';
-import { createCvActionGate, createCvConfirmation, runCvSubmission } from './api/cvFlow';
+import { createCvActionGate, createCvConfirmation, openExistingCvAnalysis, runCvSubmission } from './api/cvFlow';
 import { session } from './api/runtime';
 
 export type CvPage = 'cv-upload' | 'cv-progress' | 'cv-result' | 'cv-skills';
@@ -28,6 +28,8 @@ export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSk
   const [confirmed, setConfirmed] = useState(false);
   const navigateRef = useRef(navigate);
   const actionGate = useRef(createCvActionGate());
+  const pageRevision = useRef({ page, revision: 0 });
+  if (pageRevision.current.page !== page) pageRevision.current = { page, revision: pageRevision.current.revision + 1 };
   navigateRef.current = navigate;
   useEffect(() => {
     const gate = createCvActionGate();
@@ -131,6 +133,25 @@ export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSk
       { cancelable: true, onDismiss: confirmation.cancel },
     );
   };
+  const openExistingAnalysis = () => {
+    const gate = actionGate.current;
+    if (!selectedCv || !gate.begin()) return;
+    const revision = pageRevision.current.revision;
+    const isActive = () => gate.isActive() && pageRevision.current.revision === revision;
+    setBusy(true);
+    setApiError('');
+    void openExistingCvAnalysis({
+      cv: selectedCv,
+      isActive,
+      getAnalysis: (cvId, analysisId) => withStudentToken(token => cvApi.analysis(token, cvId, analysisId)),
+      onLoaded: (current, target) => { setAnalysis(current); navigateRef.current(target); },
+    }).catch(error => {
+      if (isActive()) setApiError(error instanceof Error ? error.message : 'Không thể tải kết quả phân tích.');
+    }).finally(() => {
+      gate.release();
+      if (gate.isActive()) setBusy(false);
+    });
+  };
 
   if (page === 'cv-upload') return <>
     <ScreenTitle title="Tải lên CV / Resume" onBack={onBack}/>
@@ -161,6 +182,7 @@ export default function Cv({ page, navigate, onBack, skills, setSkills, onSaveSk
     {apiError&&<View style={s.infoBlue}><Text style={s.small}>{apiError}</Text><Text accessibilityRole="button" onPress={()=>setApiError('')} style={s.link}>Đóng</Text></View>}
     <View style={s.sectionHeading}><Text style={s.overline}>CV TRONG TÀI KHOẢN</Text><Text style={s.validText}>{cvs.length} tệp</Text></View>
     {cvs.length?cvs.map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityState={{selected:selectedCv?.id===item.id,disabled:busy}} disabled={busy} onPress={()=>{if(actionGate.current.isBusy())return;setSelectedCv(item);setFile({name:item.originalName,size:item.sizeBytes,mimeType:item.mimeType});setAnalysis(null);}} style={s.fileCard}><View style={s.fileIcon}><Text style={s.fileIconText}>CV</Text></View><View style={s.stepCopy}><Text numberOfLines={1} style={s.label}>{item.originalName}</Text><Text style={s.small}>{(item.sizeBytes/1024/1024).toFixed(2)} MB · {item.latestAnalysis?.status??'Chưa phân tích'}</Text></View></Pressable>):<Text style={s.small}>Chưa có CV lưu trong tài khoản Web.</Text>}
+    {!!selectedCv?.latestAnalysis&&<Action secondary disabled={busy} title="Xem trạng thái / kết quả phân tích" onPress={openExistingAnalysis}/>}
     <Action disabled={busy} title={busy?'Đang gửi yêu cầu…':selectedCv?'Phân tích CV đã chọn':'Tải CV lên & tiếp tục'} onPress={startFlow}/>
     <Card><View style={s.sectionHeading}><Text style={s.title}>Gợi ý tối ưu hóa CV</Text><Text style={s.link}>Thông tin</Text></View>
       <Text style={s.small}>•  Điền thông tin học vấn, dự án và kỹ năng rõ ràng để hồ sơ dễ đọc.</Text>

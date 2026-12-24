@@ -62,3 +62,17 @@ export async function runCvSubmission(options: {
   const analysis = await options.startAnalysis(cv.id);
   if (options.isActive()) options.onAnalysis(analysis);
 }
+
+/** Read an existing result; this never starts another analysis or uploads a CV. */
+export async function openExistingCvAnalysis(options: {
+  cv: CvRecord;
+  isActive: () => boolean;
+  getAnalysis: (cvId: string, analysisId: string) => Promise<CvAnalysis>;
+  onLoaded: (analysis: CvAnalysis, target: 'cv-progress' | 'cv-result') => void;
+}) {
+  if (!options.isActive()) return;
+  const analysisId = options.cv.latestAnalysis?.id;
+  if (!analysisId) throw new Error('CV này chưa có kết quả phân tích để mở.');
+  const analysis = await options.getAnalysis(options.cv.id, analysisId);
+  if (options.isActive()) options.onLoaded(analysis, analysis.status === 'QUEUED' || analysis.status === 'PROCESSING' ? 'cv-progress' : 'cv-result');
+}
