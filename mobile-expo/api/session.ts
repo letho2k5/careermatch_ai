@@ -1,0 +1,47 @@
+type User = { id: string; email: string; role: 'STUDENT' | 'EMPLOYER' | 'ADMIN'; status: string; emailVerified: string | null };
+type Tokens = { accessToken: string; refreshToken: string };
+type Auth = {
+  login(email: string, password: string): Promise<Tokens & { user: User }>;
+  refresh(refreshToken: string): Promise<Tokens>;
+  me(accessToken: string): Promise<User>;
+  logout(refreshToken: string): Promise<void>;
+};
+type SecureStorage = { get(): Promise<string | null>; set(token: string): Promise<void>; clear(): Promise<void> };
+
+/** All token rotations and logout are serialized to prevent reuse of rotated tokens. */
+export function createSession(auth: Auth, storage: SecureStorage) {
+  let current: { user: User; accessToken: string } | null = null;
+  let tail: Promise<unknown> = Promise.resolve();
+  const serial = <T>(work: () => Promise<T>): Promise<T> => {
+    const result = tail.then(work, work);
+    tail = result.then(() => undefined, () => undefined);
+    return result;
+  };
+  const saveRotatedToken = async (token: string) => {
+    try { await storage.set(token); }
+    catch (error) { current = null; await storage.clear(); throw error; }
+  };
+  return {
+    current: () => current,
+    login: (email: string, password: string) => serial(async () => {
+      const result = await auth.login(email, password);
+      await saveRotatedToken(result.refreshToken);
+      current = { user: result.user, accessToken: result.accessToken };
+      return current;
+    }),
+    restore: () => serial(async () => {
+      const token = await storage.get();
+      if (!token) { current = null; return null; }
+      const result = await auth.refresh(token);
+      await saveRotatedToken(result.refreshToken);
+      const user = await auth.me(result.accessToken);
+      current = { user, accessToken: result.accessToken };
+      return current;
+    }),
+    logout: () => serial(async () => {
+      const token = await storage.get();
+      try { if (token) await auth.logout(token); }
+      finally { current = null; await storage.clear(); }
+    }),
+  };
+}

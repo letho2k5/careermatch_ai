@@ -26,6 +26,9 @@
         "projectId": "34762965-2d48-4ebc-b171-2c67a69567e8"
       }
     },
-    "owner": "letho2k5s-team"
+    "owner": "letho2k5s-team",
+    "plugins": [
+      "expo-secure-store"
+    ]
   }
 }
