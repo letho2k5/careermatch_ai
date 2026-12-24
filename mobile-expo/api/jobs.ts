@@ -62,6 +62,11 @@ export function jobToCard(job: WebJob) {
   };
 }
 
+/** Keep the Apply screen's existing shape while sourcing fields from a live Web job. */
+export function jobToApplicationRef(job: WebJob) {
+  return { id: job.id, title: job.title, company: job.company?.name || 'Chưa cập nhật', salary: job.salary || 'Chưa cập nhật' };
+}
+
 export function companyJobToJob(job: WebCompany['jobs'][number], company: WebCompany): WebJob {
   return {
     id: job.id, title: job.title, description: job.description, requirements: null,

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { companyJobToJob, createJobsApi, jobToCard } from '../api/jobs.ts';
+import { companyJobToJob, createJobsApi, jobToApplicationRef, jobToCard } from '../api/jobs.ts';
 
 test('job search encodes query and saved-job mutations use the Web contract', async () => {
   const calls = [];
@@ -38,4 +38,13 @@ test('job mapping uses actual fields and leaves missing data explicit', () => {
   assert.equal(card.mode, 'Hybrid');
   assert.equal(card.salary, 'Chưa cập nhật');
   assert.deepEqual(card.skills, ['Python']);
+});
+
+test('live job detail maps to the existing application flow without demo fallback', () => {
+  const applicationJob = jobToApplicationRef({
+    id: 'web-job-42', title: 'Backend Intern', description: 'Build APIs', salary: '8-10 million',
+    employmentType: 'INTERNSHIP', location: 'HCMC', workMode: 'HYBRID', requirements: null, benefits: null,
+    company: { id: 'company-2', name: 'Example Co', location: null, logoUrl: null }, skills: [],
+  });
+  assert.deepEqual(applicationJob, { id: 'web-job-42', title: 'Backend Intern', company: 'Example Co', salary: '8-10 million' });
 });
