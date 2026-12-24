@@ -27,3 +27,22 @@ test('handles empty responses and timeouts', async () => {
   const delayed = createApiClient('https://example.invalid/api/v1', async (_, options) => new Promise((_, reject) => options.signal.addEventListener('abort', () => reject(new Error('aborted')))));
   await assert.rejects(delayed.request('/health', { timeoutMs: 1 }), error => error.kind === 'timeout');
 });
+
+test('private LAN HTTP requires an explicit development opt-in', async () => {
+  const previous = process.env.EXPO_PUBLIC_ALLOW_INSECURE_HTTP;
+  const transport = async () => new Response('{"ok":true}');
+  try {
+    process.env.EXPO_PUBLIC_ALLOW_INSECURE_HTTP = 'true';
+    globalThis.__DEV__ = false;
+    await assert.rejects(createApiClient('http://192.168.1.5:8082/api/v1', transport).request('/health'), error => error.kind === 'configuration');
+    globalThis.__DEV__ = true;
+    assert.deepEqual(await createApiClient('http://192.168.1.5:8082/api/v1', transport).request('/health'), { ok: true });
+    await assert.rejects(createApiClient('http://8.8.8.8/api/v1', transport).request('/health'), error => error.kind === 'configuration');
+    process.env.EXPO_PUBLIC_ALLOW_INSECURE_HTTP = 'false';
+    await assert.rejects(createApiClient('http://192.168.1.5/api/v1', transport).request('/health'), error => error.kind === 'configuration');
+  } finally {
+    delete globalThis.__DEV__;
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_ALLOW_INSECURE_HTTP;
+    else process.env.EXPO_PUBLIC_ALLOW_INSECURE_HTTP = previous;
+  }
+});

@@ -28,8 +28,14 @@ export function createApiClient(baseUrl: string | undefined, transport: typeof f
   const base = baseUrl?.trim().replace(/\/+$/, '') ?? '';
   return {
     async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-      if (!/^https:\/\/[^/?#@\s]+\/api\/v1$/i.test(base)) {
-        throw new ApiError('configuration', 'EXPO_PUBLIC_API_URL must be an HTTPS URL ending in /api/v1.');
+      const match = /^http:\/\/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?::\d{1,5})?\/api\/v1$/i.exec(base);
+      const parts = match?.slice(1).map(Number);
+      const privateLan = !!parts && parts.every(part => part <= 255) &&
+        (parts[0] === 10 || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) || (parts[0] === 192 && parts[1] === 168));
+      const allowLanHttp = typeof __DEV__ !== 'undefined' && __DEV__ &&
+        process.env.EXPO_PUBLIC_ALLOW_INSECURE_HTTP === 'true' && privateLan;
+      if (!/^https:\/\/[^/?#@\s]+\/api\/v1$/i.test(base) && !allowLanHttp) {
+        throw new ApiError('configuration', 'API URL must use HTTPS, except explicitly enabled private LAN HTTP in development.');
       }
       if (!path.startsWith('/') || path.startsWith('//') || path.includes('..')) {
         throw new ApiError('configuration', 'Invalid API path.');
