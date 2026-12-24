@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudentProfileApi, experienceDraftsToProfile, experienceToDrafts, parseEducationDate, parseGraduationYear, profileToDraft, selectedProfileSkill } from '../api/studentProfile.ts';
+import { createStudentProfileApi, experienceDraftsToProfile, experienceToDrafts, parseEducationDate, parseGraduationYear, prepareSkillReplacement, profileToDraft, saveSkillSelection, selectedProfileSkill } from '../api/studentProfile.ts';
 
 test('profile operations use Web paths, authorization and optimistic version', async () => {
   const calls = [];
@@ -60,6 +60,43 @@ test('experience validation rejects missing Web-required fields and invalid peri
 test('existing selected skills retain their Web proficiency level when replacing the list', () => {
   assert.deepEqual(selectedProfileSkill({ skillId: 'skill-1', name: 'Python', level: 4, source: 'CV' }), { skillId: 'skill-1', level: 4 });
   assert.deepEqual(selectedProfileSkill({ skillId: 'skill-2', name: 'Git', level: null, source: 'MANUAL' }), { skillId: 'skill-2', level: null });
+});
+
+test('unchanged skill selection does not need a catalog lookup or replacement', async () => {
+  const current = [{ skillId: '1', name: 'Python', level: 4, source: 'CV' }, { skillId: '2', name: 'Git', level: null, source: 'MANUAL' }];
+  const result = await prepareSkillReplacement([' git ', 'PYTHON'], current, async () => { throw new Error('must not query'); });
+  assert.equal(result.unchanged, true);
+  assert.deepEqual(result.changedSources, []);
+});
+
+test('changed skill selection identifies retained non-manual sources and preserves levels', async () => {
+  const current = [{ skillId: '1', name: 'Python', level: 4, source: 'CV' }, { skillId: '2', name: 'Git', level: null, source: 'MANUAL' }];
+  const result = await prepareSkillReplacement(['Python', 'TypeScript'], current, async () => [{ id: '3', name: 'TypeScript', normalizedName: 'typescript' }]);
+  assert.equal(result.unchanged, false);
+  assert.deepEqual(result.skills, [{ skillId: '1', level: 4 }, { skillId: '3' }]);
+  assert.deepEqual(result.changedSources, [current[0]]);
+});
+
+test('saving unchanged or cancelled skills never calls the replace endpoint', async () => {
+  const profile = { version: 7, skills: [{ skillId: '1', name: 'Python', level: 4, source: 'CV' }] };
+  const catalog = async () => [{ id: '2', name: 'Git', normalizedName: 'git' }];
+  let calls = 0;
+  const replace = async () => { calls++; return profile; };
+  assert.equal(await saveSkillSelection(['Python'], profile, catalog, async () => { throw new Error('unexpected confirmation'); }, replace), profile);
+  const draft = ['Python', 'Git'];
+  await assert.rejects(saveSkillSelection(draft, profile, catalog, async sources => {
+    assert.deepEqual(sources, profile.skills);
+    return false;
+  }, replace), /Đã hủy lưu/);
+  assert.equal(calls, 0);
+  assert.deepEqual(draft, ['Python', 'Git']);
+  await saveSkillSelection(draft, profile, catalog, async () => true, async (version, skills) => {
+    calls++;
+    assert.equal(version, 7);
+    assert.deepEqual(skills, [{ skillId: '1', level: 4 }, { skillId: '2' }]);
+    return profile;
+  });
+  assert.equal(calls, 1);
 });
 
 test('profile form dates map to Web DTO dates without guessing invalid months', () => {

@@ -89,6 +89,49 @@ export type WebSkill = { id: string; name: string; normalizedName: string };
 export function selectedProfileSkill(skill: StudentProfile['skills'][number]): { skillId: string; level: number | null } {
   return { skillId: skill.skillId, level: skill.level };
 }
+
+/** A Web replacement recreates selected skills and changes their source to MANUAL. */
+export async function prepareSkillReplacement(
+  names: string[],
+  currentSkills: StudentProfile['skills'],
+  catalog: (name: string) => Promise<WebSkill[]>,
+) {
+  const normalize = (name: string) => name.trim().toLocaleLowerCase();
+  const selectedNames = names.map(normalize);
+  const existingNames = currentSkills.map(item => normalize(item.name));
+  if (selectedNames.length === existingNames.length &&
+      new Set(selectedNames).size === selectedNames.length &&
+      selectedNames.every(name => existingNames.includes(name))) {
+    return { unchanged: true, skills: [], changedSources: [] };
+  }
+  const currentByName = new Map(currentSkills.map(item => [normalize(item.name), item]));
+  const resolved = await Promise.all(names.map(async name => {
+    const current = currentByName.get(normalize(name));
+    if (current) return selectedProfileSkill(current);
+    const matches = await catalog(name.trim());
+    const match = matches.find(item => normalize(item.name) === normalize(name));
+    return match ? { skillId: match.id } : null;
+  }));
+  const missing = names.filter((_, index) => !resolved[index]);
+  if (missing.length) throw new Error(`Không tìm thấy trong danh mục kỹ năng của Web: ${missing.join(', ')}. Các kỹ năng này vẫn còn trong form.`);
+  const changedSources = currentSkills.filter(item => item.source !== 'MANUAL' && selectedNames.includes(normalize(item.name)));
+  return { unchanged: false, skills: resolved as { skillId: string; level?: number | null }[], changedSources };
+}
+
+export async function saveSkillSelection(
+  names: string[],
+  profile: StudentProfile,
+  catalog: (name: string) => Promise<WebSkill[]>,
+  confirmSources: (skills: StudentProfile['skills']) => Promise<boolean>,
+  replace: (version: number, skills: { skillId: string; level?: number | null }[]) => Promise<StudentProfile>,
+) {
+  const selection = await prepareSkillReplacement(names, profile.skills, catalog);
+  if (selection.unchanged) return profile;
+  if (selection.changedSources.length && !(await confirmSources(selection.changedSources))) {
+    throw new Error('Đã hủy lưu; các thay đổi kỹ năng vẫn còn trong biểu mẫu.');
+  }
+  return replace(profile.version, selection.skills);
+}
 type Transport = { request<T>(path: string, options?: {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; accessToken?: string;
 }): Promise<T> };
