@@ -10,6 +10,7 @@ import DemoRecovery from './DemoRecovery';
 import { ApiError, api } from './api/client';
 import { authApi, session } from './api/runtime';
 import { registerAndRequestVerification } from './api/auth';
+import { isValidAccountPassword } from './api/passwordPolicy';
 import { createCompaniesApi, type CompanyInput, type CompanyProfile } from './api/companies';
 import { createEmployerJobsApi, employerJobInput } from './api/employerJobs';
 
@@ -99,8 +100,8 @@ export default function Employer({ page, navigate, onExit }: Props) {
   };
   const checkEmail = () => /^\S+@\S+\.\S+$/.test(email.trim());
   const signup = async () => {
-    if (!name.trim() || !checkEmail() || !phone.trim() || !company.trim() || !tax.trim() || password.length < 8 || password !== confirm || !agreed) {
-      Alert.alert('Kiểm tra thông tin', 'Vui lòng điền đầy đủ thông tin hợp lệ, mật khẩu từ 8 ký tự, xác nhận mật khẩu và cam kết.'); return;
+    if (!name.trim() || !checkEmail() || !phone.trim() || !company.trim() || !tax.trim() || !isValidAccountPassword(password) || password !== confirm || !agreed) {
+      Alert.alert('Kiểm tra thông tin', 'Vui lòng điền đầy đủ thông tin hợp lệ, mật khẩu từ 12 đến 128 ký tự, xác nhận mật khẩu và cam kết.'); return;
     }
     try {
       const result = await registerAndRequestVerification(authApi, { fullName: name, email, password, role: 'EMPLOYER' });
@@ -168,7 +169,7 @@ export default function Employer({ page, navigate, onExit }: Props) {
     <Text style={s.heading}>Đăng ký Tài khoản Doanh nghiệp</Text><Text style={s.lead}>Kết nối trực tiếp với nguồn nhân lực trẻ tài năng, minh bạch năng lực thực chiến.</Text>
     <Card><Text style={s.sectionTitle}>♧  Thông tin đại diện nhân sự</Text><Field label="Họ và tên người đại diện *" value={name} onChangeText={setName} placeholder="VD: Nguyễn Mai Lan" /><Field label="Email doanh nghiệp *" value={email} onChangeText={setEmail} placeholder="lan.nguyen@congty.com" /><Field label="Số điện thoại liên hệ *" value={phone} onChangeText={setPhone} placeholder="0988 123 456" /></Card>
     <Card><Text style={s.sectionTitle}>▦  Pháp nhân doanh nghiệp</Text><Field label="Tên pháp nhân công ty *" value={company} onChangeText={setCompany} placeholder="VD: Công ty Cổ phần" /><Field label="Mã số thuế (MST) *" value={tax} onChangeText={setTax} placeholder="0101234567" /></Card>
-    <Card><Text style={s.sectionTitle}>♙  Bảo mật tài khoản</Text><Field label="Mật khẩu *" value={password} onChangeText={setPassword} placeholder="Tối thiểu 8 ký tự" secure /><Field label="Nhập lại mật khẩu *" value={confirm} onChangeText={setConfirm} placeholder="Nhập lại mật khẩu" secure /></Card>
+    <Card><Text style={s.sectionTitle}>♙  Bảo mật tài khoản</Text><Field label="Mật khẩu *" value={password} onChangeText={setPassword} placeholder="Từ 12 đến 128 ký tự" secure /><Field label="Nhập lại mật khẩu *" value={confirm} onChangeText={setConfirm} placeholder="Nhập lại mật khẩu" secure /></Card>
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)} style={s.agree}><Text style={s.body}>{agreed ? '☑' : '☐'}  Tôi cam kết tuân thủ nguyên tắc tuyển dụng công bằng và tiêu chuẩn việc làm thỏa đáng.</Text></Pressable><Button title="Tạo tài khoản Doanh nghiệp  →" onPress={signup} /><Text style={s.centerCaption}>Hoặc đăng ký nhanh qua SSO doanh nghiệp</Text><View style={s.row}><View style={s.half}><Button title="Workspace" onPress={unavailable} secondary /></View><View style={s.half}><Button title="Microsoft 365" onPress={unavailable} secondary /></View></View><Note /><Pressable onPress={() => navigate('employer-login')}><Text style={s.centerCaption}>Đã có tài khoản Nhà tuyển dụng?  <Text style={s.link}>Đăng nhập ngay</Text></Text></Pressable>
   </>);
   if (page === 'employer-setup') return shell(<>
